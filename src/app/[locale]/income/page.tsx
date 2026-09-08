@@ -32,8 +32,12 @@ function normalizeSource(value: unknown, fallback: string | null) {
 }
 
 function normalizeMonth(value: unknown, fallback: number) {
+  // No param at all -> use the caller's default. An explicit "0" (the "All
+  // Months" option) must be respected rather than falling back, so this
+  // checks presence first instead of treating 0 as falsy/invalid.
+  if (value === undefined) return fallback;
   const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 12 ? parsed : fallback;
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 12 ? parsed : fallback;
 }
 
 function normalizeYear(value: unknown, fallback: number) {
@@ -67,8 +71,11 @@ export default async function IncomePage({ params, searchParams }: { params: Pro
   const currentMonth = new Date().getMonth() + 1;
 
   const selectedSource = normalizeSource((resolvedSearchParams as any)?.source, null);
-  const selectedMonth = normalizeMonth((resolvedSearchParams as any)?.month, 0);
-  const selectedYear = normalizeYear((resolvedSearchParams as any)?.year, 0);
+  // Defaults to the current month/year (not "All") so what's listed below
+  // matches the "Monthly" figure above out of the box - "All Months"/"All
+  // Years" stay one click away via the filter.
+  const selectedMonth = normalizeMonth((resolvedSearchParams as any)?.month, currentMonth);
+  const selectedYear = normalizeYear((resolvedSearchParams as any)?.year, currentYear);
 
   const sources = Array.from(new Set(allRecords.map((item: any) => String(item.source || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   const years = Array.from(new Set(allRecords.map((item: any) => Number(item.year) || currentYear))).filter((year) => Number.isInteger(year)).sort((a, b) => b - a);
@@ -91,15 +98,15 @@ export default async function IncomePage({ params, searchParams }: { params: Pro
   // The page's main "Income" figure - and Shop Received / Donations
   // Received, its two components - follow whichever month is picked in the
   // filter above (defaulting to the current month when left on "All
-  // Months"). Shop stays two months behind (rent for a month is collected
-  // the month after, and isn't fully entered until the month after that -
-  // viewed in September, it shows July), while donations reflect that same
+  // Months"). Shop stays one month behind everywhere it appears on the
+  // site (rent for a month is collected the month after - viewed in
+  // September, it shows August), while donations reflect that same
   // selected month. Income here is deliberately just Donations + Shop
   // Received, not the separate Income Records total (shown in its own
   // Entries/Yearly figures and the table below).
   const donationPeriodMonth = selectedMonth || currentMonth;
   const donationPeriodYear = selectedYear || currentYear;
-  let shopPeriodMonth = donationPeriodMonth - 2;
+  let shopPeriodMonth = donationPeriodMonth - 1;
   let shopPeriodYear = donationPeriodYear;
   if (shopPeriodMonth <= 0) {
     shopPeriodMonth += 12;
@@ -191,8 +198,11 @@ export default async function IncomePage({ params, searchParams }: { params: Pro
         title={t('income.title')}
         subtitle={t('income.subtitle')}
         summary={[
-          { label: common('monthly'), value: formatCurrency(monthly) },
-          { label: common('yearly'), value: formatCurrency(yearly) },
+          // "Monthly" here is Shop Received + Donations Received (its two
+          // components, right below), not a sum of the Income Records table
+          // below - labeled explicitly so it's never mistaken for that.
+          { label: `${common('monthly')} (${common('shop')} + ${common('donations')})`, value: formatCurrency(monthly) },
+          { label: `${common('yearly')} (${t('income.title')} ${common('records')})`, value: formatCurrency(yearly) },
           { label: common('entries'), value: formatNumber(records.length) },
           { label: `${common('shopReceived')} (${reportMonthNames[shopPeriodMonth - 1]} ${shopPeriodYear})`, value: formatCurrency(shopReceived) },
           { label: common('donationsReceived'), value: formatCurrency(donationsReceived) }
@@ -201,7 +211,7 @@ export default async function IncomePage({ params, searchParams }: { params: Pro
         rows={normalizedRows}
         recordsLabel={common('records')}
         noRecordsLabel={common('noRecordsYet')}
-        totalRow={{ label: common('total'), valuesByColumn: { [common('amount')]: formatCurrency(filteredTotalAmount) } }}
+        totalRow={{ label: `${common('total')} (${t('income.title')} ${common('records')})`, valuesByColumn: { [common('amount')]: formatCurrency(filteredTotalAmount) } }}
       />
       <SiteFooter address={settings.address} phone={settings.phone} email={settings.email} />
     </>

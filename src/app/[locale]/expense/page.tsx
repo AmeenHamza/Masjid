@@ -31,8 +31,12 @@ function normalizeCategory(value: unknown, fallback: string | null) {
 }
 
 function normalizeMonth(value: unknown, fallback: number) {
+  // No param at all -> use the caller's default. An explicit "0" (the "All
+  // Months" option) must be respected rather than falling back, so this
+  // checks presence first instead of treating 0 as falsy/invalid.
+  if (value === undefined) return fallback;
   const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 12 ? parsed : fallback;
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 12 ? parsed : fallback;
 }
 
 function normalizeYear(value: unknown, fallback: number) {
@@ -66,8 +70,11 @@ export default async function ExpensePage({ params, searchParams }: { params: Pr
   const currentMonth = new Date().getMonth() + 1;
 
   const selectedCategory = normalizeCategory((resolvedSearchParams as any)?.category, null);
-  const selectedMonth = normalizeMonth((resolvedSearchParams as any)?.month, 0);
-  const selectedYear = normalizeYear((resolvedSearchParams as any)?.year, 0);
+  // Defaults to the current month/year (not "All") so what's listed below
+  // matches the "Monthly" figure above out of the box - "All Months"/"All
+  // Years" stay one click away via the filter.
+  const selectedMonth = normalizeMonth((resolvedSearchParams as any)?.month, currentMonth);
+  const selectedYear = normalizeYear((resolvedSearchParams as any)?.year, currentYear);
 
   const categories = Array.from(new Set(allRecords.map((item: any) => String(item.category || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   const years = Array.from(new Set(allRecords.map((item: any) => Number(item.year) || currentYear))).filter((year) => Number.isInteger(year)).sort((a, b) => b - a);
