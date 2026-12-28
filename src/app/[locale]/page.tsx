@@ -13,6 +13,7 @@ import { SummaryMetrics } from '@/features/public-site/components/summary-metric
 import { ProjectCards } from '@/features/content/components/project-cards';
 import { MasonryGallery } from '@/features/content/components/masonry-gallery';
 import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
+import { getCurrentPeriod, getShopRentPeriod, MASJID_TIME_ZONE } from '@/lib/calculations';
 
 type SummaryMetricsData = {
   totalIncome: number;
@@ -29,7 +30,6 @@ type SummaryMetricsData = {
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const resolvedLocale: 'en' | 'ur' = locale === 'ur' ? 'ur' : 'en';
-  const appTimeZone = process.env.APP_TIME_ZONE || 'Asia/Karachi';
 
   const [settings, prayers, metrics, projects, gallery, tCommon, tNav, tHome, tMetrics] = await Promise.all([
     getSiteSettings(),
@@ -102,17 +102,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // collected the following month). Deep-link each card into the same
   // period so what you land on matches the number you just clicked -
   // switching to "All Months" from there is still one click away.
-  const now = new Date();
-  const currentMonth = now.getMonth() + 1;
-  const currentYear = now.getFullYear();
-  const previousMonth = currentMonth === 1 ? 12 : currentMonth - 1;
-  const previousMonthYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+  const current = getCurrentPeriod();
+  const settled = getShopRentPeriod(current);
   const navHrefs = {
-    income: `/income?month=${currentMonth}&year=${currentYear}`,
-    expense: `/expense?month=${currentMonth}&year=${currentYear}`,
-    shop: `/shop?month=${previousMonth}&year=${previousMonthYear}`,
-    shopBalance: `/shop?month=${previousMonth}&year=${previousMonthYear}`,
-    donation: `/donations?month=${currentMonth}&year=${currentYear}`
+    income: `/income?month=${current.month}&year=${current.year}`,
+    expense: `/expense?month=${current.month}&year=${current.year}`,
+    shop: `/shop?month=${settled.month}&year=${settled.year}`,
+    shopBalance: `/shop?month=${settled.month}&year=${settled.year}`,
+    donation: `/donations?month=${current.month}&year=${current.year}`
   };
 
   const projectPreview = (projects as unknown as Array<{ title: string; description: string; status: string; imageUrl?: string; collectedAmount?: number; targetAmount?: number }>).slice(0, 3);
@@ -136,7 +133,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <PrayerMarquee text={settings.prayerMarquee || tHome('marquee')} locale={resolvedLocale} items={prayerItems} />
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1.7fr_0.95fr] lg:px-6">
         <HeroSlider slides={galleryHeroSlides as never} />
-        <PrayerBox prayers={prayers as Record<string, string>} timeZone={appTimeZone} />
+        <PrayerBox prayers={prayers as Record<string, string>} timeZone={MASJID_TIME_ZONE} />
       </section>
 
       <StaffAttendanceSection locale={resolvedLocale} />

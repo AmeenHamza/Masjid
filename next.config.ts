@@ -1,9 +1,12 @@
+import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { assertBuildEnvironment } from './src/server/environment';
+
+if (process.env.NODE_ENV === 'production') assertBuildEnvironment();
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true
   },

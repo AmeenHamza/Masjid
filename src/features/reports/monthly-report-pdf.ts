@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import { drawPdfHeader, drawPdfFooter, PRINT_GREEN_RGB, resolvePdfFormat, type PaperSettings } from '@/features/reports/print-footer';
 import { containsArabicScript, drawWrappedPdfText, wrapArabicText } from '@/features/reports/pdf-urdu-text';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatReportDate } from '@/lib/calculations';
 
 export type ReportColumnType = 'text' | 'number' | 'date' | 'amount';
 
@@ -26,28 +26,10 @@ export type MonthlyReportOptions = {
   paperSettings?: PaperSettings | null;
 };
 
-function formatDateCell(value: unknown) {
-  const raw = String(value ?? '').trim();
-  if (!raw) return '00-00-0000';
-  const isDateKey = /^\d{4}-\d{2}-\d{2}/.test(raw);
-  const date = isDateKey ? new Date(`${raw.slice(0, 10)}T00:00:00Z`) : new Date(raw);
-  // A missing/blank date sometimes ends up stored as a near-zero timestamp,
-  // which parses to a "real" but nonsensical date (e.g. year 1 or 1970)
-  // instead of failing the NaN check below - treat any year no real record
-  // in this system could actually predate as invalid too.
-  if (Number.isNaN(date.getTime()) || date.getFullYear() < 2000) return '00-00-0000';
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: isDateKey ? 'UTC' : undefined
-  }).format(date);
-}
-
 function formatCell(value: unknown, type?: ReportColumnType) {
   if (value === null || value === undefined || value === '') return '-';
   if (type === 'amount') return formatCurrency(Number(value) || 0);
-  if (type === 'date') return formatDateCell(value);
+  if (type === 'date') return formatReportDate(value);
   return String(value);
 }
 

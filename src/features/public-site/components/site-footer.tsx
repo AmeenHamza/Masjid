@@ -3,9 +3,10 @@ import { ChevronRight, Mail, MapPin, Phone } from 'lucide-react';
 import { Link } from '@/navigation';
 import { ThemeToggle } from '@/features/public-site/components/theme-toggle';
 import { LanguageSwitcher } from '@/features/public-site/components/language-switcher';
+import { getCurrentPeriod } from '@/lib/calculations';
 
 export function SiteFooter({ address, phone, email, masjidName }: { address: string; phone: string; email?: string; masjidName?: string }) {
-  const year = new Date().getFullYear();
+  const year = getCurrentPeriod().year;
   const tCommon = useTranslations('common');
   const t = useTranslations('home');
 

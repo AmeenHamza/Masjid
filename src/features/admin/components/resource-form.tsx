@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select } from '@/components/ui/select';
 import { TimePicker } from '@/components/ui/time-picker';
 import type { FieldConfig } from '@/features/admin/resource-config';
+import { toDateKey } from '@/lib/calculations';
 
 type Props = {
   fields: FieldConfig[];
@@ -25,16 +26,7 @@ function buildEmptyValues(fields: FieldConfig[]): Record<string, unknown> {
 }
 
 function normalizeDateValue(value: unknown) {
-  if (!value) {
-    return '';
-  }
-
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return value.toISOString().slice(0, 10);
-  }
-
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime()) ? String(value) : date.toISOString().slice(0, 10);
+  return toDateKey(value) ?? String(value ?? '');
 }
 
 function normalizeDefaultValues(fields: FieldConfig[], defaultValues?: Record<string, unknown>) {

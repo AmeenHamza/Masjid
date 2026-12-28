@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { getCurrentPeriod } from '@/lib/calculations';
 
 export default function FilterControls({
   basePath,
@@ -82,7 +83,7 @@ export default function FilterControls({
         <div className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">{labels?.year ?? 'Year'}</div>
         <select name="year" value={year} onChange={(e) => setYear(e.target.value)} className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-400 dark:border-white/10 dark:bg-white/5 dark:text-white">
           <option value="">All Years</option>
-          {years.length ? years.map((y) => <option key={y} value={String(y)}>{y}</option>) : <option value={String(new Date().getFullYear())}>{new Date().getFullYear()}</option>}
+          {years.length ? years.map((y) => <option key={y} value={String(y)}>{y}</option>) : <option value={String(getCurrentPeriod().year)}>{getCurrentPeriod().year}</option>}
         </select>
       </label>
       <button type="submit" className="rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-600">Filter</button>

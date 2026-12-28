@@ -5,7 +5,7 @@ import { X, Download, Printer, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatReportDate, getMonthName, sortRentMonths } from '@/lib/calculations';
 import jsPDF from 'jspdf';
 import { toast } from 'sonner';
 import { buildPrintFooterHtml, drawPdfFooter, drawPdfHeader, PRINT_FONT_STACK, PRINT_FOOTER_STYLES, PRINT_GREEN_HEX, PRINT_GREEN_RGB, PRINT_HEADER_ADDRESS_LINE, PRINT_HEADER_WEBSITE_EMAIL_LINE, resolvePageSizeCss, resolvePdfFormat } from '@/features/reports/print-footer';
@@ -49,21 +49,6 @@ type SiteSettings = {
   paperWidth?: number;
   paperHeight?: number;
 };
-
-function formatDate(value: unknown) {
-  if (!value) return '00-00-0000';
-  const date = new Date(String(value));
-  // A missing/blank date sometimes ends up stored as a near-zero
-  // timestamp, which parses to a "real" but nonsensical date (e.g. year
-  // 1 or 1970) instead of failing the NaN check below - treat any year
-  // this masjid's records couldn't actually predate as invalid too.
-  if (Number.isNaN(date.getTime()) || date.getFullYear() < 2000) return '00-00-0000';
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  }).format(date);
-}
 
 export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], onEditRecord }: ShopDetailsModalProps) {
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
@@ -148,9 +133,9 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
         { label: 'Serial Number:', value: shopData!.serialNumber || '-' },
         { label: 'Shop Name:', value: shopData!.shopName },
         { label: 'Rental Name:', value: shopData!.ownerName },
-        { label: 'Month:', value: shopData!.month ? new Date(0, shopData!.month - 1).toLocaleString('en-US', { month: 'long' }) : '-' },
+        { label: 'Month:', value: getMonthName(shopData!.month) },
         { label: 'Year:', value: String(shopData!.year || '-') },
-        { label: 'Payment Date:', value: formatDate(shopData!.date || shopData!.buyDate) },
+        { label: 'Payment Date:', value: formatReportDate(shopData!.date || shopData!.buyDate) },
         { label: 'Previous Balance:', value: formatCurrency(shopData!.previousBalance || 0) },
         { label: 'Paid Amount:', value: formatCurrency(shopData!.paymentAmount || 0) },
         { label: 'Notes:', value: shopData!.note || '-' }
@@ -206,7 +191,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
 
   function printSlipForRecord(record: ShopRecord) {
     const siteTitle = (settings && settings.masjidName) ? settings.masjidName : 'Masjid';
-    const recordMonth = record.month ? new Date(0, record.month - 1).toLocaleString('en-US', { month: 'long' }) : '-';
+    const recordMonth = getMonthName(record.month);
     const recordYear = record.year || '-';
 
     const printContent = `
@@ -242,7 +227,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
           <div class="row"><span class="label">Shop Name</span><span class="value">${record.shopName}</span></div>
           <div class="row"><span class="label">Rental Name</span><span class="value">${record.ownerName}</span></div>
           <div class="row"><span class="label">Month</span><span class="value">${recordMonth} ${recordYear}</span></div>
-          <div class="row"><span class="label">Payment Date</span><span class="value">${formatDate(record.date || record.buyDate)}</span></div>
+          <div class="row"><span class="label">Payment Date</span><span class="value">${formatReportDate(record.date || record.buyDate)}</span></div>
           <div class="row"><span class="label">Previous Balance</span><span class="value">${formatCurrency(record.previousBalance || 0)}</span></div>
           <div class="row"><span class="label">Paid Amount</span><span class="value">${formatCurrency(record.paymentAmount || 0)}</span></div>
           <div class="row"><span class="label">Note</span><span class="value">${record.note || '-'}</span></div>
@@ -267,7 +252,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
     // ensure we have settings before printing
     const finalSettings = settings ?? (await fetchSettingsAsync());
     const siteTitle = (finalSettings && finalSettings.masjidName) ? finalSettings.masjidName : 'Masjid';
-    const recordMonth = shopData!.month ? new Date(0, shopData!.month - 1).toLocaleString('en-US', { month: 'long' }) : '-';
+    const recordMonth = getMonthName(shopData!.month);
     const recordYear = shopData!.year || '-';
 
     const printContent = `
@@ -356,7 +341,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
             </div>
             <div>
               <div class="detail-label">Month</div>
-              <div class="detail-value">${shopData!.month ? new Date(0, shopData!.month - 1).toLocaleString('en-US', { month: 'long' }) : '-'}</div>
+              <div class="detail-value">${getMonthName(shopData!.month)}</div>
             </div>
             <div>
               <div class="detail-label">Year</div>
@@ -364,7 +349,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
             </div>
             <div>
               <div class="detail-label">Payment Date</div>
-              <div class="detail-value">${formatDate(shopData!.date || shopData!.buyDate)}</div>
+              <div class="detail-value">${formatReportDate(shopData!.date || shopData!.buyDate)}</div>
             </div>
             <div>
               <div class="detail-label">Previous Balance</div>
@@ -426,7 +411,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <DetailField label="Serial Number" value={shopData.serialNumber || '-'} />
               <DetailField label="Previous Balance" value={formatCurrency(shopData.previousBalance || 0)} />
-              <DetailField label="Payment Date" value={formatDate(shopData.date || shopData.buyDate)} />
+              <DetailField label="Payment Date" value={formatReportDate(shopData.date || shopData.buyDate)} />
               <DetailField label="Monthly Rent" value={formatCurrency(shopData.monthlyRent)} />
               <DetailField label="Paid Amount" value={formatCurrency(shopData.paymentAmount || 0)} />
               <DetailField label="Remaining Balance" value={formatCurrency(shopData.debtAmount)} />
@@ -437,9 +422,9 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
           <Card className="p-6 border-purple-200 bg-purple-50">
             <h3 className="text-lg font-semibold text-purple-900 mb-4">Payment Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <DetailField label="Month" value={shopData.month ? new Date(0, shopData.month - 1).toLocaleString('en-US', { month: 'long' }) : '-'} />
+              <DetailField label="Month" value={getMonthName(shopData.month)} />
               <DetailField label="Year" value={String(shopData.year || '-')} />
-              <DetailField label="Payment Date" value={formatDate(shopData.date || shopData.buyDate)} />
+              <DetailField label="Payment Date" value={formatReportDate(shopData.date || shopData.buyDate)} />
               <DetailField label="Previous Balance" value={formatCurrency(shopData.previousBalance || 0)} />
             </div>
           </Card>
@@ -451,12 +436,12 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
                 <span className="text-sm font-medium text-amber-700">{history.length} record{history.length === 1 ? '' : 's'}</span>
               </div>
               <div className="space-y-3">
-                {[...history].sort((a, b) => ((Number(b.year || 0) * 100) + Number(b.month || 0)) - ((Number(a.year || 0) * 100) + Number(a.month || 0))).map((record) => (
+                {sortRentMonths(history).reverse().map((record) => (
                   <div key={String(record._id)} className="rounded-2xl border border-amber-200 bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="font-semibold text-slate-900">{record.month ? new Date(0, record.month - 1).toLocaleString('en-US', { month: 'long' }) : '-'} {record.year || '-'}</div>
-                        <div className="text-sm text-slate-500">Payment Date: {formatDate(record.date || record.buyDate)}</div>
+                        <div className="font-semibold text-slate-900">{getMonthName(record.month)} {record.year || '-'}</div>
+                        <div className="text-sm text-slate-500">Payment Date: {formatReportDate(record.date || record.buyDate)}</div>
                         <div className="text-sm font-medium text-amber-700">Serial No: {record.serialNumber || '-'}</div>
                       </div>
                     </div>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getTodayKey } from '@/lib/calculations';
 
 export const prayerTimesSchema = z.object({
   dateKey: z.string().min(1),
@@ -55,7 +56,7 @@ export const staffRecordSchema = z.object({
   // Role is a free string to support admin-defined custom roles in addition
   // to Imam / Muazzin / Khadim.
   role: z.string().min(1),
-  dateKey: z.coerce.date().default(() => new Date()),
+  dateKey: z.coerce.date().default(() => new Date(getTodayKey())),
   fajrAttendance: staffAttendanceStatus,
   zoharAttendance: staffAttendanceStatus,
   asrAttendance: staffAttendanceStatus,

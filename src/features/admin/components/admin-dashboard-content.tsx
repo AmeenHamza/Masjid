@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatPrayerTime } from '@/features/prayer-times/prayer-activity';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/lib/calculations';
 
 interface AdminDashboardContentProps {
   metrics: {

@@ -1,14 +1,15 @@
 import { json, apiError } from '@/lib/api';
 import { getStaffAttendanceMonth, STAFF_ROLES, type StaffRole } from '@/features/staff/server/staff-attendance';
+import { getCurrentPeriod } from '@/lib/calculations';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const role = url.searchParams.get('role') as StaffRole | null;
-  const now = new Date();
-  const month = Number(url.searchParams.get('month') ?? now.getMonth() + 1);
-  const year = Number(url.searchParams.get('year') ?? now.getFullYear());
+  const current = getCurrentPeriod();
+  const month = Number(url.searchParams.get('month') ?? current.month);
+  const year = Number(url.searchParams.get('year') ?? current.year);
 
   if (!role || !STAFF_ROLES.includes(role)) {
     return apiError('Invalid or missing role. Use Imam, Muazzin or Khadim.', 400);

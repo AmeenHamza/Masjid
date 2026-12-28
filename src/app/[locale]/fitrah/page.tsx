@@ -3,7 +3,7 @@ import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { SectionPage } from '@/features/public-site/components/section-page';
 import { getTranslations } from 'next-intl/server';
-import { formatCurrency, formatNumber } from '@/lib/utils';
+import { formatCurrency, formatNumber, sumAmounts, sumBy } from '@/lib/calculations';
 import { Link } from '@/navigation';
 
 function normalizeView(value: unknown) {
@@ -22,8 +22,8 @@ export default async function FitrahPage({ params, searchParams }: { params: Pro
     return recordType === view;
   });
 
-  const totalMembers = records.reduce((sum: number, item: any) => sum + Number(item.membersCount || 0), 0);
-  const totalAmount = records.reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
+  const totalMembers = sumBy(records, 'membersCount');
+  const totalAmount = sumAmounts(records);
 
   const rows = records.map((item: any) => ({
     family: String(item.familyName || '-'),

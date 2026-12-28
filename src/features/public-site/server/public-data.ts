@@ -2,6 +2,9 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 
 import { connectToDatabase } from '@/server/db/connect';
+import { isDatabaseConfigured } from '@/server/environment';
+import { ACTIVE_FIRST } from '@/features/prayer-times/server/prayer-times-service';
+import { getCurrentPeriod, getShopRentPeriod, getTodayKey, sumLatestBalances } from '@/lib/calculations';
 import { HeroSlide } from '@/features/content/models/HeroSlide';
 import { MasjidSettings } from '@/features/settings/models/MasjidSettings';
 import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
@@ -47,33 +50,9 @@ const fallbackSettings: SiteSettings = {
   notice: 'Please give donation according to your ability and support the masjid and madrasa activities.'
 };
 
-function getDateKeyForTimeZone(timeZone: string) {
-  const formatter = new Intl.DateTimeFormat('en', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  });
-
-  const parts = formatter.formatToParts(new Date());
-  const year = parts.find((part) => part.type === 'year')?.value;
-  const month = parts.find((part) => part.type === 'month')?.value;
-  const day = parts.find((part) => part.type === 'day')?.value;
-
-  if (!year || !month || !day) {
-    return new Date().toISOString().slice(0, 10);
-  }
-
-  return `${year}-${month}-${day}`;
-}
-
-function getCurrentDateKey() {
-  const appTimeZone = process.env.APP_TIME_ZONE || 'Asia/Karachi';
-  return getDateKeyForTimeZone(appTimeZone);
-}
-
-function isDatabaseConfigured() {
-  return Boolean(process.env.MONGO_URI);
+/** Pages fall back to safe content when the database is unavailable; without this the cause would be invisible. */
+function reportFailure(what: string, error: unknown) {
+  console.error(`[public-data] ${what} could not be loaded:`, error instanceof Error ? error.message : error);
 }
 
 const getSiteSettingsCached = unstable_cache(async (): Promise<SiteSettings> => {
@@ -89,7 +68,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
   try {
     return await getSiteSettingsCached();
-  } catch {
+  } catch (error) {
+    reportFailure('Site settings', error);
     // Only used for this one request; a failed revalidation never overwrites
     // the cache entry with fallback data.
     return fallbackSettings;
@@ -119,13 +99,14 @@ export async function getHeroSlides() {
 
   try {
     return await getHeroSlidesCached();
-  } catch {
+  } catch (error) {
+    reportFailure('Hero slides', error);
     return fallbackSlides;
   }
 }
 
 export async function getTodayPrayerTimes(): Promise<Record<string, string>> {
-  const todayKey = getCurrentDateKey();
+  const todayKey = getTodayKey();
   const fallbackPrayerTimes: Record<string, string> = {
     dateKey: todayKey,
     fajr: '00:00',
@@ -142,7 +123,7 @@ export async function getTodayPrayerTimes(): Promise<Record<string, string>> {
     const getTodayPrayerTimesCached = unstable_cache(
       async (): Promise<Record<string, string>> => {
         await connectToDatabase();
-        const latestPrayerTimes = await PrayerTimes.findOne().sort({ dateKey: -1, createdAt: -1 }).lean();
+        const latestPrayerTimes = await PrayerTimes.findOne().sort(ACTIVE_FIRST).lean();
         return latestPrayerTimes ? (serialize(latestPrayerTimes) as Record<string, string>) : fallbackPrayerTimes;
       },
       ['public-prayer-times', todayKey],
@@ -150,7 +131,8 @@ export async function getTodayPrayerTimes(): Promise<Record<string, string>> {
     );
     try {
       baseTimes = await getTodayPrayerTimesCached();
-    } catch {
+    } catch (error) {
+      reportFailure('Prayer times', error);
       baseTimes = fallbackPrayerTimes;
     }
   }
@@ -188,21 +170,18 @@ export async function getSummaryMetrics() {
     // month is only ever collected the month after. This may show a
     // partial figure early in the month while that month's payments are
     // still being entered - that's expected, not a bug: it's live data.
-    const now = new Date();
-    const currentMonth = now.getMonth() + 1;
-    const currentYear = now.getFullYear();
-    const previousMonth = currentMonth === 1 ? 12 : currentMonth - 1;
-    const previousMonthYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+    const current = getCurrentPeriod();
+    const settled = getShopRentPeriod(current);
 
     const [expenseAgg, donationAgg, projectCount, shopCount, shopAgg, shopRecordsForBalance, fitrahAgg] = await Promise.all([
-      ExpenseRecord.aggregate([{ $match: { month: currentMonth, year: currentYear } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
-      Donation.aggregate([{ $match: { month: currentMonth, year: currentYear } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      ExpenseRecord.aggregate([{ $match: current }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Donation.aggregate([{ $match: current }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
       Project.countDocuments(),
-      ShopRecord.countDocuments({ month: previousMonth, year: previousMonthYear }),
+      ShopRecord.countDocuments(settled),
       // Rent actually received across every shop for that one-month-behind
       // (settled) month - a plain sum, since it's inherently period-specific.
       ShopRecord.aggregate([
-        { $match: { month: previousMonth, year: previousMonthYear } },
+        { $match: settled },
         { $group: { _id: null, totalReceived: { $sum: '$paymentAmount' } } }
       ]),
       // Every shop's balance as of that same settled month, for the total
@@ -213,26 +192,17 @@ export async function getSummaryMetrics() {
       // it from "every shop's balance" entirely.
       ShopRecord.find({
         $or: [
-          { year: { $lt: previousMonthYear } },
-          { year: previousMonthYear, month: { $lte: previousMonth } }
+          { year: { $lt: settled.year } },
+          { year: settled.year, month: { $lte: settled.month } }
         ]
       }).select('shopName ownerName month year debtAmount').lean(),
       // FitrahRecord has no month field (Fitrah/Zakat are tracked per year only).
-      FitrahRecord.aggregate([{ $match: { year: currentYear } }, { $group: { _id: null, total: { $sum: '$amount' } } }])
+      FitrahRecord.aggregate([{ $match: { year: current.year } }, { $group: { _id: null, total: { $sum: '$amount' } } }])
     ]);
 
     const shopRentReceived = shopAgg[0]?.totalReceived ?? 0;
 
-    const latestBalanceByShop = new Map<string, { rank: number; debtAmount: number }>();
-    for (const record of shopRecordsForBalance as Array<Record<string, unknown>>) {
-      const key = `${String(record.shopName ?? '').trim()}|${String(record.ownerName ?? '').trim()}`;
-      const rank = Number(record.year ?? 0) * 12 + Number(record.month ?? 0);
-      const existing = latestBalanceByShop.get(key);
-      if (!existing || rank > existing.rank) {
-        latestBalanceByShop.set(key, { rank, debtAmount: Number(record.debtAmount ?? 0) });
-      }
-    }
-    const totalShopBalance = Array.from(latestBalanceByShop.values()).reduce((sum, entry) => sum + entry.debtAmount, 0);
+    const totalShopBalance = sumLatestBalances(shopRecordsForBalance as Array<Record<string, unknown>>);
 
     // The dashboard's "Income" figure is this month's donations plus that
     // same one-month-behind shop rent received above. It deliberately does
@@ -254,7 +224,8 @@ export async function getSummaryMetrics() {
 
   try {
     return await getSummaryMetricsCached();
-  } catch {
+  } catch (error) {
+    reportFailure('Home page figures', error);
     // Only used for this one request; a failed revalidation never overwrites
     // the cache entry with placeholder numbers.
     return {
@@ -284,7 +255,8 @@ export async function getProjects() {
 
   try {
     return await getProjectsCached();
-  } catch {
+  } catch (error) {
+    reportFailure('Projects', error);
     return [];
   }
 }
@@ -302,119 +274,45 @@ export async function getGallery() {
 
   try {
     return await getGalleryCached();
-  } catch {
+  } catch (error) {
+    reportFailure('Gallery', error);
     return [];
   }
 }
 
-export async function getIncomeRecords() {
-  if (!isDatabaseConfigured()) return [];
-
-  const getIncomeRecordsCached = unstable_cache(async () => {
+/**
+ * Every record of one type, for the public pages, totals and PDFs.
+ * Only the listed fields are read: these records are sent to the visitor's
+ * browser, and the shorter rows keep a long history inside the 2 MB that
+ * Next.js can cache.
+ */
+function createRecordLoader(name: string, model: { find: () => any }, fields: string, sort: Record<string, 1 | -1> = { createdAt: -1 }) {
+  const tag = `public-${name}-records`;
+  const load = unstable_cache(async () => {
     await connectToDatabase();
-    const records = await IncomeRecord.find().sort({ createdAt: -1 }).limit(200).lean();
-    return serialize(records);
-  }, ['public-income-records'], { revalidate: 60, tags: ['public-income-records'] });
+    return serialize(await model.find().sort(sort).select(fields).lean()) as Array<Record<string, any>>;
+  }, [tag, 'all'], { revalidate: 60, tags: [tag] });
 
-  try {
-    return await getIncomeRecordsCached();
-  } catch {
-    return [];
-  }
+  return async () => {
+    if (!isDatabaseConfigured()) return [];
+    try {
+      return await load();
+    } catch (error) {
+      reportFailure(`${name} records`, error);
+      return [];
+    }
+  };
 }
 
-export async function getExpenseRecords() {
-  if (!isDatabaseConfigured()) return [];
-
-  const getExpenseRecordsCached = unstable_cache(async () => {
-    await connectToDatabase();
-    const records = await ExpenseRecord.find().sort({ createdAt: -1 }).limit(200).lean();
-    return serialize(records);
-  }, ['public-expense-records'], { revalidate: 60, tags: ['public-expense-records'] });
-
-  try {
-    return await getExpenseRecordsCached();
-  } catch {
-    return [];
-  }
-}
-
-export async function getShopRecords() {
-  if (!isDatabaseConfigured()) return [];
-
-  const getShopRecordsCached = unstable_cache(async () => {
-    await connectToDatabase();
-    const records = await ShopRecord.find().sort({ year: -1, month: -1, date: -1, createdAt: -1 }).limit(200).lean();
-    return serialize(records);
-  }, ['public-shop-records'], { revalidate: 60, tags: ['public-shop-records'] });
-
-  try {
-    return await getShopRecordsCached();
-  } catch {
-    return [];
-  }
-}
-
-export async function getDonationRecords() {
-  if (!isDatabaseConfigured()) return [];
-
-  const getDonationRecordsCached = unstable_cache(async () => {
-    await connectToDatabase();
-    const records = await Donation.find().sort({ createdAt: -1 }).limit(200).lean();
-    return serialize(records);
-  }, ['public-donation-records'], { revalidate: 60, tags: ['public-donation-records'] });
-
-  try {
-    return await getDonationRecordsCached();
-  } catch {
-    return [];
-  }
-}
-
-export async function getRamadanDonationRecords() {
-  if (!isDatabaseConfigured()) return [];
-
-  const getRamadanDonationRecordsCached = unstable_cache(async () => {
-    await connectToDatabase();
-    const records = await RamadanDonation.find().sort({ createdAt: -1 }).limit(200).lean();
-    return serialize(records);
-  }, ['public-ramadan-donation-records'], { revalidate: 60, tags: ['public-ramadan-donation-records'] });
-
-  try {
-    return await getRamadanDonationRecordsCached();
-  } catch {
-    return [];
-  }
-}
-
-export async function getRamadanExpenseRecords() {
-  if (!isDatabaseConfigured()) return [];
-
-  const getRamadanExpenseRecordsCached = unstable_cache(async () => {
-    await connectToDatabase();
-    const records = await RamadanExpense.find().sort({ createdAt: -1 }).limit(200).lean();
-    return serialize(records);
-  }, ['public-ramadan-expense-records'], { revalidate: 60, tags: ['public-ramadan-expense-records'] });
-
-  try {
-    return await getRamadanExpenseRecordsCached();
-  } catch {
-    return [];
-  }
-}
-
-export async function getFitrahRecords() {
-  if (!isDatabaseConfigured()) return [];
-
-  const getFitrahRecordsCached = unstable_cache(async () => {
-    await connectToDatabase();
-    const records = await FitrahRecord.find().sort({ createdAt: -1 }).limit(200).lean();
-    return serialize(records);
-  }, ['public-fitrah-records'], { revalidate: 60, tags: ['public-fitrah-records'] });
-
-  try {
-    return await getFitrahRecordsCached();
-  } catch {
-    return [];
-  }
-}
+export const getIncomeRecords = createRecordLoader('income', IncomeRecord, 'title source date amount month year note');
+export const getExpenseRecords = createRecordLoader('expense', ExpenseRecord, 'title category date amount month year note');
+export const getShopRecords = createRecordLoader(
+  'shop',
+  ShopRecord,
+  'serialNumber shopName ownerName buyDate date month year monthlyRent paymentAmount previousBalance debtAmount vacated note',
+  { year: -1, month: -1, date: -1, createdAt: -1 }
+);
+export const getDonationRecords = createRecordLoader('donation', Donation, 'donorName type date amount month year note');
+export const getRamadanDonationRecords = createRecordLoader('ramadan-donation', RamadanDonation, 'donorName date amount month year note');
+export const getRamadanExpenseRecords = createRecordLoader('ramadan-expense', RamadanExpense, 'title date amount month year note');
+export const getFitrahRecords = createRecordLoader('fitrah', FitrahRecord, 'familyName type membersCount amount year note');

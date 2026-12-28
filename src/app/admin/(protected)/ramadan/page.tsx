@@ -1,4 +1,5 @@
 import { GroupedRecordPanel } from '@/features/admin/components/grouped-record-panel';
+import { getCurrentPeriod } from '@/lib/calculations';
 
 export default function RamadanAdminPage() {
   return (
@@ -25,7 +26,7 @@ export default function RamadanAdminPage() {
           label: 'Fitrah',
           resourceKey: 'fitrah-records',
           description: 'Fitrah records with family name, member count, amount, year, and note.',
-          defaultValues: { type: 'Fitrah', year: new Date().getFullYear(), amount: 0, membersCount: 1 },
+          defaultValues: { type: 'Fitrah', year: getCurrentPeriod().year, amount: 0, membersCount: 1 },
           extraValues: { type: 'Fitrah' },
           hideFields: ['type']
         },
@@ -34,7 +35,7 @@ export default function RamadanAdminPage() {
           label: 'Zakat',
           resourceKey: 'fitrah-records',
           description: 'Zakat records with family/payer name, member count, amount, year, and note.',
-          defaultValues: { type: 'Zakat', year: new Date().getFullYear(), amount: 0, membersCount: 1 },
+          defaultValues: { type: 'Zakat', year: getCurrentPeriod().year, amount: 0, membersCount: 1 },
           extraValues: { type: 'Zakat' },
           hideFields: ['type']
         }

@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { getCurrentPeriod, getMonthName, getTodayKey } from '@/lib/calculations';
 
 type ShopItem = {
   _id: string;
@@ -21,9 +22,9 @@ export default function RentCollectPage() {
   // Form States
   const [selectedShopId, setSelectedShopId] = useState('');
   const [rentAmount, setRentAmount] = useState('');
-  const [month, setMonth] = useState(new Date().getMonth() + 1);
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [receivedDate, setReceivedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [month, setMonth] = useState(getCurrentPeriod().month);
+  const [year, setYear] = useState(getCurrentPeriod().year);
+  const [receivedDate, setReceivedDate] = useState(getTodayKey());
   const [paymentStatus, setPaymentStatus] = useState('Clear');
   const [note, setNote] = useState('');
 
@@ -152,7 +153,7 @@ export default function RentCollectPage() {
               >
                 {Array.from({ length: 12 }, (_, i) => (
                   <option key={i + 1} value={i + 1}>
-                    {new Date(0, i).toLocaleString('en-US', { month: 'long' })}
+                    {getMonthName(i + 1)}
                   </option>
                 ))}
               </select>

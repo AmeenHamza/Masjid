@@ -12,101 +12,73 @@ import { ResourceForm } from '@/features/admin/components/resource-form';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { formatCurrency } from '@/lib/utils';
+import {
+  buildPeriodLabel,
+  formatCurrency,
+  formatDate,
+  getBalanceLevel,
+  getCurrentPeriod,
+  getLatestRecordPerShop,
+  getMonthName,
+  getNextPeriod,
+  getOpeningBalance,
+  getPeriodRank,
+  getShopKey,
+  getTodayKey,
+  isInPeriod,
+  sumAmounts,
+  sumBy,
+  sumLatestBalances,
+  toDateKey
+} from '@/lib/calculations';
 import { ShopDetailsModal } from '@/features/shops/components/shop-details-modal';
 import { RecordDetailsModal } from '@/features/admin/components/record-details-modal';
 import { StaffManagePanel } from '@/features/staff/components/staff-manage-panel';
 import { buildMonthlyReportPdf, type ReportColumn } from '@/features/reports/monthly-report-pdf';
 
-const reportMonthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+const BALANCE_COLORS = { green: 'text-emerald-700', amber: 'text-amber-600', red: 'text-rose-600' };
 
-function buildPeriodLabel(month: number, year: number) {
-  if (month && year) return `${reportMonthNames[month - 1]} ${year}`;
-  if (year) return `Year ${year}`;
-  if (month) return reportMonthNames[month - 1];
-  return 'All Records';
+function getLatestShopRecord(records: Record<string, unknown>[], shopKey: string): Record<string, unknown> | undefined {
+  return getLatestRecordPerShop(records.filter((record) => getShopKey(record) === shopKey))[0];
 }
 
-function formatDateValue(value: unknown) {
-  if (!value) {
-    return '-';
+/** The entry whose rent applies to a month: that month's own, else the newest one before it. */
+function getRentRecordForMonth(records: Record<string, unknown>[], shopKey: string, period: { month: number; year: number }) {
+  const upToMonth = records.filter((record) => getPeriodRank(record) <= getPeriodRank(period));
+  return getLatestShopRecord(upToMonth, shopKey) ?? getLatestShopRecord(records, shopKey);
+}
+
+type ShopSaveResponse = {
+  ok?: boolean;
+  item?: Record<string, unknown>;
+  message?: string;
+  recalculated?: Array<{ month: number; year: number; oldBalance: number; newBalance: number }>;
+  notices?: string[];
+} | null;
+
+/** Tells the admin which later months changed because of what they just saved. */
+function showRecalculatedMonths(result: ShopSaveResponse) {
+  const changed = result?.recalculated ?? [];
+  if (changed.length > 0) {
+    toast.info(`Balance updated for ${changed.length} later month(s)`, {
+      description: changed
+        .map((entry) => `${buildPeriodLabel(entry.month, entry.year)}: ${formatCurrency(entry.oldBalance)} → ${formatCurrency(entry.newBalance)}`)
+        .join('\n'),
+      descriptionClassName: 'whitespace-pre-line',
+      duration: 15000
+    });
   }
-
-  const rawValue = String(value).trim();
-  const isDateKey = /^\d{4}-\d{2}-\d{2}$/.test(rawValue);
-  const date = isDateKey ? new Date(`${rawValue}T00:00:00Z`) : new Date(rawValue);
-
-  if (Number.isNaN(date.getTime())) {
-    return rawValue;
-  }
-
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: isDateKey ? 'UTC' : undefined
-  }).format(date);
+  result?.notices?.forEach((notice) => toast.warning(notice, { duration: 15000 }));
 }
 
-function getShopKey(record: Record<string, unknown> | null | undefined) {
-  if (!record || typeof record !== 'object') {
-    return '';
-  }
-
-  const shopName = String((record as Record<string, unknown>).shopName ?? '').trim();
-  const ownerName = String((record as Record<string, unknown>).ownerName ?? '').trim();
-  return [shopName, ownerName].filter(Boolean).join('|');
-}
-
-function getLatestShopRecord(records: Record<string, unknown>[], shopKey: string) {
-  const matches = records.filter((record) => getShopKey(record) === shopKey);
-  return matches.sort((a, b) => ((Number(b.year || 0) * 100) + Number(b.month || 0)) - ((Number(a.year || 0) * 100) + Number(a.month || 0)))[0];
-}
-
-// debtAmount is a running balance as of that record's month, not a
-// per-month amount - summing it across every row of a report double (or
-// triple-) counts a shop that appears in more than one month. The correct
-// total is each distinct shop's most recent record within the reported
-// set, summed once per shop.
-function sumLatestBalancePerShop(records: Record<string, unknown>[]) {
-  const latestByShop = new Map<string, { rank: number; debtAmount: number }>();
-  records.forEach((record) => {
-    const key = getShopKey(record);
-    if (!key) return;
-    const rank = Number(record.year || 0) * 100 + Number(record.month || 0);
-    const existing = latestByShop.get(key);
-    if (!existing || rank > existing.rank) {
-      latestByShop.set(key, { rank, debtAmount: Number(record.debtAmount || 0) });
-    }
-  });
-  return Array.from(latestByShop.values()).reduce((sum, entry) => sum + entry.debtAmount, 0);
-}
-
-function getShopRecordForMonthYear(records: Record<string, unknown>[], shopKey: string, month: number, year: number) {
-  const matches = records.filter((record) =>
-    getShopKey(record) === shopKey &&
-    Number(record.month || 0) === month &&
-    Number(record.year || 0) === year
-  );
-  return matches.sort((a, b) => ((Number(b.year || 0) * 100) + Number(b.month || 0)) - ((Number(a.year || 0) * 100) + Number(a.month || 0)))[0];
-}
-
-function getNextMonthYear(month: number, year: number) {
-  if (month === 12) {
-    return { month: 1, year: year + 1 };
-  }
-
-  return { month: month + 1, year };
+/** Newest first; staff records carry a date, older ones may only have createdAt. */
+function getRecordDateRank(record: Record<string, unknown>) {
+  return toDateKey(record.dateKey ?? record.createdAt) ?? '';
 }
 
 function getNewRecordDefaults(resourceKey: string) {
-  const now = new Date();
-  const currentMonth = now.getMonth() + 1;
-  const currentYear = now.getFullYear();
-  const todayKey = now.toISOString().slice(0, 10);
+  const { month: currentMonth, year: currentYear } = getCurrentPeriod();
+  const todayKey = getTodayKey();
 
   if (resourceKey === 'income-records' || resourceKey === 'expense-records' || resourceKey === 'donations' || resourceKey === 'ramadan-donations' || resourceKey === 'ramadan-expenses') {
     if (resourceKey === 'income-records' || resourceKey === 'expense-records') {
@@ -159,19 +131,15 @@ function getNewRecordDefaults(resourceKey: string) {
   return {};
 }
 
-function prayerRecordSortRank(record: Record<string, unknown>) {
-  const dateKey = String(record.dateKey ?? '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
-    return new Date(`${dateKey}T00:00:00Z`).getTime();
-  }
-
-  const createdAt = new Date(String(record.createdAt ?? 0)).getTime();
-  return Number.isNaN(createdAt) ? 0 : createdAt;
-}
-
 export default function AdminResourcePage() {
   const params = useParams<{ resource: string }>();
+  const t = useTranslations('admin');
   const resource = getResourceConfig(params.resource);
+  if (!resource) return <Card>{t('unknownResource')}</Card>;
+  return <AdminResourceManager key={resource.key} resource={resource} />;
+}
+
+function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<typeof getResourceConfig>> }) {
   const t = useTranslations('admin');
   const tToast = useTranslations('toast');
   const tCommon = useTranslations('common');
@@ -195,9 +163,9 @@ export default function AdminResourcePage() {
   const [disabledFields, setDisabledFields] = useState<string[]>([]);
   const [newStaffMode, setNewStaffMode] = useState(false);
   const [paymentShopId, setPaymentShopId] = useState<string>('');
-  const [paymentMonth, setPaymentMonth] = useState<number>(new Date().getMonth() + 1);
-  const [paymentYear, setPaymentYear] = useState<number>(new Date().getFullYear());
-  const [paymentDate, setPaymentDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [paymentMonth, setPaymentMonth] = useState<number>(() => getCurrentPeriod().month);
+  const [paymentYear, setPaymentYear] = useState<number>(() => getCurrentPeriod().year);
+  const [paymentDate, setPaymentDate] = useState<string>(() => getTodayKey());
   const [paymentPreviousBalance, setPaymentPreviousBalance] = useState<string>('');
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentNote, setPaymentNote] = useState('');
@@ -243,19 +211,29 @@ export default function AdminResourcePage() {
   function handlePaymentShopChange(shopKey: string) {
     setPaymentShopId(shopKey);
     setEditingPaymentId(null);
-    const latestShopRecord = getLatestShopRecord(items, shopKey);
-    const shop = latestShopRecord as Record<string, unknown> | undefined;
+    const shop = getLatestShopRecord(items, shopKey);
     setPaymentPreviousBalance(shop ? String(shop.debtAmount ?? 0) : '');
     setPaymentAmount('');
     setPaymentNote('');
-    const now = new Date();
-    const defaultMonth = Number(shop?.month || now.getMonth() + 1);
-    const defaultYear = Number(shop?.year || now.getFullYear());
-    const nextMonthYear = getNextMonthYear(defaultMonth, defaultYear);
-    setPaymentMonth(shop ? nextMonthYear.month : now.getMonth() + 1);
-    setPaymentYear(shop ? nextMonthYear.year : now.getFullYear());
-    setPaymentDate(now.toISOString().slice(0, 10));
+    const current = getCurrentPeriod();
+    const period = shop
+      ? getNextPeriod({ month: Number(shop.month || current.month), year: Number(shop.year || current.year) })
+      : current;
+    setPaymentMonth(period.month);
+    setPaymentYear(period.year);
+    setPaymentDate(getTodayKey());
     setPaymentError(null);
+  }
+
+  // The balance brought in belongs to the chosen month, so choosing an earlier
+  // month must not carry in what is owed today.
+  function handlePaymentPeriodChange(period: { month: number; year: number }) {
+    setPaymentMonth(period.month);
+    setPaymentYear(period.year);
+    if (!paymentShopId) return;
+    const account = items.filter((record) => getShopKey(record) === paymentShopId);
+    const saved = account.find((record) => isInPeriod(record, period));
+    setPaymentPreviousBalance(String(saved?.previousBalance ?? getOpeningBalance(account, period)));
   }
 
   // Loads one specific past payment record into the "Update Shop Rent
@@ -268,10 +246,10 @@ export default function AdminResourcePage() {
     setPaymentPreviousBalance(String(record.previousBalance ?? 0));
     setPaymentAmount(String(record.paymentAmount ?? 0));
     setPaymentNote(String(record.note ?? ''));
-    setPaymentMonth(Number(record.month) || new Date().getMonth() + 1);
-    setPaymentYear(Number(record.year) || new Date().getFullYear());
+    setPaymentMonth(Number(record.month) || getCurrentPeriod().month);
+    setPaymentYear(Number(record.year) || getCurrentPeriod().year);
     const rawDate = String(record.date || record.buyDate || '');
-    setPaymentDate(rawDate ? rawDate.slice(0, 10) : new Date().toISOString().slice(0, 10));
+    setPaymentDate(toDateKey(rawDate) ?? getTodayKey());
     setPaymentError(null);
   }
 
@@ -284,8 +262,9 @@ export default function AdminResourcePage() {
     setPaymentError(null);
     setIsPaymentSubmitting(true);
 
-    const latestShopRecord = getLatestShopRecord(items, paymentShopId);
-    const shop = latestShopRecord as Record<string, unknown> | undefined;
+    // The rent of the month being saved, not today's: correcting an old month
+    // after a rent increase must keep the old rent.
+    const shop = getRentRecordForMonth(items, paymentShopId, { month: paymentMonth, year: paymentYear });
     if (!shop) {
       setPaymentError('Please select a valid shop.');
       setIsPaymentSubmitting(false);
@@ -294,41 +273,22 @@ export default function AdminResourcePage() {
 
     const previousBalance = Number(paymentPreviousBalance || 0);
     const currentMonthlyRent = Number(shop.monthlyRent || 0);
-    const totalDueBeforePayment = previousBalance + currentMonthlyRent;
-    const paidAmount = Number(paymentAmount || 0);
-    const paymentAmountToSave = paidAmount <= 0 ? 0 : Math.min(paidAmount, totalDueBeforePayment);
-    const remainingBalance = Math.max(0, totalDueBeforePayment - paymentAmountToSave);
-
-    let computedStatus: 'Clear' | 'Due' | 'Partial';
-    if (paymentAmountToSave <= 0) {
-      computedStatus = 'Due';
-    } else if (remainingBalance === 0) {
-      computedStatus = 'Clear';
-    } else {
-      computedStatus = 'Partial';
-    }
-
     const payload = {
       shopName: String(shop.shopName || ''),
       ownerName: String(shop.ownerName || ''),
-      buyDate: String(shop.buyDate ?? shop.date ?? new Date().toISOString().slice(0, 10)),
+      buyDate: String(shop.buyDate ?? shop.date ?? getTodayKey()),
       monthlyRent: currentMonthlyRent,
       month: paymentMonth,
       year: paymentYear,
       previousBalance,
-      paymentAmount: paymentAmountToSave,
+      paymentAmount: Math.max(0, Number(paymentAmount || 0)),
       date: paymentDate,
-      note: paymentNote?.trim() ? String(paymentNote).trim() : String(shop.note ?? ''),
-      paymentStatus: computedStatus
+      note: paymentNote?.trim() ? String(paymentNote).trim() : String(shop.note ?? '')
     };
 
     try {
-      // Always POST, even when correcting an existing entry: the API
-      // matches on shopName + ownerName + month + year and updates that
-      // exact record in place (with full previous/next-month balance
-      // cascade recalculation) rather than creating a duplicate. A PATCH
-      // straight to the record's id would skip that cascade entirely and
-      // leave every other month's cumulative balance stale.
+      // POST adds the month, or corrects it if it is already recorded. The
+      // server works out the balance and status and updates later months.
       const response = await fetch(currentResource.apiPath, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -336,7 +296,7 @@ export default function AdminResourcePage() {
         credentials: 'include'
       });
 
-      const responseData = await response.json().catch(() => null) as { ok?: boolean; item?: Record<string, unknown>; message?: string } | null;
+      const responseData = await response.json().catch(() => null) as ShopSaveResponse;
       if (!response.ok || !responseData?.ok) {
         setPaymentError(responseData?.message || 'Unable to update shop payment.');
         return;
@@ -350,11 +310,12 @@ export default function AdminResourcePage() {
       setPaymentPreviousBalance('');
       setPaymentAmount('');
       setPaymentNote('');
-      setPaymentMonth(new Date().getMonth() + 1);
-      setPaymentYear(new Date().getFullYear());
-      setPaymentDate(new Date().toISOString().slice(0, 10));
+      setPaymentMonth(getCurrentPeriod().month);
+      setPaymentYear(getCurrentPeriod().year);
+      setPaymentDate(getTodayKey());
       setPaymentError(null);
       toast.success(tToast('updatedSuccessfully'));
+      showRecalculatedMonths(responseData);
     } catch {
       setPaymentError('Unable to update shop payment.');
     } finally {
@@ -462,7 +423,7 @@ export default function AdminResourcePage() {
             const month = row.original.month;
             const year = row.original.year;
             if (!month || !year) return <span>-</span>;
-            const monthLabel = new Date(0, Number(month) - 1).toLocaleString('en-US', { month: 'short' });
+            const monthLabel = getMonthName(month).slice(0, 3);
             return <span className="whitespace-nowrap">{monthLabel} {String(year)}</span>;
           }
         },
@@ -471,14 +432,7 @@ export default function AdminResourcePage() {
           header: 'Shop Balance',
           cell: ({ row }: { row: { original: Record<string, unknown> } }) => {
             const amount = Number(row.original.debtAmount ?? 0);
-            const monthlyRent = Number(row.original.monthlyRent ?? 0);
-            // Red if more than a month's rent is owed, green if fully clear,
-            // amber for anything owed in between.
-            const colorClass = amount <= 0
-              ? 'text-emerald-700'
-              : monthlyRent > 0 && amount > monthlyRent
-                ? 'text-rose-600'
-                : 'text-amber-600';
+            const colorClass = BALANCE_COLORS[getBalanceLevel(amount, row.original.monthlyRent)];
             return (
               <span className={`block whitespace-nowrap font-semibold ${colorClass}`}>
                 {formatCurrency(amount)}
@@ -498,7 +452,7 @@ export default function AdminResourcePage() {
         const rawValue = getValue();
 
         if (fieldByName.get(key)?.type === 'date') {
-          return <span className="block max-w-[260px] break-words">{formatDateValue(rawValue)}</span>;
+          return <span className="block max-w-[260px] break-words">{formatDate(rawValue)}</span>;
         }
 
         const value = String(rawValue ?? '');
@@ -517,10 +471,6 @@ export default function AdminResourcePage() {
     }));
   }, [items, resource]);
 
-  if (!resource) {
-    return <Card>{t('unknownResource')}</Card>;
-  }
-
   const currentResource = resource;
   const isSettingsResource = currentResource.key === 'settings';
   const isPrayerTimesResource = currentResource.key === 'prayer-times';
@@ -532,10 +482,11 @@ export default function AdminResourcePage() {
   const mainFormFields = isNewStaffCreation
     ? currentResource.fields.filter((field) => staffCreateOnlyFieldNames.has(field.name))
     : currentResource.fields;
-  const selectedPaymentShop = getLatestShopRecord(items, paymentShopId) as Record<string, unknown> | undefined;
-  const currentDueAmount = Number(paymentPreviousBalance || String(selectedPaymentShop?.debtAmount ?? 0)) + Number(selectedPaymentShop?.monthlyRent ?? 0);
+  const selectedPaymentShop = getLatestShopRecord(items, paymentShopId);
+  const paymentRent = Number(getRentRecordForMonth(items, paymentShopId, { month: paymentMonth, year: paymentYear })?.monthlyRent ?? 0);
+  const currentDueAmount = Number(paymentPreviousBalance || 0) + paymentRent;
   const managingResourcesText = t('managingResources', { resource: currentResource.title.toLowerCase() });
-  const selectedPaymentMonthLabel = paymentMonth ? new Date(0, paymentMonth - 1).toLocaleString('en-US', { month: 'long' }) : '-';
+  const selectedPaymentMonthLabel = getMonthName(paymentMonth);
 
   // Month/Year filter: shown for any resource whose records actually carry
   // month + year fields, except shop-records and staff-records which already
@@ -552,7 +503,7 @@ export default function AdminResourcePage() {
       const year = Number(item.year);
       if (Number.isInteger(year) && year > 0) years.add(year);
     });
-    years.add(new Date().getFullYear());
+    years.add(getCurrentPeriod().year);
     return Array.from(years).sort((a, b) => b - a);
   }, [items]);
 
@@ -578,35 +529,12 @@ export default function AdminResourcePage() {
       return matchesMonth && matchesYear;
     });
   }, [items, isMadrasaResource, filterClass, supportsMonthYearFilter, filterMonth, filterYear]);
-  const latestPrayerTimesRecord = useMemo(() => {
-    if (!isPrayerTimesResource) {
-      return undefined;
-    }
-
-    return [...items].sort((a, b) => prayerRecordSortRank(b) - prayerRecordSortRank(a))[0];
-  }, [isPrayerTimesResource, items]);
-  const shopSummaryItems = useMemo(() => {
-    const grouped = new Map<string, Record<string, unknown>>();
-
-    items.forEach((record) => {
-      const key = getShopKey(record);
-      if (!key) return;
-
-      const existing = grouped.get(key);
-      const currentRank = Number(record.year || 0) * 100 + Number(record.month || 0);
-      const existingRank = existing ? Number(existing.year || 0) * 100 + Number(existing.month || 0) : -1;
-
-      if (!existing || currentRank > existingRank) {
-        grouped.set(key, record);
-      }
-    });
-
-    return Array.from(grouped.values()).sort((a, b) => {
-      const aRank = Number(a.year || 0) * 100 + Number(a.month || 0);
-      const bRank = Number(b.year || 0) * 100 + Number(b.month || 0);
-      return bRank - aRank;
-    });
-  }, [items]);
+  // The API returns the active timetable first; the rest are kept as history.
+  const latestPrayerTimesRecord = isPrayerTimesResource ? items[0] : undefined;
+  const shopSummaryItems = useMemo(
+    () => getLatestRecordPerShop(items).sort((a, b) => getPeriodRank(b) - getPeriodRank(a)),
+    [items]
+  );
 
   const staffSummaryItems = useMemo(() => {
     const grouped = new Map<string, Record<string, unknown>>();
@@ -618,15 +546,13 @@ export default function AdminResourcePage() {
       const key = `${name}|${role}`;
 
       const existing = grouped.get(key);
-      const currentRank = new Date(String(record.dateKey ?? record.createdAt ?? 0)).getTime();
-      const existingRank = existing ? new Date(String(existing.dateKey ?? existing.createdAt ?? 0)).getTime() : -1;
 
-      if (!existing || currentRank > existingRank) {
+      if (!existing || getRecordDateRank(record) > getRecordDateRank(existing)) {
         grouped.set(key, record);
       }
     });
 
-    return Array.from(grouped.values()).sort((a, b) => new Date(String(b.dateKey ?? b.createdAt ?? 0)).getTime() - new Date(String(a.dateKey ?? a.createdAt ?? 0)).getTime());
+    return Array.from(grouped.values()).sort((a, b) => getRecordDateRank(b).localeCompare(getRecordDateRank(a)));
   }, [items]);
 
   // Shop records aren't covered by the generic month/year filter above (the
@@ -670,8 +596,8 @@ export default function AdminResourcePage() {
   // "All") covers that shop's whole history, and Month/Year alone with both
   // left on "All" gives a bulk report across every shop for that period.
   const shopReportReady = shopReportItems.length > 0;
-  const shopReportTotalReceived = shopReportItems.reduce((sum, item) => sum + Number(item.paymentAmount || 0), 0);
-  const shopReportTotalBalance = sumLatestBalancePerShop(shopReportItems);
+  const shopReportTotalReceived = sumBy(shopReportItems, 'paymentAmount');
+  const shopReportTotalBalance = sumLatestBalances(shopReportItems);
   // Header reflects the filter exactly: which shop(s) and which period,
   // e.g. "SHOP-01 — August 2026" or "SHOP-01 — All Records" or
   // "All Shops — All Records".
@@ -713,7 +639,7 @@ export default function AdminResourcePage() {
       type: field.name.toLowerCase() === 'amount' ? 'amount' : field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'
     }));
     const hasAmountField = currentResource.fields.some((field) => field.name.toLowerCase() === 'amount');
-    const totalAmount = hasAmountField ? filteredItems.reduce((sum, item) => sum + Number(item.amount || 0), 0) : 0;
+    const totalAmount = hasAmountField ? sumAmounts(filteredItems) : 0;
     const pdf = buildMonthlyReportPdf({
       siteTitle: reportSiteTitle,
       reportTitle: `${currentResource.title} Report`,
@@ -770,9 +696,9 @@ export default function AdminResourcePage() {
         credentials: 'include'
       });
 
+      const result = await response.json().catch(() => null) as ShopSaveResponse;
       if (!response.ok) {
-        const errorPayload = await response.json().catch(() => null) as { message?: string } | null;
-        throw new Error(errorPayload?.message || 'Save failed');
+        throw new Error(result?.message || 'Save failed');
       }
 
       setSelected(undefined);
@@ -784,6 +710,7 @@ export default function AdminResourcePage() {
         setFormResetToken((current) => current + 1);
       }
       toast.success(isUpdate ? tToast('updatedSuccessfully') : tToast('savedSuccessfully'));
+      showRecalculatedMonths(result);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : tToast('unableToSaveRecord'));
     } finally {
@@ -925,7 +852,7 @@ export default function AdminResourcePage() {
               >
                 <option value={0}>All Months</option>
                 {Array.from({ length: 12 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>{new Date(0, i).toLocaleString('en-US', { month: 'long' })}</option>
+                  <option key={i + 1} value={i + 1}>{getMonthName(i + 1)}</option>
                 ))}
               </select>
             </label>
@@ -1000,7 +927,7 @@ export default function AdminResourcePage() {
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Date</div>
-                <div className="mt-2 text-xl font-black text-slate-900">{formatDateValue(latestPrayerTimesRecord.dateKey)}</div>
+                <div className="mt-2 text-xl font-black text-slate-900">{formatDate(latestPrayerTimesRecord.dateKey)}</div>
               </div>
               {(['fajr', 'zohar', 'asr', 'maghrib', 'isha', 'juma'] as const).map((key) => (
                 <div key={key} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -1078,7 +1005,7 @@ export default function AdminResourcePage() {
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Monthly Rent</div>
-                <div className="mt-2 font-medium text-slate-900">{formatCurrency(Number(selectedPaymentShop?.monthlyRent ?? 0))}</div>
+                <div className="mt-2 font-medium text-slate-900">{formatCurrency(paymentRent)}</div>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Last Recorded Month</div>
@@ -1113,12 +1040,12 @@ export default function AdminResourcePage() {
                 </p>
                 <select
                   value={paymentMonth}
-                  onChange={(event) => setPaymentMonth(Number(event.target.value))}
+                  onChange={(event) => handlePaymentPeriodChange({ month: Number(event.target.value), year: paymentYear })}
                   disabled={Boolean(editingPaymentId)}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                 >
                   {Array.from({ length: 12 }, (_, i) => (
-                    <option key={i + 1} value={i + 1}>{new Date(0, i).toLocaleString('en-US', { month: 'long' })}</option>
+                    <option key={i + 1} value={i + 1}>{getMonthName(i + 1)}</option>
                   ))}
                 </select>
               </label>
@@ -1129,7 +1056,7 @@ export default function AdminResourcePage() {
                 <div className="mb-2 text-sm font-semibold">Rent For Year</div>
                 <input
                   value={paymentYear}
-                  onChange={(event) => setPaymentYear(Number(event.target.value))}
+                  onChange={(event) => handlePaymentPeriodChange({ month: paymentMonth, year: Number(event.target.value) })}
                   type="number"
                   disabled={Boolean(editingPaymentId)}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
@@ -1193,7 +1120,7 @@ export default function AdminResourcePage() {
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>{selected?._id ? 'Update Prayer Times' : 'Create Prayer Times'}</DialogTitle>
-              <DialogDescription>Update the single active prayer timing record for the site.</DialogDescription>
+              <DialogDescription>The site shows the timetable you saved last. To keep the old times as history, change the date before saving.</DialogDescription>
             </DialogHeader>
             <ResourceForm
               fields={currentResource.fields}
@@ -1220,7 +1147,7 @@ export default function AdminResourcePage() {
               >
                 <option value={0}>All Months</option>
                 {Array.from({ length: 12 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>{new Date(0, i).toLocaleString('en-US', { month: 'long' })}</option>
+                  <option key={i + 1} value={i + 1}>{getMonthName(i + 1)}</option>
                 ))}
               </select>
             </label>
@@ -1300,7 +1227,6 @@ export default function AdminResourcePage() {
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          const shopHistory = items.filter((record) => getShopKey(record) === getShopKey(row.original));
                           setSelectedShopForDetails(row.original);
                           setShopDetailsOpen(true);
                         }}
@@ -1320,7 +1246,7 @@ export default function AdminResourcePage() {
                             const role = String(row.original.role ?? '');
                             const history = items
                               .filter((entry) => String(entry.staffName ?? '') === staffName && String(entry.role ?? '') === role)
-                              .sort((a, b) => new Date(String(b.dateKey ?? b.createdAt ?? 0)).getTime() - new Date(String(a.dateKey ?? a.createdAt ?? 0)).getTime());
+                              .sort((a, b) => getRecordDateRank(b).localeCompare(getRecordDateRank(a)));
                             setDetailsHistoryRecords(history);
                           } else {
                             setDetailsHistoryRecords([]);

@@ -11,7 +11,7 @@ const PrayerTimesSchema = new Schema(
     // display time (see getTodayPrayerTimes). This stored value is only a
     // fallback for when that live fetch fails, so it must not be required:
     // the admin form always strips it before create/update (see
-    // normalizePrayerTimesBody / normalizePrayerTimesPatchBody), which would
+    // normalizePrayerTimes), which would
     // make the very first prayer-times record impossible to create if this
     // were required.
     maghrib: { type: String, default: '' },

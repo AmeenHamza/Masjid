@@ -5,7 +5,7 @@ import { SiteHeader } from '@/features/public-site/components/site-header';
 import { RamadanYearSelector } from '@/features/ramadan/components/ramadan-year-selector';
 import { Link } from '@/navigation';
 import { getRamadanDonationRecords, getRamadanExpenseRecords, getFitrahRecords, getSiteSettings } from '@/features/public-site/server/public-data';
-import { formatCurrency, formatNumber } from '@/lib/utils';
+import { formatCurrency, formatNumber, getCurrentPeriod, sumAmounts, sumBy } from '@/lib/calculations';
 import { getTranslations } from 'next-intl/server';
 
 type RamadanView = 'donation' | 'expense' | 'fitrah';
@@ -26,7 +26,7 @@ function viewHref(view: RamadanView, year?: number) {
 
 function getAvailableYears(donationRecords: any[], expenseRecords: any[], fitrahRecords: any[]): number[] {
   const years = new Set<number>();
-  const currentYear = new Date().getFullYear();
+  const currentYear = getCurrentPeriod().year;
   
   // Collect all years from records
   donationRecords.forEach((r) => {
@@ -56,20 +56,12 @@ function getAvailableYears(donationRecords: any[], expenseRecords: any[], fitrah
   return Array.from(years).sort((a, b) => b - a);
 }
 
-function sumAmount(records: Array<Record<string, unknown>>, key = 'amount') {
-  return records.reduce((sum, item) => sum + Number(item[key] ?? 0), 0);
-}
-
-function sumMembers(records: any[]) {
-  return records.reduce((sum, item) => sum + Number(item.membersCount ?? 0), 0);
-}
-
 export default async function RamadanPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Promise<{ view?: string; year?: string }> }) {
   const { locale } = await params;
   const resolvedLocale = locale as 'en' | 'ur';
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const view = normalizeView(resolvedSearchParams?.view);
-  const selectedYear = resolvedSearchParams?.year ? Number(resolvedSearchParams.year) : new Date().getFullYear();
+  const selectedYear = resolvedSearchParams?.year ? Number(resolvedSearchParams.year) : getCurrentPeriod().year;
 
   const [settings, pages, common, nav, donationRecords, expenseRecords, fitrahRecords] = await Promise.all([
     getSiteSettings(),
@@ -115,7 +107,7 @@ export default async function RamadanPage({ params, searchParams }: { params: Pr
       subtitle: pages('ramadanDonation.subtitle'),
       summary: [
         { label: common('entries'), value: formatNumber(donationRows.length) },
-        { label: common('amount'), value: formatCurrency(sumAmount(filteredDonationRecords as Array<Record<string, unknown>>)) }
+        { label: common('amount'), value: formatCurrency(sumAmounts(filteredDonationRecords)) }
       ],
       columns: [common('year'), common('donor'), common('amount'), common('notes')],
       rows: donationRows.map((item) => ({
@@ -130,7 +122,7 @@ export default async function RamadanPage({ params, searchParams }: { params: Pr
       subtitle: pages('ramadanExpense.subtitle'),
       summary: [
         { label: common('entries'), value: formatNumber(expenseRows.length) },
-        { label: common('amount'), value: formatCurrency(sumAmount(filteredExpenseRecords as Array<Record<string, unknown>>)) }
+        { label: common('amount'), value: formatCurrency(sumAmounts(filteredExpenseRecords)) }
       ],
       columns: [common('year'), common('title'), common('amount'), common('notes')],
       rows: expenseRows.map((item) => ({
@@ -145,8 +137,8 @@ export default async function RamadanPage({ params, searchParams }: { params: Pr
       subtitle: pages('fitrah.subtitle'),
       summary: [
         { label: common('families'), value: formatNumber(filteredFitrahRecords.length) },
-        { label: common('members'), value: formatNumber(sumMembers(filteredFitrahRecords)) },
-        { label: common('amount'), value: formatCurrency(sumAmount(filteredFitrahRecords as Array<Record<string, unknown>>)) }
+        { label: common('members'), value: formatNumber(sumBy(filteredFitrahRecords, 'membersCount')) },
+        { label: common('amount'), value: formatCurrency(sumAmounts(filteredFitrahRecords)) }
       ],
       columns: [common('family'), common('members'), common('amount'), common('year')],
       rows: fitrahRows.map((item) => ({

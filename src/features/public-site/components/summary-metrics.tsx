@@ -1,5 +1,5 @@
 import { Card } from '@/components/ui/card';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/lib/calculations';
 
 export function SummaryMetrics({ metrics, labels, locale }: { metrics: { totalIncome: number; monthlyShopIncome: number; activeProjects: number; yearlyExpense: number }; labels: { totalIncome: string; monthlyShopIncome: string; activeProjects: string; yearlyExpense: string }; locale?: 'en' | 'ur' }) {
   const resolvedLocale = locale === 'ur' ? 'ur' : 'en';

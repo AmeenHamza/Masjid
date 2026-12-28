@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getTodayKey } from '@/lib/calculations';
 
 type PrayerKey = 'fajr' | 'zohar' | 'asr' | 'maghrib' | 'isha';
 type AttendanceStatus = 'Present' | 'Absent';
@@ -37,10 +38,6 @@ const FIELD_BY_PRAYER: Record<PrayerKey, string> = {
   isha: 'ishaAttendance'
 };
 
-function todayKey() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export function StaffManagePanel({ apiPath, onSaved, createRequestToken }: StaffManagePanelProps) {
   // ---- Attendance form state ----
   const [staffOptions, setStaffOptions] = useState<StaffOption[]>([]);
@@ -48,7 +45,7 @@ export function StaffManagePanel({ apiPath, onSaved, createRequestToken }: Staff
   const [staffSearch, setStaffSearch] = useState('');
   const [selectedStaff, setSelectedStaff] = useState<StaffOption | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [attendanceDate, setAttendanceDate] = useState(todayKey());
+  const [attendanceDate, setAttendanceDate] = useState(getTodayKey());
   const [prayerStatus, setPrayerStatus] = useState<Record<PrayerKey, AttendanceStatus>>({
     fajr: 'Present',
     zohar: 'Present',
@@ -227,7 +224,7 @@ export function StaffManagePanel({ apiPath, onSaved, createRequestToken }: Staff
       const payload: Record<string, unknown> = {
         staffName: trimmedName,
         role: trimmedRole,
-        dateKey: todayKey(),
+        dateKey: getTodayKey(),
         fajrAttendance: 'Present',
         zoharAttendance: 'Present',
         asrAttendance: 'Present',

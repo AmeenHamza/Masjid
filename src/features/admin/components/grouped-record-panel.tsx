@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { getResourceConfig, type FieldConfig } from '@/features/admin/resource-config';
 import { RecordDetailsModal } from '@/features/admin/components/record-details-modal';
 import { buildMonthlyReportPdf, type ReportColumn } from '@/features/reports/monthly-report-pdf';
+import { buildPeriodLabel, getCurrentPeriod, MONTH_NAMES, sumAmounts } from '@/lib/calculations';
 
 type GroupTab = {
   key: string;
@@ -26,18 +27,6 @@ type Props = {
   subtitle: string;
   tabs: GroupTab[];
 };
-
-const monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
-function buildPeriodLabel(month: number, year: number) {
-  if (month && year) return `${monthNames[month - 1]} ${year}`;
-  if (year) return `Year ${year}`;
-  if (month) return monthNames[month - 1];
-  return 'All Records';
-}
 
 function normalizeValue(field: FieldConfig, value: unknown) {
   if (field.type === 'number') return Number(value ?? 0);
@@ -110,7 +99,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
       const year = Number(item.year);
       if (Number.isInteger(year) && year > 0) years.add(year);
     });
-    years.add(new Date().getFullYear());
+    years.add(getCurrentPeriod().year);
     return Array.from(years).sort((a, b) => b - a);
   }, [items]);
   const filteredItems = useMemo(() => {
@@ -202,7 +191,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
       type: field.name.toLowerCase() === 'amount' ? 'amount' : field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'
     }));
     const hasAmountField = fields.some((field) => field.name.toLowerCase() === 'amount');
-    const totalAmount = hasAmountField ? filteredItems.reduce((sum, item) => sum + Number(item.amount || 0), 0) : 0;
+    const totalAmount = hasAmountField ? sumAmounts(filteredItems) : 0;
     const pdf = buildMonthlyReportPdf({
       siteTitle: reportSettings.masjidName || 'Masjid',
       reportTitle: `${activeTab.label} Report`,
@@ -277,7 +266,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
                   className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-white/10 dark:bg-white/5"
                 >
                   <option value={0}>All Months</option>
-                  {monthNames.map((name, index) => (
+                  {MONTH_NAMES.map((name, index) => (
                     <option key={name} value={index + 1}>{name}</option>
                   ))}
                 </select>

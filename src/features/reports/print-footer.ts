@@ -1,4 +1,5 @@
 import type jsPDF from 'jspdf';
+import { MASJID_TIME_ZONE } from '@/lib/calculations';
 
 export type PaperSettings = {
   paperSize?: 'A4' | 'Letter' | 'Legal' | 'A5' | 'Custom' | string;
@@ -76,7 +77,8 @@ export function formatGeneratedOn(date: Date = new Date()) {
     month: 'long',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    timeZone: MASJID_TIME_ZONE
   });
 }
 

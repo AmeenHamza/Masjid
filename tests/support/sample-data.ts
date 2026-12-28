@@ -1,0 +1,54 @@
+import bcrypt from 'bcryptjs';
+import { AdminUser } from '../../src/features/auth/models/AdminUser';
+import { Donation } from '../../src/features/finance/models/Donation';
+import { ExpenseRecord } from '../../src/features/finance/models/ExpenseRecord';
+import { IncomeRecord } from '../../src/features/finance/models/IncomeRecord';
+import { PrayerTimes } from '../../src/features/prayer-times/models/PrayerTimes';
+import { ShopRecord } from '../../src/features/shops/models/ShopRecord';
+import { calculateRentMonth, getCurrentPeriod, getPreviousPeriod, getTodayKey, type Period } from '../../src/lib/calculations';
+
+export const SAMPLE_ADMIN = { email: 'admin@example.test', password: 'local-sample-only' };
+
+const dateIn = ({ year, month }: Period, day = 5) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+/** Made-up data only. Three shops over the last four months, plus some income and expenses. */
+export async function insertSampleData() {
+  const current = getCurrentPeriod();
+  const months: Period[] = [];
+  let period = getPreviousPeriod(current);
+  for (let index = 0; index < 4; index += 1) {
+    months.unshift(period);
+    period = getPreviousPeriod(period);
+  }
+
+  const shops = [
+    { shopName: 'Sample Shop 1', ownerName: 'Tenant One', monthlyRent: 5000, payments: [5000, 5000, 5000, 5000] },
+    { shopName: 'Sample Shop 2', ownerName: 'Tenant Two', monthlyRent: 4000, payments: [4000, 0, 3000, 0] },
+    { shopName: 'Sample Shop 3', ownerName: 'Tenant Three', monthlyRent: 6000, payments: [2000, 6000] }
+  ];
+  let serial = 1;
+  for (const { payments, ...shop } of shops) {
+    let previousBalance = 0;
+    for (const [index, paymentAmount] of payments.entries()) {
+      const result = calculateRentMonth({ previousBalance, monthlyRent: shop.monthlyRent, paymentAmount });
+      await ShopRecord.create({
+        ...shop,
+        ...months[index],
+        buyDate: dateIn(months[0], 1),
+        date: dateIn(months[index]),
+        paymentAmount,
+        previousBalance,
+        debtAmount: result.debtAmount,
+        paymentStatus: result.paymentStatus,
+        serialNumber: `SR-${String(serial++).padStart(6, '0')}`
+      });
+      previousBalance = result.debtAmount;
+    }
+  }
+
+  await Donation.create({ donorName: 'Sample Donor', type: 'Friday', date: getTodayKey(), amount: 12500, ...current });
+  await IncomeRecord.create({ title: 'Sample Income', source: 'Hall', date: getTodayKey(), amount: 1000, ...current });
+  await ExpenseRecord.create({ title: 'Sample Expense', category: 'Electricity', date: getTodayKey(), amount: 3500, ...current });
+  await PrayerTimes.create({ dateKey: getTodayKey(), fajr: '05:15', zohar: '13:30', asr: '17:00', maghrib: '18:45', isha: '20:30', juma: '13:45' });
+  await AdminUser.create({ name: 'Sample Admin', email: SAMPLE_ADMIN.email, passwordHash: await bcrypt.hash(SAMPLE_ADMIN.password, 10), role: 'admin' });
+}

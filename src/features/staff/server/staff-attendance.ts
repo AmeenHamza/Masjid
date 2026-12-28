@@ -2,6 +2,8 @@ import 'server-only';
 
 import { connectToDatabase } from '@/server/db/connect';
 import { StaffRecord } from '@/features/staff/models/StaffRecord';
+import { isDatabaseConfigured } from '@/server/environment';
+import { getTodayKey, toDateKey } from '@/lib/calculations';
 
 // Only the three default roles are surfaced on the public frontend.
 // Admin-created custom roles are still fully supported internally and
@@ -26,33 +28,6 @@ const attendanceFieldByPrayer: Record<PrayerKey, string> = {
 
 function serialize<T>(data: T): T {
   return JSON.parse(JSON.stringify(data)) as T;
-}
-
-function getAppTimeZone() {
-  return process.env.APP_TIME_ZONE || 'Asia/Karachi';
-}
-
-export function getDateKeyForTimeZone(date: Date, timeZone = getAppTimeZone()) {
-  const formatter = new Intl.DateTimeFormat('en', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  });
-  const parts = formatter.formatToParts(date);
-  const year = parts.find((part) => part.type === 'year')?.value;
-  const month = parts.find((part) => part.type === 'month')?.value;
-  const day = parts.find((part) => part.type === 'day')?.value;
-  if (!year || !month || !day) return date.toISOString().slice(0, 10);
-  return `${year}-${month}-${day}`;
-}
-
-export function getTodayDateKey() {
-  return getDateKeyForTimeZone(new Date());
-}
-
-function isDatabaseConfigured() {
-  return Boolean(process.env.MONGO_URI);
 }
 
 /**
@@ -87,11 +62,7 @@ type StaffRecordLean = {
   note?: string;
 };
 
-function toDateKey(value: string | Date) {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
-  return getDateKeyForTimeZone(date);
-}
+const staffDateKey = (value: string | Date) => toDateKey(value) ?? String(value).slice(0, 10);
 
 export type RoleTodayStatus = {
   role: StaffRole;
@@ -109,7 +80,7 @@ export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
   const emptyOverview = STAFF_ROLES.map((role) => ({
     role,
     staffName: null,
-    dateKey: getTodayDateKey(),
+    dateKey: getTodayKey(),
     prayers: { fajr: 'Absent', zohar: 'Absent', asr: 'Absent', maghrib: 'Absent', isha: 'Absent' } as Record<PrayerKey, AttendanceStatus>
   }));
 
@@ -118,7 +89,7 @@ export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
   try {
     await connectToDatabase();
 
-    const todayKey = getTodayDateKey();
+    const todayKey = getTodayKey();
 
     const allRecords = await StaffRecord.find().sort({ dateKey: -1, createdAt: -1 }).lean<StaffRecordLean[]>();
 
@@ -127,7 +98,7 @@ export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
       const activeStaffName = roleRecords[0]?.staffName ?? null;
 
       const todaysRecord = activeStaffName
-        ? roleRecords.find((record) => record.staffName.toLowerCase() === activeStaffName.toLowerCase() && toDateKey(record.dateKey) === todayKey)
+        ? roleRecords.find((record) => record.staffName.toLowerCase() === activeStaffName.toLowerCase() && staffDateKey(record.dateKey) === todayKey)
         : undefined;
 
       const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
@@ -188,7 +159,7 @@ export async function getStaffAttendanceMonth(role: StaffRole, month: number, ye
   try {
     await connectToDatabase();
 
-    const todayKey = getTodayDateKey();
+    const todayKey = getTodayKey();
 
     const roleRecords = await StaffRecord.find({ role }).sort({ dateKey: -1, createdAt: -1 }).lean<StaffRecordLean[]>();
 
@@ -198,13 +169,13 @@ export async function getStaffAttendanceMonth(role: StaffRole, month: number, ye
     const staffRecords = roleRecords.filter((record) => record.staffName.toLowerCase() === activeStaffName.toLowerCase());
     const recordsByDate = new Map<string, StaffRecordLean>();
     staffRecords.forEach((record) => {
-      recordsByDate.set(toDateKey(record.dateKey), record);
+      recordsByDate.set(staffDateKey(record.dateKey), record);
     });
 
     // The earliest saved date is the day this staff member was actually added.
     // Never show a row for days before that — there is nothing to show and
     // nothing gets auto-filled in.
-    const staffDateKeys = staffRecords.map((record) => toDateKey(record.dateKey)).sort();
+    const staffDateKeys = staffRecords.map((record) => staffDateKey(record.dateKey)).sort();
     const earliestDateKey = staffDateKeys[0];
 
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();

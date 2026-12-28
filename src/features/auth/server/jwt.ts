@@ -1,6 +1,11 @@
 import { SignJWT, jwtVerify } from 'jose';
+import { resolveJwtSecret } from '@/server/environment';
 
-const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'dev-secret');
+// Read on use, not at import, so a missing secret fails with a clear message
+// instead of ever falling back to a guessable one.
+function getSecret() {
+  return new TextEncoder().encode(resolveJwtSecret());
+}
 
 export type JwtUser = {
   id: string;
@@ -13,10 +18,10 @@ export async function signAuthToken(payload: JwtUser) {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(process.env.JWT_EXPIRES_IN || '7d')
-    .sign(secret);
+    .sign(getSecret());
 }
 
 export async function verifyAuthToken(token: string) {
-  const { payload } = await jwtVerify(token, secret);
+  const { payload } = await jwtVerify(token, getSecret());
   return payload as unknown as JwtUser & { exp: number; iat: number };
 }

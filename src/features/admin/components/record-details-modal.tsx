@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import type { FieldConfig } from '@/features/admin/resource-config';
 import { buildPrintFooterHtml, drawPdfFooter, drawPdfHeader, PRINT_FONT_STACK, PRINT_FOOTER_STYLES, PRINT_GREEN_HEX, PRINT_GREEN_RGB, PRINT_HEADER_ADDRESS_LINE, PRINT_HEADER_WEBSITE_EMAIL_LINE, resolvePageSizeCss, resolvePdfFormat } from '@/features/reports/print-footer';
 import { drawWrappedPdfText } from '@/features/reports/pdf-urdu-text';
+import { formatDate, getCurrentPeriod, getMonthName, getPeriodOf } from '@/lib/calculations';
 
 type SiteSettings = {
   masjidName: string;
@@ -50,21 +51,6 @@ function humanizeKey(key: string) {
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ')
     .replace(/\b\w/g, (character) => character.toUpperCase());
-}
-
-function formatDate(value: unknown) {
-  if (!value) return '-';
-
-  const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  }).format(date);
 }
 
 function renderValue(item: DetailItem) {
@@ -236,7 +222,7 @@ function buildPdf(title: string, items: DetailItem[], historyRecords: Record<str
         yPosition = marginTop;
       }
 
-      const line = `${formatHistoryDate(entry.dateKey ?? entry.createdAt)} | Fajr: ${String(entry.fajrAttendance ?? '-')} | Zohar: ${String(entry.zoharAttendance ?? '-')} | Asr: ${String(entry.asrAttendance ?? '-')} | Maghrib: ${String(entry.maghribAttendance ?? '-')} | Isha: ${String(entry.ishaAttendance ?? '-')}`;
+      const line = `${formatDate(entry.dateKey ?? entry.createdAt)} | Fajr: ${String(entry.fajrAttendance ?? '-')} | Zohar: ${String(entry.zoharAttendance ?? '-')} | Asr: ${String(entry.asrAttendance ?? '-')} | Maghrib: ${String(entry.maghribAttendance ?? '-')} | Isha: ${String(entry.ishaAttendance ?? '-')}`;
       const wrapped = pdf.splitTextToSize(line, contentWidth);
       pdf.text(wrapped as string[], marginLeft, yPosition);
       yPosition += Math.max(1, wrapped.length) * lineHeight;
@@ -256,30 +242,17 @@ function getPeriodLabel(items: DetailItem[]) {
 
   if (!yearValue && Number.isNaN(monthNumber)) return null;
 
-  const monthLabel = Number.isInteger(monthNumber) && monthNumber >= 1 && monthNumber <= 12
-    ? new Date(0, monthNumber - 1).toLocaleString('en-US', { month: 'long' })
-    : '';
+  const monthLabel = Number.isInteger(monthNumber) && monthNumber >= 1 && monthNumber <= 12 ? getMonthName(monthNumber) : '';
 
   return [monthLabel, yearValue].filter(Boolean).join(' ') || null;
-}
-
-function formatHistoryDate(value: unknown) {
-  if (!value) return '-';
-  const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) return String(value);
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  }).format(date);
 }
 
 export function RecordDetailsModal({ open, onOpenChange, title, record, fields, historyRecords = [], enableMonthFilter = false, onEditRecord }: Props) {
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
-  const now = new Date();
-  const [filterMonth, setFilterMonth] = useState(now.getMonth() + 1);
-  const [filterYear, setFilterYear] = useState(now.getFullYear());
+  const [current] = useState(() => getCurrentPeriod());
+  const [filterMonth, setFilterMonth] = useState(current.month);
+  const [filterYear, setFilterYear] = useState(current.year);
 
   useEffect(() => {
     if (!open) return;
@@ -312,10 +285,8 @@ export function RecordDetailsModal({ open, onOpenChange, title, record, fields, 
   const filteredHistoryRecords = useMemo(() => {
     if (!enableMonthFilter) return historyRecords;
     return historyRecords.filter((entry) => {
-      const raw = String(entry.dateKey ?? entry.createdAt ?? '').trim();
-      const date = /^\d{4}-\d{2}-\d{2}/.test(raw) ? new Date(`${raw.slice(0, 10)}T00:00:00Z`) : new Date(raw);
-      if (Number.isNaN(date.getTime())) return false;
-      return date.getUTCMonth() + 1 === filterMonth && date.getUTCFullYear() === filterYear;
+      const period = getPeriodOf(entry.dateKey ?? entry.createdAt);
+      return period?.month === filterMonth && period.year === filterYear;
     });
   }, [enableMonthFilter, historyRecords, filterMonth, filterYear]);
 
@@ -426,7 +397,7 @@ export function RecordDetailsModal({ open, onOpenChange, title, record, fields, 
                 ${filteredHistoryRecords
                   .map((entry) => `
                     <div>
-                      <div class="detail-label">${formatHistoryDate(entry.dateKey ?? entry.createdAt)}</div>
+                      <div class="detail-label">${formatDate(entry.dateKey ?? entry.createdAt)}</div>
                       <div class="detail-value">
                         Fajr: ${String(entry.fajrAttendance ?? '-')} | Zohar: ${String(entry.zoharAttendance ?? '-')} | Asr: ${String(entry.asrAttendance ?? '-')} | Maghrib: ${String(entry.maghribAttendance ?? '-')} | Isha: ${String(entry.ishaAttendance ?? '-')}
                       </div>
@@ -506,7 +477,7 @@ export function RecordDetailsModal({ open, onOpenChange, title, record, fields, 
                     >
                       {Array.from({ length: 12 }, (_, index) => index + 1).map((monthOption) => (
                         <option key={monthOption} value={monthOption}>
-                          {new Date(0, monthOption - 1).toLocaleString('en-US', { month: 'long' })}
+                          {getMonthName(monthOption)}
                         </option>
                       ))}
                     </select>
@@ -515,7 +486,7 @@ export function RecordDetailsModal({ open, onOpenChange, title, record, fields, 
                       onChange={(event) => setFilterYear(Number(event.target.value))}
                       className="rounded-lg border border-amber-300 bg-white px-2 py-1 text-sm"
                     >
-                      {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((yearOption) => (
+                      {[current.year - 1, current.year, current.year + 1].map((yearOption) => (
                         <option key={yearOption} value={yearOption}>{yearOption}</option>
                       ))}
                     </select>
@@ -530,7 +501,7 @@ export function RecordDetailsModal({ open, onOpenChange, title, record, fields, 
                   <div key={String(entry._id ?? Math.random())} className="rounded-xl border border-amber-200 bg-white p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-sm font-semibold text-slate-800">
-                        {formatHistoryDate(entry.dateKey ?? entry.createdAt)}
+                        {formatDate(entry.dateKey ?? entry.createdAt)}
                       </div>
                       {onEditRecord ? (
                         <Button variant="outline" size="sm" onClick={() => onEditRecord(entry)}>

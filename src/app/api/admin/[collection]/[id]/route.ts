@@ -1,39 +1,13 @@
+import { isValidObjectId } from 'mongoose';
 import { connectToDatabase } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
 import { getServerSession } from '@/features/auth/server/session';
 import { resourceMap } from '@/features/admin/server/resource-map';
-import { minutesToCanonical24, parsePrayerTimeToMinutes } from '@/features/prayer-times/prayer-activity';
+import { normalizePrayerTimes, updatePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
+import { RentError, updateRentMonth } from '@/features/shops/server/rent-service';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
 
 type Params = { params: Promise<{ collection: string; id: string }> };
-
-function normalizePrayerTimesPatchBody(body: Record<string, unknown>) {
-  // Maghrib is fetched automatically from the Aladhan API and can never be
-  // patched from the admin panel.
-  delete body.maghrib;
-  const keys = ['fajr', 'zohar', 'asr', 'isha', 'juma'] as const;
-
-  for (const key of keys) {
-    if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
-    const raw = String(body[key] ?? '').trim();
-
-    if (!raw) {
-      if (key === 'juma') {
-        body[key] = '';
-        continue;
-      }
-      return { ok: false as const, message: `${key} time cannot be empty.` };
-    }
-
-    const minutes = parsePrayerTimeToMinutes(raw);
-    if (minutes === null) {
-      return { ok: false as const, message: `Invalid ${key} time. Use 4:15 PM or 16:15.` };
-    }
-    body[key] = minutesToCanonical24(minutes);
-  }
-
-  return { ok: true as const };
-}
 
 export async function PATCH(request: Request, { params }: Params) {
   const { collection, id } = await params;
@@ -47,22 +21,36 @@ export async function PATCH(request: Request, { params }: Params) {
   if (!body || typeof body !== 'object') return apiError('Invalid request body', 400);
 
   if (collection === 'prayer-times') {
-    const normalized = normalizePrayerTimesPatchBody(body as Record<string, unknown>);
+    const normalized = normalizePrayerTimes(body as Record<string, unknown>, { partial: true });
     if (!normalized.ok) return apiError(normalized.message, 400);
   }
 
   const parsed = resource.schema.partial().safeParse(body);
   if (!parsed.success) return apiError('Validation failed', 400, parsed.error.flatten());
 
+  if (!isValidObjectId(id)) return apiError('Record not found', 404);
+
   await connectToDatabase();
-  const updated = await resource.model.findByIdAndUpdate(id, { ...parsed.data, addedBy: session.id }, { new: true });
 
-  if (collection === 'prayer-times' && updated?._id) {
-    await resource.model.deleteMany({ _id: { $ne: updated._id } });
+  try {
+    if (collection === 'shop-records') {
+      const { item, recalculated, notices } = await updateRentMonth(id, parsed.data, session.id);
+      revalidatePublicData(collection);
+      return json({ ok: true, item, recalculated, notices });
+    }
+
+    const updated = collection === 'prayer-times'
+      ? await updatePrayerTimes(id, parsed.data, session.id)
+      : await resource.model.findByIdAndUpdate(id, { ...parsed.data, addedBy: session.id }, { new: true });
+    if (!updated) return apiError('Record not found', 404);
+
+    revalidatePublicData(collection);
+    return json({ ok: true, item: updated });
+  } catch (error) {
+    if (error instanceof RentError) return apiError(error.message, error.status);
+    if ((error as { code?: number }).code === 11000) return apiError('Another record already uses this date or name.', 409);
+    return apiError(error instanceof Error ? error.message : 'Unable to update record', 400);
   }
-
-  revalidatePublicData(collection);
-  return json({ ok: true, item: updated });
 }
 
 export async function DELETE(_request: Request, { params }: Params) {

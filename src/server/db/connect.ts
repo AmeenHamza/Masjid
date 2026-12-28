@@ -1,33 +1,45 @@
 import mongoose from 'mongoose';
+import { resolveDatabaseUri } from '@/server/environment';
 
 declare global {
-  // eslint-disable-next-line no-var
   var mongooseConnection: {
     conn: typeof mongoose | null;
     promise: Promise<typeof mongoose> | null;
   } | undefined;
 }
 
-const cached = global.mongooseConnection || { conn: null, promise: null };
+const cached = (global.mongooseConnection ??= { conn: null, promise: null });
 
 export async function connectToDatabase() {
-  const MONGO_URI = process.env.MONGO_URI;
+  // Checked on every call, before any network traffic.
+  const uri = resolveDatabaseUri();
 
-  if (!MONGO_URI) {
-    throw new Error('MONGO_URI is not defined');
+  if (cached.conn) return cached.conn;
+
+  cached.promise ??= mongoose.connect(uri, { bufferCommands: false });
+
+  try {
+    cached.conn = await cached.promise;
+  } catch (error) {
+    // Forget the failed attempt, so one network blip does not break every
+    // later request until the server restarts.
+    cached.promise = null;
+    throw error;
   }
 
-  if (cached.conn) {
-    return cached.conn;
-  }
-
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGO_URI, {
-      bufferCommands: false
-    });
-  }
-
-  cached.conn = await cached.promise;
-  global.mongooseConnection = cached;
   return cached.conn;
+}
+
+/** Runs `work` in a transaction, or without one on a standalone MongoDB, which does not support them. */
+export async function withTransaction<T>(work: (session: mongoose.ClientSession | undefined) => Promise<T>): Promise<T> {
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(() => work(session));
+  } catch (error) {
+    const unsupported = (error as { code?: number }).code === 20;
+    if (!unsupported) throw error;
+    return await work(undefined);
+  } finally {
+    await session.endSession();
+  }
 }

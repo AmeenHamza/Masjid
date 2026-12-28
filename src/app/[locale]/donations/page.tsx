@@ -5,7 +5,7 @@ import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { DownloadReportButton } from '@/features/reports/components/download-report-button';
 import { getTranslations } from 'next-intl/server';
-import { formatCurrency, formatNumber } from '@/lib/utils';
+import { formatCurrency, formatNumber, buildPeriodLabel, getMonthName, parseMonthParam, parseYearParam, sumAmounts } from '@/lib/calculations';
 import { Link } from '@/navigation';
 
 function normalizeView(value: unknown) {
@@ -16,35 +16,8 @@ function normalizeView(value: unknown) {
   return 'friday';
 }
 
-function normalizeMonth(value: unknown, fallback: number) {
-  if (value === undefined) return fallback;
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 12 ? parsed : fallback;
-}
-
-function normalizeYear(value: unknown, fallback: number) {
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed)) return fallback;
-  if (parsed === 0) return 0;
-  if (parsed >= 1900) return parsed;
-  if (parsed > 0 && parsed < 100) return 2000 + parsed;
-  return fallback;
-}
-
 function viewHref(view: 'friday' | 'box' | 'masjid' | 'madrasa', month: number, year: number) {
   return `/donations?view=${view}&month=${month}&year=${year}`;
-}
-
-const reportMonthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
-function buildReportPeriodLabel(month: number, year: number) {
-  if (month && year) return `${reportMonthNames[month - 1]} ${year}`;
-  if (year) return `Year ${year}`;
-  if (month) return reportMonthNames[month - 1];
-  return 'All Records';
 }
 
 export default async function DonationsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
@@ -52,8 +25,8 @@ export default async function DonationsPage({ params, searchParams }: { params: 
   const resolvedLocale = locale as 'en' | 'ur';
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const view = normalizeView(resolvedSearchParams?.view);
-  const selectedMonth = normalizeMonth(resolvedSearchParams?.month, 0);
-  const selectedYear = normalizeYear(resolvedSearchParams?.year, 0);
+  const selectedMonth = parseMonthParam(resolvedSearchParams?.month, 0);
+  const selectedYear = parseYearParam(resolvedSearchParams?.year, 0);
   const [settings, t, common, records] = await Promise.all([getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' }), getDonationRecords()]);
 
   const typeRecords = records.filter((item: any) => String(item.type || '').toLowerCase() === view);
@@ -67,7 +40,7 @@ export default async function DonationsPage({ params, searchParams }: { params: 
     (!selectedMonth || Number(item.month) === selectedMonth) &&
     (!selectedYear || Number(item.year) === selectedYear)
   );
-  const totalAmount = filteredRecords.reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
+  const totalAmount = sumAmounts(filteredRecords);
 
   const rows = filteredRecords.map((item: any) => ({
     date: `${item.month || '-'}-${item.year || '-'}`,
@@ -142,7 +115,7 @@ export default async function DonationsPage({ params, searchParams }: { params: 
             <select name="month" defaultValue={String(selectedMonth)} className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-400 dark:border-white/10 dark:bg-white/5 dark:text-white">
               <option value="0">{t('allMonths')}</option>
               {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
-                <option key={month} value={month}>{reportMonthNames[month - 1]}</option>
+                <option key={month} value={month}>{getMonthName(month)}</option>
               ))}
             </select>
           </label>
@@ -162,7 +135,7 @@ export default async function DonationsPage({ params, searchParams }: { params: 
           <DownloadReportButton
             siteTitle={settings.masjidName}
             reportTitle={`${viewLabels[view]} Report`}
-            periodLabel={buildReportPeriodLabel(selectedMonth, selectedYear)}
+            periodLabel={buildPeriodLabel(selectedMonth, selectedYear)}
             columns={[
               { key: 'donorName', label: 'Donor Name' },
               { key: 'amount', label: 'Amount', type: 'amount' },
@@ -174,7 +147,7 @@ export default async function DonationsPage({ params, searchParams }: { params: 
             rows={filteredRecords}
             totals={[{ label: 'Total Amount', value: totalAmount }]}
             paperSettings={settings}
-            fileName={`${view}-donation-report-${buildReportPeriodLabel(selectedMonth, selectedYear).replace(/\s+/g, '-').toLowerCase()}.pdf`}
+            fileName={`${view}-donation-report-${buildPeriodLabel(selectedMonth, selectedYear).replace(/\s+/g, '-').toLowerCase()}.pdf`}
             label={t('downloadReport')}
           />
         </div>

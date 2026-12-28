@@ -26,7 +26,7 @@ export default async function AdminDashboardPage({ params }: { params: Promise<{
         <Card><div className="text-sm text-slate-500">Gallery</div><div className="mt-2 text-3xl font-black">{gallery.length}</div></Card>
       </div>
       <Card>
-        <h2 className="text-2xl font-black">Today's Prayer Times</h2>
+        <h2 className="text-2xl font-black">Today&apos;s Prayer Times</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           {Object.entries(prayers).map(([key, value]) => (
             <Badge key={key} className="bg-emerald-700 text-white">{key}: {String(value)}</Badge>

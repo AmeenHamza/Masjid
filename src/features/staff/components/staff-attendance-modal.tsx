@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { buildPrintFooterHtml, drawPdfFooter, drawPdfHeader, PRINT_FONT_STACK, PRINT_FOOTER_STYLES, PRINT_GREEN_HEX, PRINT_GREEN_RGB, PRINT_HEADER_ADDRESS_LINE, PRINT_HEADER_WEBSITE_EMAIL_LINE, resolvePageSizeCss, resolvePdfFormat } from '@/features/reports/print-footer';
+import { formatDate, getCurrentPeriod, getMonthName, MONTH_NAMES } from '@/lib/calculations';
 
 type SiteSettings = {
   masjidName: string;
@@ -44,20 +45,9 @@ const prayerLabels: Record<PrayerKey, { en: string; ur: string }> = {
   isha: { en: 'Isha', ur: 'عشاء' }
 };
 
-const monthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
 function statusBadgeClass(status: AttendanceStatus) {
   if (status === 'Present') return 'bg-emerald-100 text-emerald-800';
   return 'bg-rose-100 text-rose-700';
-}
-
-function formatDateLabel(dateKey: string) {
-  const date = new Date(`${dateKey}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return dateKey;
-  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
 }
 
 interface StaffAttendanceModalProps {
@@ -69,9 +59,9 @@ interface StaffAttendanceModalProps {
 }
 
 export function StaffAttendanceModal({ open, onOpenChange, role, staffName, locale = 'en' }: StaffAttendanceModalProps) {
-  const now = new Date();
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const [current] = useState(() => getCurrentPeriod());
+  const [month, setMonth] = useState(current.month);
+  const [year, setYear] = useState(current.year);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<MonthResponse | null>(null);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -113,9 +103,8 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
   }, [open, role, month, year]);
 
   const yearOptions = useMemo(() => {
-    const current = now.getFullYear();
-    return [current - 1, current, current + 1];
-  }, [now]);
+    return [current.year - 1, current.year, current.year + 1];
+  }, [current]);
 
   const roleLabel = locale === 'ur'
     ? role === 'Imam' ? 'امام' : role === 'Muazzin' ? 'موذن' : 'خادم'
@@ -124,12 +113,12 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
   function handlePrint() {
     if (!data) return;
     const siteTitle = settings?.masjidName || 'Masjid';
-    const monthLabel = monthNames[month - 1];
+    const monthLabel = getMonthName(month);
 
     const rowsHtml = data.days.length
       ? data.days.map((day) => `
           <tr>
-            <td>${formatDateLabel(day.dateKey)}</td>
+            <td>${formatDate(day.dateKey)}</td>
             ${(Object.keys(prayerLabels) as PrayerKey[]).map((key) => `<td class="${day.prayers[key] === 'Present' ? 'present' : 'absent'}">${day.prayers[key]}</td>`).join('')}
           </tr>
         `).join('')
@@ -224,7 +213,7 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
   function downloadPdf() {
     if (!data) return;
     const siteTitle = settings?.masjidName || 'Masjid';
-    const monthLabel = monthNames[month - 1];
+    const monthLabel = getMonthName(month);
 
     const { format, orientation } = resolvePdfFormat(settings, 'portrait');
     const pdf = new jsPDF({ orientation, unit: 'mm', format });
@@ -343,7 +332,7 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
           yPosition = marginTop;
         }
         pdf.setTextColor(0, 0, 0);
-        pdf.text(formatDateLabel(day.dateKey), marginLeft, yPosition);
+        pdf.text(formatDate(day.dateKey), marginLeft, yPosition);
         prayerKeys.forEach((key, index) => {
           const status = day.prayers[key];
           if (status === 'Present') {
@@ -379,7 +368,7 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
               onChange={(event) => setMonth(Number(event.target.value))}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
-              {monthNames.map((name, index) => (
+              {MONTH_NAMES.map((name, index) => (
                 <option key={name} value={index + 1}>{name}</option>
               ))}
             </select>
@@ -421,7 +410,7 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
 
             {data?.days.map((day) => (
               <div key={day.dateKey} className="rounded-xl border border-slate-200 bg-white p-3">
-                <div className="mb-2 text-sm font-semibold text-slate-800">{formatDateLabel(day.dateKey)}</div>
+                <div className="mb-2 text-sm font-semibold text-slate-800">{formatDate(day.dateKey)}</div>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {(Object.keys(prayerLabels) as PrayerKey[]).map((key) => (
                     <span
