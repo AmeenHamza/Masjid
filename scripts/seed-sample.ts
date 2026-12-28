@@ -4,17 +4,18 @@
  */
 import { connectToDatabase } from '../src/server/db/connect';
 import { getRuntimeEnvironment } from '../src/server/environment';
-import { insertSampleData, SAMPLE_MODELS } from '../tests/support/sample-data';
+import { insertSampleData, SAMPLE_COLLECTIONS, SAMPLE_MODELS } from '../tests/support/sample-data';
 
 async function main() {
   if (getRuntimeEnvironment() === 'live') throw new Error('Refusing to add made-up data to the live database.');
   await connectToDatabase();
 
-  for (const model of SAMPLE_MODELS) {
-    if (await model.exists({})) throw new Error(`The database already has records (${model.modelName}). Nothing was added.`);
+  for (const model of [...SAMPLE_MODELS, ...SAMPLE_COLLECTIONS.map(({ model }) => model)]) {
+    if (await model.collection.findOne({})) throw new Error(`The database already has records (${model.modelName}). Nothing was added.`);
   }
 
   await insertSampleData();
+  for (const { model, records } of SAMPLE_COLLECTIONS) await model.create(records());
   console.log('Made-up data added.');
 }
 

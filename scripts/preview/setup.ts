@@ -3,11 +3,11 @@ import mongoose from 'mongoose';
 import { AdminUser } from '../../src/features/auth/models/AdminUser';
 import { connectToDatabase } from '../../src/server/db/connect';
 import { resolveDatabase } from '../../src/server/environment';
-import { insertSampleData, SAMPLE_MODELS } from '../../tests/support/sample-data';
+import { insertSampleData, SAMPLE_COLLECTIONS, SAMPLE_MODELS } from '../../tests/support/sample-data';
 import { PreviewSetupError } from './failure';
 import { readFirstAdmin } from './first-admin';
 
-/** Only ever adds to an empty test database. Returns what it did, for the build log. */
+/** Only ever adds records, and only where there are none. Returns what it did, for the build log. */
 export async function setUpPreviewDatabase(): Promise<string[]> {
   if (process.env.VERCEL_ENV !== 'preview') throw new PreviewSetupError('This step only runs for Vercel Preview.');
 
@@ -21,7 +21,7 @@ export async function setUpPreviewDatabase(): Promise<string[]> {
   mongoose.set('transactionAsyncLocalStorage', true);
   await connectToDatabase();
   try {
-    return [await addSampleData(), await addFirstAdmin(firstAdmin)];
+    return [await addSampleData(), await fillEmptyCollections(), await addFirstAdmin(firstAdmin)];
   } finally {
     await mongoose.disconnect();
   }
@@ -29,7 +29,7 @@ export async function setUpPreviewDatabase(): Promise<string[]> {
 
 async function addSampleData() {
   // Collections and indexes cannot be created safely inside the transaction.
-  for (const model of [...SAMPLE_MODELS, AdminUser]) await model.init();
+  for (const model of [...SAMPLE_MODELS, ...SAMPLE_COLLECTIONS.map(({ model }) => model), AdminUser]) await model.init();
 
   const { connection } = mongoose;
   const names = (await connection.db!.listCollections({}, { nameOnly: true }).toArray())
@@ -49,6 +49,29 @@ async function addSampleData() {
   });
 
   return added ? 'Made-up sample data added.' : 'The test database already has records. No sample data was added.';
+}
+
+/**
+ * Also for a test database that is already in use. Asks the database itself
+ * rather than the model, so a collection whose records an admin deleted is
+ * not empty and stays as it is.
+ */
+async function fillEmptyCollections() {
+  const filled: string[] = [];
+  for (const { model, records } of SAMPLE_COLLECTIONS) {
+    let added = false;
+    await mongoose.connection.transaction(async (session) => {
+      added = false;
+      if (await model.collection.findOne({}, { session, projection: { _id: 1 } })) return;
+      // The same ids every time: two builds running together then collide, and
+      // the second is retried and finds the records of the first.
+      const withIds = records().map((record, index) => ({ _id: index.toString(16).padStart(24, 'a'), ...record }));
+      await model.create(withIds, { ordered: true });
+      added = true;
+    });
+    if (added) filled.push(model.collection.name);
+  }
+  return filled.length ? `Made-up records added to empty collections: ${filled.join(', ')}.` : 'No other collection needed sample records.';
 }
 
 async function addFirstAdmin(admin: ReturnType<typeof readFirstAdmin>) {

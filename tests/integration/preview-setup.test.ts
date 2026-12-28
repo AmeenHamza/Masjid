@@ -70,11 +70,30 @@ describe('preview database setup', () => {
     expect(await collection('madrasarecords').countDocuments()).toBe(1);
   });
 
+  it('fills only the content collections that are empty, and leaves the others alone', async () => {
+    await collection('shoprecords').insertOne({ shopName: 'mine', serialNumber: 'X' });
+    await collection('projects').insertOne({ title: 'mine' });
+    // Deleted by an admin: hidden on the site, but the collection is not empty.
+    await collection('galleryitems').insertOne({ title: 'gone', deletedAt: new Date() });
+    const { code, log } = await preview();
+    expect(code).toBe(0);
+    expect(log).toContain('added to empty collections: ramadandonations, ramadanexpenses, fitrahrecords.');
+    expect(await collection('ramadandonations').countDocuments()).toBe(2);
+    expect(await collection('ramadanexpenses').countDocuments()).toBe(2);
+    expect(await collection('fitrahrecords').countDocuments()).toBe(3);
+    for (const name of ['shoprecords', 'projects', 'galleryitems']) expect(await collection(name).countDocuments(), name).toBe(1);
+
+    expect((await preview()).log).toContain('No other collection needed sample records.');
+    expect(await collection('fitrahrecords').countDocuments()).toBe(3);
+  });
+
   it('adds the data only once when two builds run together', async () => {
     const results = await Promise.all([preview(ADMIN), preview(ADMIN)]);
     expect(results.map(({ code, log }) => (code === 0 ? 0 : log))).toEqual([0, 0]);
     expect(await collection('shoprecords').countDocuments()).toBe(10);
     expect(await collection('donations').countDocuments()).toBe(1);
+    expect(await collection('projects').countDocuments()).toBe(3);
+    expect(await collection('galleryitems').countDocuments()).toBe(3);
     expect(await collection('adminusers').countDocuments()).toBe(1);
   });
 

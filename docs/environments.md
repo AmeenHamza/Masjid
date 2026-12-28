@@ -39,7 +39,8 @@ npm run dev
 
 During a Vercel **Preview** build, `scripts/setup-preview.ts` prepares the test database. It uses `TEST_MONGO_URI`, and only a database whose name ends in `_test` (or `masjid_test` if none is named).
 
-- It adds made-up sample data only if the database has no records.
+- It adds made-up shops, donations, income, expenses and prayer times only if the database has no records.
+- It adds made-up Ramadan, Fitrah, Projects and Gallery records only to those of these collections that are empty. A collection whose records were all deleted in the admin panel does not count as empty.
 - It creates the first admin only if there is no admin, from two settings. In Vercel, tick **Preview only**:
 
 | Name | Rules |
