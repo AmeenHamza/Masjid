@@ -1,4 +1,4 @@
-import { GroupedRecordPanel } from '@/components/grouped-record-panel';
+import { GroupedRecordPanel } from '@/features/admin/components/grouped-record-panel';
 
 export default function RamadanAdminPage() {
   return (

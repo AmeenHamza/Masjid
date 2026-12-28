@@ -1,5 +1,5 @@
-import { connectToDatabase } from '@/lib/db';
-import { IncomeRecord } from '@/models/IncomeRecord';
+import { connectToDatabase } from '../src/server/db/connect';
+import { IncomeRecord } from '../src/features/finance/models/IncomeRecord';
 
 function getRecordMonth(record: Record<string, any>) {
   const direct = Number(record.month);

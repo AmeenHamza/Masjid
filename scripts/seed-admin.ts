@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { connectToDatabase } from '../src/lib/db';
-import { AdminUser } from '../src/models/AdminUser';
+import { connectToDatabase } from '../src/server/db/connect';
+import { AdminUser } from '../src/features/auth/models/AdminUser';
 
 async function main() {
   await connectToDatabase();

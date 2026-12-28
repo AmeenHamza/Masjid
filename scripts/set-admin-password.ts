@@ -18,8 +18,8 @@
  * admin emails that do exist and exits without changing anything.
  */
 import bcrypt from 'bcryptjs';
-import { connectToDatabase } from '../src/lib/db';
-import { AdminUser } from '../src/models/AdminUser';
+import { connectToDatabase } from '../src/server/db/connect';
+import { AdminUser } from '../src/features/auth/models/AdminUser';
 
 function getArg(name: string): string | undefined {
   const prefix = `--${name}=`;

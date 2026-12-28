@@ -1,11 +1,11 @@
 import bcrypt from 'bcryptjs';
 import { cookies, headers } from 'next/headers';
-import { connectToDatabase } from '@/lib/db';
-import { AdminUser } from '@/models/AdminUser';
-import { adminLoginSchema } from '@/lib/validators';
+import { connectToDatabase } from '@/server/db/connect';
+import { AdminUser } from '@/features/auth/models/AdminUser';
+import { adminLoginSchema } from '@/features/admin/validators';
 import { apiError, json } from '@/lib/api';
-import { signAuthToken } from '@/lib/jwt';
-import { authCookieName } from '@/lib/auth';
+import { signAuthToken } from '@/features/auth/server/jwt';
+import { authCookieName } from '@/features/auth/server/session';
 import { rateLimit } from '@/lib/rate-limit';
 
 export async function POST(request: Request) {

@@ -1,8 +1,8 @@
 import { cookies } from 'next/headers';
 import { getMessages } from 'next-intl/server';
 import LocaleHomePage from './[locale]/page';
-import { Providers } from '@/components/providers';
-import { buildHomeMetadata } from '@/lib/seo';
+import { Providers } from '@/features/public-site/components/providers';
+import { buildHomeMetadata } from '@/features/public-site/seo';
 import type { Metadata } from 'next';
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic';
 
-import { getDonationRecords, getSiteSettings } from '@/lib/public-data';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
-import { DownloadReportButton } from '@/components/download-report-button';
+import { getDonationRecords, getSiteSettings } from '@/features/public-site/server/public-data';
+import { SiteHeader } from '@/features/public-site/components/site-header';
+import { SiteFooter } from '@/features/public-site/components/site-footer';
+import { DownloadReportButton } from '@/features/reports/components/download-report-button';
 import { getTranslations } from 'next-intl/server';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { Link } from '@/navigation';

@@ -1,5 +1,5 @@
-import { signAuthToken } from '../src/lib/jwt';
-import { authCookieName } from '../src/lib/auth';
+import { signAuthToken } from '../src/features/auth/server/jwt';
+import { authCookieName } from '../src/features/auth/server/session';
 
 const BASE = 'http://localhost:3010';
 let passed = 0;

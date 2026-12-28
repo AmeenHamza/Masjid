@@ -1,9 +1,9 @@
 import { headers } from 'next/headers';
-import { connectToDatabase } from '@/lib/db';
+import { connectToDatabase } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
-import { getServerSession } from '@/lib/auth';
-import { CustomRole } from '@/models/CustomRole';
-import { customRoleSchema } from '@/lib/validators';
+import { getServerSession } from '@/features/auth/server/session';
+import { CustomRole } from '@/features/staff/models/CustomRole';
+import { customRoleSchema } from '@/features/admin/validators';
 import { rateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';

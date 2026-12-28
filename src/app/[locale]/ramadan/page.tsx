@@ -1,10 +1,10 @@
 export const dynamic = 'force-dynamic';
 
-import { SiteFooter } from '@/components/site-footer';
-import { SiteHeader } from '@/components/site-header';
-import { RamadanYearSelector } from '@/components/ramadan-year-selector';
+import { SiteFooter } from '@/features/public-site/components/site-footer';
+import { SiteHeader } from '@/features/public-site/components/site-header';
+import { RamadanYearSelector } from '@/features/ramadan/components/ramadan-year-selector';
 import { Link } from '@/navigation';
-import { getRamadanDonationRecords, getRamadanExpenseRecords, getFitrahRecords, getSiteSettings } from '@/lib/public-data';
+import { getRamadanDonationRecords, getRamadanExpenseRecords, getFitrahRecords, getSiteSettings } from '@/features/public-site/server/public-data';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { getTranslations } from 'next-intl/server';
 

@@ -1,7 +1,7 @@
-import { connectToDatabase } from '@/lib/db';
+import { connectToDatabase } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
-import { getServerSession } from '@/lib/auth';
-import { StaffRecord } from '@/models/StaffRecord';
+import { getServerSession } from '@/features/auth/server/session';
+import { StaffRecord } from '@/features/staff/models/StaffRecord';
 
 export const dynamic = 'force-dynamic';
 

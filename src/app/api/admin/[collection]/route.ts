@@ -1,11 +1,11 @@
 import { headers } from 'next/headers';
-import { connectToDatabase } from '@/lib/db';
+import { connectToDatabase } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
-import { getServerSession } from '@/lib/auth';
-import { resourceMap } from '@/lib/admin-resources';
+import { getServerSession } from '@/features/auth/server/session';
+import { resourceMap } from '@/features/admin/server/resource-map';
 import { rateLimit } from '@/lib/rate-limit';
-import { minutesToCanonical24, parsePrayerTimeToMinutes } from '@/lib/prayer-activity';
-import { revalidatePublicData } from '@/lib/revalidate-public';
+import { minutesToCanonical24, parsePrayerTimeToMinutes } from '@/features/prayer-times/prayer-activity';
+import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
 
 type Params = { params: Promise<{ collection: string }> };
 

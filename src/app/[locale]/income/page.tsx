@@ -1,12 +1,12 @@
 export const dynamic = 'force-dynamic';
 
-import { getSiteSettings } from '@/lib/public-data';
-import { getIncomeRecords, getShopRecords, getDonationRecords } from '@/lib/public-data';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
-import { SectionPage } from '@/components/section-page';
-import { DownloadReportButton } from '@/components/download-report-button';
-import { getResourceConfig } from '@/lib/admin-ui';
+import { getSiteSettings } from '@/features/public-site/server/public-data';
+import { getIncomeRecords, getShopRecords, getDonationRecords } from '@/features/public-site/server/public-data';
+import { SiteHeader } from '@/features/public-site/components/site-header';
+import { SiteFooter } from '@/features/public-site/components/site-footer';
+import { SectionPage } from '@/features/public-site/components/section-page';
+import { DownloadReportButton } from '@/features/reports/components/download-report-button';
+import { getResourceConfig } from '@/features/admin/resource-config';
 import { getTranslations } from 'next-intl/server';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 

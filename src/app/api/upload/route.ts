@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from '@/lib/auth';
+import { getServerSession } from '@/features/auth/server/session';
 
 export const runtime = 'nodejs';
 

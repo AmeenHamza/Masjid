@@ -1,5 +1,5 @@
 import { json, apiError } from '@/lib/api';
-import { getStaffAttendanceMonth, STAFF_ROLES, type StaffRole } from '@/lib/staff-attendance';
+import { getStaffAttendanceMonth, STAFF_ROLES, type StaffRole } from '@/features/staff/server/staff-attendance';
 
 export const dynamic = 'force-dynamic';
 

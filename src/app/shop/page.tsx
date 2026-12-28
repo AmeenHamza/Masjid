@@ -1,6 +1,6 @@
 import LocaleShopPage from '../[locale]/shop/page';
 import { renderLocalePage } from '../locale-page-wrapper';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata } from '@/features/public-site/seo';
 import type { Metadata } from 'next';
 
 export async function generateMetadata(): Promise<Metadata> {

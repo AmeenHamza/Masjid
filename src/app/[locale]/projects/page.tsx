@@ -1,9 +1,9 @@
-import { getProjects, getSiteSettings } from '@/lib/public-data';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
-import { ProjectCards } from '@/components/project-cards';
+import { getProjects, getSiteSettings } from '@/features/public-site/server/public-data';
+import { SiteHeader } from '@/features/public-site/components/site-header';
+import { SiteFooter } from '@/features/public-site/components/site-footer';
+import { ProjectCards } from '@/features/content/components/project-cards';
 import { getTranslations } from 'next-intl/server';
-import { AutoRefresh } from '@/components/auto-refresh';
+import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
 
 export default async function ProjectsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

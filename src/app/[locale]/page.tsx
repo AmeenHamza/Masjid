@@ -1,18 +1,18 @@
 import { getTranslations } from 'next-intl/server';
-import { getGallery, getProjects, getSiteSettings, getSummaryMetrics, getTodayPrayerTimes } from '@/lib/public-data';
+import { getGallery, getProjects, getSiteSettings, getSummaryMetrics, getTodayPrayerTimes } from '@/features/public-site/server/public-data';
 import { Link } from '@/navigation';
-import { formatPrayerTimeParts } from '@/lib/prayer-activity';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
-import { PrayerMarquee } from '@/components/prayer-marquee';
-import { HeroSlider } from '@/components/hero-slider';
-import { PrayerBox } from '@/components/prayer-box';
-import { StaffAttendanceSection } from '@/components/staff-attendance-section';
-import { NavGrid } from '@/components/nav-grid';
-import { SummaryMetrics } from '@/components/summary-metrics';
-import { ProjectCards } from '@/components/project-cards';
-import { MasonryGallery } from '@/components/masonry-gallery';
-import { AutoRefresh } from '@/components/auto-refresh';
+import { formatPrayerTimeParts } from '@/features/prayer-times/prayer-activity';
+import { SiteHeader } from '@/features/public-site/components/site-header';
+import { SiteFooter } from '@/features/public-site/components/site-footer';
+import { PrayerMarquee } from '@/features/prayer-times/components/prayer-marquee';
+import { HeroSlider } from '@/features/content/components/hero-slider';
+import { PrayerBox } from '@/features/prayer-times/components/prayer-box';
+import { StaffAttendanceSection } from '@/features/staff/components/staff-attendance-section';
+import { NavGrid } from '@/features/public-site/components/nav-grid';
+import { SummaryMetrics } from '@/features/public-site/components/summary-metrics';
+import { ProjectCards } from '@/features/content/components/project-cards';
+import { MasonryGallery } from '@/features/content/components/masonry-gallery';
+import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
 
 type SummaryMetricsData = {
   totalIncome: number;

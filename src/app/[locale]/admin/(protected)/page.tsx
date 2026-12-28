@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import { getSummaryMetrics, getGallery, getProjects, getTodayPrayerTimes } from '@/lib/public-data';
+import { getSummaryMetrics, getGallery, getProjects, getTodayPrayerTimes } from '@/features/public-site/server/public-data';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 

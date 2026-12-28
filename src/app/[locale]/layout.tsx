@@ -1,5 +1,5 @@
 import { getMessages } from 'next-intl/server';
-import { Providers } from '@/components/providers';
+import { Providers } from '@/features/public-site/components/providers';
 import { notFound } from 'next/navigation';
 import { locales } from '@/i18n/config';
 import type { ReactNode } from 'react';

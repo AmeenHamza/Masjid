@@ -1,5 +1,5 @@
 import { json } from '@/lib/api';
-import { getStaffAttendanceOverview } from '@/lib/staff-attendance';
+import { getStaffAttendanceOverview } from '@/features/staff/server/staff-attendance';
 
 export const dynamic = 'force-dynamic';
 

@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { getMessages } from 'next-intl/server';
 import type { JSX } from 'react';
-import { Providers } from '@/components/providers';
+import { Providers } from '@/features/public-site/components/providers';
 
 type LocalePageProps = {
   params: Promise<{ locale: string }>;

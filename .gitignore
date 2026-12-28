@@ -5,4 +5,8 @@ build
 coverage
 .env.local
 .env.*.local
-package-lock.json
+*.tsbuildinfo
+
+# Database backups contain personal data - never commit them
+backups/
+*.archive.gz
