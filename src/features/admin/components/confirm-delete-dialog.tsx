@@ -1,7 +1,7 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -21,11 +21,13 @@ export function ConfirmDeleteDialog({ target, busy, onConfirm, onCancel }: Props
   const t = useTranslations('confirmDelete');
   const common = useTranslations('common');
   const admin = useTranslations('admin');
+  // Dialogs are placed outside the page element that sets the direction.
+  const direction = useLocale() === 'ur' ? 'rtl' : 'ltr';
 
   return (
     <Dialog open={Boolean(target)} onOpenChange={(open) => { if (!open && !busy) onCancel(); }}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto" role="alertdialog">
-        <DialogHeader>
+      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto" role="alertdialog" dir={direction}>
+        <DialogHeader className="sm:text-start">
           <DialogTitle className="leading-snug">{t('title')}</DialogTitle>
           <DialogDescription>{t('undo')}</DialogDescription>
         </DialogHeader>

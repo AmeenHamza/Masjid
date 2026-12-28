@@ -483,7 +483,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
           )}
         </div>
 
-        <DialogFooter className="sticky bottom-0 bg-white pt-4 mt-6 border-t gap-2">
+        <DialogFooter className="sticky bottom-0 mt-6 flex-row flex-wrap justify-end gap-2 border-t bg-white pt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>

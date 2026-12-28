@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2, Printer } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -59,6 +60,7 @@ interface StaffAttendanceModalProps {
 }
 
 export function StaffAttendanceModal({ open, onOpenChange, role, staffName, locale = 'en' }: StaffAttendanceModalProps) {
+  const t = useTranslations('unavailable');
   const [current] = useState(() => getCurrentPeriod());
   const [month, setMonth] = useState(current.month);
   const [year, setYear] = useState(current.year);
@@ -87,9 +89,9 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
     let mounted = true;
     setLoading(true);
     fetch(`/api/public/staff-attendance/history?role=${role}&month=${month}&year=${year}`)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (mounted) setData(json as MonthResponse);
+        if (mounted) setData(json as MonthResponse | null);
       })
       .catch(() => {
         if (mounted) setData(null);
@@ -402,6 +404,7 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
           ) : null}
 
           <div className="max-h-[45vh] space-y-2 overflow-y-auto pr-1">
+            {!loading && !data ? <p role="alert" className="py-8 text-center text-sm text-rose-700">{t('records')}</p> : null}
             {!loading && data && data.days.length === 0 ? (
               <p className="py-8 text-center text-sm text-slate-500">
                 {locale === 'ur' ? 'اس مہینے کا کوئی ریکارڈ نہیں ملا۔' : 'No attendance found for this month.'}

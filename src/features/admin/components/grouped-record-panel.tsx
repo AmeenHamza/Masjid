@@ -160,12 +160,10 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
     setSaveError(null);
 
     const payload = Object.fromEntries(fields.map((field) => [field.name, normalizeValue(field, values[field.name])])) as Record<string, unknown>;
-    const mergedValues = {
-      ...activeTab?.extraValues,
-      ...payload
-    };
-
     const method = selected?._id ? 'PATCH' : 'POST';
+    // The tab sets the type of a new record only. Every tab lists all types, so
+    // editing must not turn, say, a Madrasa donation into a Friday one.
+    const mergedValues = method === 'POST' ? { ...activeTab?.extraValues, ...payload } : payload;
     const path = selected?._id ? `${currentResource.apiPath}/${selected._id}` : currentResource.apiPath;
     const response = await fetch(path, {
       method,

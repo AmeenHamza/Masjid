@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ColumnDef } from '@tanstack/react-table';
 import { Loader2, Eye } from 'lucide-react';
 import { toast } from 'sonner';
@@ -127,6 +127,8 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   const t = useTranslations('admin');
   const tToast = useTranslations('toast');
   const tCommon = useTranslations('common');
+  const tSections = useTranslations('sections');
+  const locale = useLocale();
   const tPrayers = useTranslations('prayers');
   const tUnavailable = useTranslations('unavailable');
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
@@ -477,7 +479,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   const selectedPaymentShop = getLatestShopRecord(items, paymentShopId);
   const paymentRent = Number(getRentRecordForMonth(items, paymentShopId, { month: paymentMonth, year: paymentYear })?.monthlyRent ?? 0);
   const currentDueAmount = Number(paymentPreviousBalance || 0) + paymentRent;
-  const managingResourcesText = t('managingResources', { resource: currentResource.title.toLowerCase() });
+  const managingResourcesText = t('managingResources', { resource: locale === 'ur' ? tSections(resource.key) : currentResource.title.toLowerCase() });
   const selectedPaymentMonthLabel = getMonthName(paymentMonth);
 
   // Month/Year filter: shown for any resource whose records actually carry
@@ -751,7 +753,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
     <div className="space-y-5 lg:space-y-8">
       <div className="flex flex-col gap-4 rounded-3xl border border-emerald-900/10 bg-white/80 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{resource.title}</h1>
+          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{locale === 'ur' ? tSections(resource.key) : resource.title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">{managingResourcesText}</p>
         </div>
         {!isSettingsResource ? (

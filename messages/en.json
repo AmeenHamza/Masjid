@@ -153,8 +153,7 @@
     "galleryHeading": "Gallery",
     "recentMedia": "Recent Media",
     "defaultNotice": "Contact the masjid and madrasa administration for details.",
-    "footerAddress": "Korangi No. 1, Karachi, Pakistan",
-    "footerPhone": "+92 300 1234567"
+    "footerAddress": "Korangi No. 1, Karachi, Pakistan"
   },
   "prayers": {
     "fajr": "Fajr",
@@ -242,7 +241,7 @@
     "records": "The records cannot be loaded right now. Please try again in a few minutes. This page checks again by itself.",
     "short": "Unavailable",
     "prayerTimes": "Some prayer times are not available right now. Please confirm them with the masjid.",
-    "attendance": "Today's attendance is not available right now.",
+    "attendance": "Attendance is not available right now.",
     "noImages": "No pictures yet"
   },
   "projectCard": {

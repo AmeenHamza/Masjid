@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Loader2, User } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ function statusDotClass(status: AttendanceStatus) {
 }
 
 export function StaffAttendanceSection({ locale = 'en' }: { locale?: 'en' | 'ur' }) {
+  const t = useTranslations('unavailable');
   const [roles, setRoles] = useState<RoleTodayStatus[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeRole, setActiveRole] = useState<StaffRole | null>(null);
@@ -73,7 +75,16 @@ export function StaffAttendanceSection({ locale = 'en' }: { locale?: 'en' | 'ur'
     );
   }
 
-  if (!roles || roles.every((role) => !role.staffName)) {
+  if (!roles) {
+    return (
+      <section className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
+        <p className="mb-3 text-sm uppercase tracking-[0.3em] text-emerald-700">{heading}</p>
+        <p role="status" className="rounded-3xl border border-amber-300 bg-amber-50 p-6 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">{t('attendance')}</p>
+      </section>
+    );
+  }
+
+  if (roles.every((role) => !role.staffName)) {
     return null;
   }
 
