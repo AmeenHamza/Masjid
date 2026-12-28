@@ -69,6 +69,8 @@ describe('database guard', () => {
     ['a mix of local and remote hosts', 'mongodb://localhost,live.example.com/masjid'],
     ['a host that only looks local', 'mongodb://localhost.example.com/masjid'],
     ['a password containing a local host', 'mongodb://user:localhost@live.example.com/masjid'],
+    ['an unescaped slash in the password', 'mongodb+srv://user:pa/s3cret@test.example.mongodb.net/masjid_test'],
+    ['an unescaped slash and question mark in the password', 'mongodb+srv://user:pa/s3cret?x@test.example.mongodb.net/masjid_test'],
     ['something that is not a connection string', 'masjid_test']
   ])('refuses %s as TEST_MONGO_URI, without showing the password', (_what, uri) => {
     let message = '';

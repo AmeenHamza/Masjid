@@ -43,6 +43,10 @@ function parseTarget(uri: string) {
   // Parsed by hand because a replica set URI lists several hosts, which URL rejects.
   const match = /^mongodb(?:\+srv)?:\/\/(?:[^/]*@)?([^/?]+)(?:\/([^?]*))?/i.exec(uri.trim());
   if (!match) return null;
+  // An unescaped "/" in the password would make the rest of it look like the
+  // database name, which error messages show.
+  const beforePath = uri.trim().split('/').slice(0, 3).join('/');
+  if (!beforePath.includes('@') && uri.includes('@')) return null;
   return {
     hosts: match[1].toLowerCase().split(','),
     database: decodeURIComponent(match[2] ?? '')
@@ -59,7 +63,7 @@ function isLocalHost(host: string) {
  */
 function getTestDatabaseName(uri: string, liveUri?: string): string {
   const target = parseTarget(uri);
-  if (!target) throw new DatabaseSafetyError('TEST_MONGO_URI is not a valid MongoDB connection string.');
+  if (!target) throw new DatabaseSafetyError('TEST_MONGO_URI is not a valid MongoDB connection string. Special characters in the password must be URL-encoded.');
   const database = target.database || DEFAULT_TEST_DATABASE;
 
   const live = liveUri ? parseTarget(liveUri) : null;

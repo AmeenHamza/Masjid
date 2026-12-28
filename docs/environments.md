@@ -35,6 +35,20 @@ npm run seed:sample
 npm run dev
 ```
 
+## Preview deployments
+
+During a Vercel **Preview** build, `scripts/setup-preview.ts` prepares the test database. It uses `TEST_MONGO_URI`, and only a database whose name ends in `_test` (or `masjid_test` if none is named).
+
+- It adds made-up sample data only if the database has no records.
+- It creates the first admin only if there is no admin, from two settings. In Vercel, tick **Preview only**:
+
+| Name | Rules |
+| --- | --- |
+| `PREVIEW_ADMIN_EMAIL` | A valid email address |
+| `PREVIEW_ADMIN_PASSWORD` | 12 to 72 characters, no space at the start or end, not a published example |
+
+It never changes or deletes anything, and never runs in Production. The build log shows the result in lines starting with `[preview setup]`. If it fails, the build stops with the reason. Changing the password setting later does not change an existing admin, so both settings can be removed after the first login.
+
 ## Settings for the live site
 
 | Name | Needed | Notes |

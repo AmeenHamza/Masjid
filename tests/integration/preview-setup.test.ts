@@ -1,0 +1,106 @@
+import { spawn } from 'node:child_process';
+import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { startMemoryDatabase } from '../support/memory-database';
+
+const PASSWORD = 'made-up-pass-1';
+const ADMIN = { PREVIEW_ADMIN_EMAIL: 'first@example.test', PREVIEW_ADMIN_PASSWORD: PASSWORD };
+let server: Awaited<ReturnType<typeof startMemoryDatabase>>;
+let client: mongoose.Connection;
+
+beforeAll(async () => {
+  server = await startMemoryDatabase();
+  client = await mongoose.createConnection(server.uri).asPromise();
+});
+afterEach(async () => {
+  await client.useDb('masjid_test').dropDatabase();
+});
+afterAll(async () => {
+  await client?.close();
+  await server?.stop();
+});
+
+/** Runs the real build step with only the settings given here. */
+function setUp(settings: Record<string, string>) {
+  const env = { PATH: process.env.PATH, ...settings } as unknown as NodeJS.ProcessEnv;
+  return new Promise<{ code: number | null; log: string }>((resolve) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/setup-preview.ts'], { env });
+    let log = '';
+    child.stdout.on('data', (data) => (log += data));
+    child.stderr.on('data', (data) => (log += data));
+    child.on('close', (code) => resolve({ code, log }));
+  });
+}
+
+const preview = (settings: Record<string, string> = {}) => setUp({ VERCEL_ENV: 'preview', TEST_MONGO_URI: server.uri, ...settings });
+const collection = (name: string) => client.useDb('masjid_test').collection(name);
+const databaseNames = async () => (await client.db!.admin().listDatabases()).databases.map((entry) => entry.name);
+
+describe('preview database setup', () => {
+  it('fills an empty database once, then changes nothing', async () => {
+    const first = await preview(ADMIN);
+    expect(first).toMatchObject({ code: 0 });
+    expect(first.log).toContain('Made-up sample data added.');
+    expect(first.log).toContain('First admin created');
+    expect(first.log).not.toContain(PASSWORD);
+    expect(first.log).not.toContain('127.0.0.1');
+
+    const admin = await collection('adminusers').findOne({});
+    expect(admin).toMatchObject({ email: 'first@example.test', role: 'admin' });
+    expect(await bcrypt.compare(PASSWORD, admin!.passwordHash)).toBe(true);
+    expect(await collection('shoprecords').countDocuments()).toBe(10);
+    expect(await databaseNames()).not.toContain('test');
+
+    const second = await preview({ PREVIEW_ADMIN_EMAIL: 'other@example.test', PREVIEW_ADMIN_PASSWORD: 'another-pass-22' });
+    expect(second.code).toBe(0);
+    expect(second.log).toContain('already has records');
+    expect(second.log).toContain('An admin already exists');
+    expect(await collection('adminusers').find().toArray()).toEqual([admin]);
+    expect(await collection('shoprecords').countDocuments()).toBe(10);
+  });
+
+  it('adds no sample data next to any existing record, and says how to get an admin', async () => {
+    await collection('madrasarecords').insertOne({ title: 'mine' });
+    const { code, log } = await preview();
+    expect(code).toBe(0);
+    expect(log).toContain('already has records');
+    expect(log).toContain('Set PREVIEW_ADMIN_EMAIL and PREVIEW_ADMIN_PASSWORD');
+    expect(await collection('shoprecords').countDocuments()).toBe(0);
+    expect(await collection('madrasarecords').countDocuments()).toBe(1);
+  });
+
+  it('adds the data only once when two builds run together', async () => {
+    const results = await Promise.all([preview(ADMIN), preview(ADMIN)]);
+    expect(results.map(({ code, log }) => (code === 0 ? 0 : log))).toEqual([0, 0]);
+    expect(await collection('shoprecords').countDocuments()).toBe(10);
+    expect(await collection('donations').countDocuments()).toBe(1);
+    expect(await collection('adminusers').countDocuments()).toBe(1);
+  });
+
+  it('does nothing outside Preview', async () => {
+    for (const VERCEL_ENV of ['production', 'development', '']) {
+      expect(await setUp({ VERCEL_ENV, TEST_MONGO_URI: server.uri, MONGO_URI: server.uri, ...ADMIN })).toEqual({ code: 0, log: '' });
+    }
+    expect(await databaseNames()).not.toContain('masjid_test');
+  });
+
+  it('fails with a clear message and without secrets', async () => {
+    const cases: Array<[Record<string, string>, string]> = [
+      [{ TEST_MONGO_URI: '', MONGO_URI: server.uri }, 'TEST_MONGO_URI is not set'],
+      [{ TEST_MONGO_URI: 'mongodb+srv://user:s3cret@host.invalid/test' }, 'Refusing to use the database "test"'],
+      [{ TEST_MONGO_URI: 'mongodb+srv://user:s3cret@host.invalid/masjid_dev' }, 'must end in _test'],
+      [{ TEST_MONGO_URI: 'mongodb+srv://user:pa/s3cret@host.invalid/masjid_test' }, 'URL-encoded'],
+      [{ TEST_MONGO_URI: 'mongodb://user:s3cret@127.0.0.1:1/?serverSelectionTimeoutMS=300' }, 'Could not reach the test database'],
+      [{ ...ADMIN, PREVIEW_ADMIN_PASSWORD: 's3cret' }, 'at least 12 characters']
+    ];
+    const results = await Promise.all(cases.map(([settings]) => preview(settings)));
+    results.forEach(({ code, log }, index) => {
+      expect(code).toBe(1);
+      expect(log).toContain('[preview setup] FAILED');
+      expect(log).toContain(cases[index][1]);
+      expect(log).not.toMatch(/s3cret|host\.invalid|127\.0\.0\.1/);
+    });
+    expect(await databaseNames()).not.toContain('masjid_test');
+  });
+});

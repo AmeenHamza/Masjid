@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:memory": "tsx scripts/dev-memory.ts",
-    "build": "next build",
+    "build": "tsx scripts/setup-preview.ts && next build",
     "start": "next start",
     "lint": "eslint src scripts tests",
     "typecheck": "tsc --noEmit",
