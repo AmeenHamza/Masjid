@@ -2,10 +2,12 @@ import { headers } from 'next/headers';
 import { connectToDatabase } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
 import { getServerSession } from '@/features/auth/server/session';
-import { resourceMap } from '@/features/admin/server/resource-map';
+import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-map';
+import { createRecord, updateRecord } from '@/features/admin/server/record-service';
+import { RequestError } from '@/server/request-error';
 import { rateLimit } from '@/lib/rate-limit';
 import { ACTIVE_FIRST, normalizePrayerTimes, savePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
-import { RentError, saveRentMonth } from '@/features/shops/server/rent-service';
+import { saveRentMonth } from '@/features/shops/server/rent-service';
 import { getPeriodOf, getTodayKey } from '@/lib/calculations';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
 
@@ -199,19 +201,19 @@ export async function POST(request: Request, { params }: Params) {
 
   try {
     if (collection === 'prayer-times') {
-      const { item, created } = await savePrayerTimes(parsed.data, session.id);
+      const { item, created } = await savePrayerTimes(parsed.data, session);
       revalidatePublicData(collection);
       return json({ ok: true, item }, { status: created ? 201 : 200 });
     }
 
     if (collection === 'shop-records') {
-      const { created, ...result } = await saveRentMonth(parsed.data, session.id);
+      const { created, ...result } = await saveRentMonth(parsed.data, session);
       revalidatePublicData(collection);
       return json({ ok: true, ...result }, { status: created ? 201 : 200 });
     }
 
     if (collection === 'staff-records' && existingStaffRecordId) {
-      const updated = await resource.model.findByIdAndUpdate(existingStaffRecordId, { ...parsed.data, addedBy: session.id }, { new: true });
+      const updated = await updateRecord(collection, String(existingStaffRecordId), parsed.data, session);
 
       if (!updated) {
         return apiError('Unable to update attendance record', 400);
@@ -220,12 +222,12 @@ export async function POST(request: Request, { params }: Params) {
       return json({ ok: true, item: updated });
     }
 
-    const created = await resource.model.create({ ...parsed.data, addedBy: session.id });
+    const created = await createRecord(collection as ResourceKey, parsed.data, session);
 
     revalidatePublicData(collection);
     return json({ ok: true, item: created }, { status: 201 });
   } catch (error) {
-    if (error instanceof RentError) return apiError(error.message, error.status);
+    if (error instanceof RequestError) return apiError(error.message, error.status);
     const message = error instanceof Error ? error.message : 'Unable to create record';
     return apiError(message, 400);
   }

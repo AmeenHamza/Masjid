@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const FitrahRecordSchema = new Schema(
   {
@@ -16,5 +17,7 @@ const FitrahRecordSchema = new Schema(
     versionKey: false
   }
 );
+
+FitrahRecordSchema.plugin(softDelete);
 
 export const FitrahRecord = createModel('FitrahRecord', FitrahRecordSchema);

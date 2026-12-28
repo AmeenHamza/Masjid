@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const MasjidSettingsSchema = new Schema(
   {
@@ -23,5 +24,7 @@ const MasjidSettingsSchema = new Schema(
     versionKey: false
   }
 );
+
+MasjidSettingsSchema.plugin(softDelete);
 
 export const MasjidSettings = createModel('MasjidSettings', MasjidSettingsSchema);

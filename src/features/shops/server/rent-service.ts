@@ -1,11 +1,14 @@
 import 'server-only';
 import type { ClientSession } from 'mongoose';
 import { withTransaction } from '@/server/db/connect';
+import { RequestError } from '@/server/request-error';
+import { recordHistory, type AdminActor } from '@/features/history/server/audit';
 import { ShopRecord } from '@/features/shops/models/ShopRecord';
 import {
   calculateRentMonth,
   carryBalancesForward,
   getOpeningBalance,
+  getOpeningBalances,
   getPeriodOf,
   getPeriodRank,
   getTodayKey,
@@ -16,13 +19,6 @@ import {
 } from '@/lib/calculations';
 
 type StoredShopRecord = Record<string, unknown> & { _id: unknown; month?: unknown; year?: unknown };
-
-export class RentError extends Error {
-  constructor(message: string, readonly status = 400) {
-    super(message);
-    this.name = 'RentError';
-  }
-}
 
 export type RentSaveResult = {
   item: unknown;
@@ -87,6 +83,7 @@ function buildHistory(earlier: Array<Record<string, unknown>>, current: Record<s
 async function generateSerialNumber(session?: ClientSession) {
   const last = await ShopRecord
     .findOne({ serialNumber: { $exists: true, $ne: null } })
+    .setOptions({ withDeleted: true })
     .sort({ createdAt: -1 })
     .session(session ?? null)
     .lean<{ serialNumber?: string } | null>();
@@ -94,20 +91,20 @@ async function generateSerialNumber(session?: ClientSession) {
   const match = last?.serialNumber ? /(\d+)$/.exec(last.serialNumber) : null;
   let next = match ? parseInt(match[1], 10) + 1 : 1;
   const format = (value: number) => `SR-${String(value).padStart(6, '0')}`;
-  // Skip numbers already in use, e.g. after records were deleted.
-  while (await ShopRecord.exists({ serialNumber: format(next) }).session(session ?? null)) next += 1;
+  // Skip numbers already in use. Deleted records keep theirs, so they can be restored.
+  while (await ShopRecord.exists({ serialNumber: format(next) }).setOptions({ withDeleted: true }).session(session ?? null)) next += 1;
   return format(next);
 }
 
 /** Writes the later months changed by a correction, and describes what happened for the admin. */
 async function saveCarriedBalances(
-  before: StoredShopRecord[],
-  changed: StoredShopRecord,
-  session?: ClientSession
+  openings: ReadonlyMap<string, number>,
+  after: StoredShopRecord[],
+  admin: AdminActor,
+  session?: ClientSession,
+  changedId?: string
 ) {
-  const changedId = String(changed._id);
-  const after = [...before.filter((record) => String(record._id) !== changedId), changed];
-  const { changes, stoppedAt } = carryBalancesForward(before.map(toRentMonth), after.map(toRentMonth), changedId);
+  const { changes, stoppedAt } = carryBalancesForward(openings, after.map(toRentMonth), changedId);
 
   const changeById = new Map<string, RecalculatedMonth>(changes.map((change) => [change.id, change]));
   const current = after.map((record) => {
@@ -138,6 +135,16 @@ async function saveCarriedBalances(
       }) as Parameters<typeof ShopRecord.bulkWrite>[0],
       { session }
     );
+    await recordHistory(
+      changes.map((change) => ({
+        action: 'recalculate' as const,
+        resource: 'shop-records',
+        before: after.find((entry) => String(entry._id) === change.id),
+        after: current.find((entry) => String(entry._id) === change.id)
+      })),
+      admin,
+      session
+    );
   }
 
   const notices = changes
@@ -155,16 +162,21 @@ async function saveCarriedBalances(
   };
 }
 
+/** The same account with one month replaced or added. */
+function withMonth(records: StoredShopRecord[], changed: StoredShopRecord) {
+  return [...records.filter((record) => String(record._id) !== String(changed._id)), changed];
+}
+
 /** Adds a month of rent for a shop, or corrects it if that month is already recorded. */
-export async function saveRentMonth(data: Record<string, unknown>, adminId: string): Promise<RentSaveResult> {
+export async function saveRentMonth(data: Record<string, unknown>, admin: AdminActor): Promise<RentSaveResult> {
   const shopName = String(data.shopName ?? '').trim();
   const ownerName = String(data.ownerName ?? '').trim();
-  if (!shopName || !ownerName) throw new RentError('Shop name and tenant name are required.');
+  if (!shopName || !ownerName) throw new RequestError('Shop name and tenant name are required.');
 
   const period = { month: Number(data.month), year: Number(data.year) };
   const start = getPeriodOf(data.buyDate);
   if (start && getPeriodRank(period) < getPeriodRank(start)) {
-    throw new RentError('Selected month/year cannot be before the property start date.');
+    throw new RequestError('Selected month/year cannot be before the property start date.');
   }
 
   return await withTransaction(async (session) => {
@@ -189,7 +201,7 @@ export async function saveRentMonth(data: Record<string, unknown>, adminId: stri
       paymentStatus,
       date: String(data.date ?? existing?.date ?? getTodayKey()),
       serialNumber: existing?.serialNumber ?? await generateSerialNumber(session),
-      addedBy: adminId
+      addedBy: admin.id
     };
     if (existing) {
       values.buyDate = existing.buyDate ?? data.buyDate;
@@ -200,24 +212,27 @@ export async function saveRentMonth(data: Record<string, unknown>, adminId: stri
     const saved = existing
       ? await ShopRecord.findByIdAndUpdate(existing._id, values, { new: true, session })
       : (await ShopRecord.create([values], { session }))[0];
-    if (!saved) throw new RentError('Unable to update shop record');
+    if (!saved) throw new RequestError('Unable to update shop record');
 
-    const carried = await saveCarriedBalances(before, { ...existing, ...values, _id: saved._id }, session);
+    await recordHistory([{ action: existing ? 'update' : 'create', resource: 'shop-records', before: existing, after: saved.toObject() }], admin, session);
+    const after = withMonth(before, { ...existing, ...values, _id: saved._id });
+    const carried = await saveCarriedBalances(getOpeningBalances(before.map(toRentMonth)), after, admin, session, String(saved._id));
     return { item: saved, created: !existing, ...carried };
   });
 }
 
 /** Edits a saved month. Balances are recalculated only if something that affects them really changed. */
-export async function updateRentMonth(id: string, patch: Record<string, unknown>, adminId: string): Promise<RentSaveResult> {
+export async function updateRentMonth(id: string, patch: Record<string, unknown>, admin: AdminActor): Promise<RentSaveResult> {
   const changes = Object.fromEntries(Object.entries(patch).filter(([key, value]) => value !== undefined && !DERIVED_FIELDS.includes(key)));
 
   return await withTransaction(async (session) => {
     const existing = await ShopRecord.findById(id).session(session ?? null).lean() as StoredShopRecord | null;
-    if (!existing) throw new RentError('Record not found', 404);
+    if (!existing) throw new RequestError('Record not found', 404);
 
     const affectsBalance = BALANCE_FIELDS.some((field) => field in changes && toAmount(changes[field]) !== toAmount(existing[field]));
     if (!affectsBalance) {
-      const item = await ShopRecord.findByIdAndUpdate(id, { ...changes, addedBy: adminId }, { new: true, session });
+      const item = await ShopRecord.findByIdAndUpdate(id, { ...changes, addedBy: admin.id }, { new: true, session });
+      await recordHistory([{ action: 'update', resource: 'shop-records', before: existing, after: item?.toObject() }], admin, session);
       return { item, created: false, recalculated: [], notices: [] };
     }
 
@@ -226,7 +241,7 @@ export async function updateRentMonth(id: string, patch: Record<string, unknown>
     const others = before.filter((record) => String(record._id) !== id);
     const movedMonth = getPeriodRank(merged) !== getPeriodRank(existing);
     if (movedMonth && others.some((record) => getPeriodRank(record) === getPeriodRank(merged))) {
-      throw new RentError(`This shop already has an entry for ${periodText(toRentMonth(merged))}.`, 409);
+      throw new RequestError(`This shop already has an entry for ${periodText(toRentMonth(merged))}.`, 409);
     }
 
     const previousBalance = 'previousBalance' in changes
@@ -249,15 +264,51 @@ export async function updateRentMonth(id: string, patch: Record<string, unknown>
         debtAmount: result.debtAmount,
         paymentStatus: result.paymentStatus,
         rentHistory,
-        addedBy: adminId
+        addedBy: admin.id
       },
       { new: true, session }
     );
 
-    const carried = await saveCarriedBalances(before, merged, session);
+    await recordHistory([{ action: 'update', resource: 'shop-records', before: existing, after: item?.toObject() }], admin, session);
+    const carried = await saveCarriedBalances(getOpeningBalances(before.map(toRentMonth)), withMonth(before, merged), admin, session, id);
     if (result.overpaid > 0) {
       carried.notices.unshift(`${periodText(toRentMonth(merged))}: the payment is now Rs ${result.overpaid} more than was due. The extra is not carried forward.`);
     }
     return { item, created: false, ...carried };
   });
+}
+
+/**
+ * Marks months of one shop as deleted and carries the remaining balances
+ * forward. Without `wholeAccount` only the given month goes. Runs inside the
+ * caller's transaction.
+ */
+export async function planRentDeletion(record: Record<string, unknown>, wholeAccount: boolean, session?: ClientSession) {
+  const account = await loadAccount(record.shopName, record.ownerName, session);
+  const openings = getOpeningBalances(account.map(toRentMonth));
+  const targets = wholeAccount ? account : account.filter((entry) => String(entry._id) === String(record._id));
+  return { account, openings, targets };
+}
+
+export async function carryAfterDeletion(
+  { account, openings, targets }: Awaited<ReturnType<typeof planRentDeletion>>,
+  admin: AdminActor,
+  session?: ClientSession
+) {
+  const deleted = new Set(targets.map((record) => String(record._id)));
+  return await saveCarriedBalances(openings, account.filter((record) => !deleted.has(String(record._id))), admin, session);
+}
+
+/** Puts deleted months back into their account. Call before their deletion mark is removed. */
+export async function carryAfterRestore(restored: StoredShopRecord[], admin: AdminActor, session?: ClientSession) {
+  const live = await loadAccount(restored[0].shopName, restored[0].ownerName, session);
+  const taken = restored.find((record) => live.some((entry) => getPeriodRank(entry) === getPeriodRank(record)));
+  if (taken) {
+    throw new RequestError(`This shop already has a new entry for ${periodText(toRentMonth(taken))}. Delete that one first to restore the old one.`, 409);
+  }
+
+  // A restored month counts as carried forward if it was when it was deleted.
+  const openings = getOpeningBalances(live.map(toRentMonth));
+  for (const record of restored) openings.set(String(record._id), toAmount(record.deletedOpeningBalance));
+  return await saveCarriedBalances(openings, [...live, ...restored], admin, session);
 }

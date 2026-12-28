@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const HeroSlideSchema = new Schema(
   {
@@ -16,5 +17,7 @@ const HeroSlideSchema = new Schema(
     versionKey: false
   }
 );
+
+HeroSlideSchema.plugin(softDelete);
 
 export const HeroSlide = createModel('HeroSlide', HeroSlideSchema);

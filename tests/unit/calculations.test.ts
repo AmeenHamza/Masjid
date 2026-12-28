@@ -3,6 +3,7 @@ import {
   buildPeriodLabel,
   calculateRentMonth,
   carryBalancesForward,
+  getOpeningBalances,
   findLedgerProblems,
   formatCurrency,
   formatDate,
@@ -153,7 +154,7 @@ describe('rent ledger', () => {
 
   it('carries a correction through every later month', () => {
     const after = [month('may', 5, { previousBalance: 0, paymentAmount: 5000, debtAmount: 0 }), account[1], account[2]];
-    const { changes, stoppedAt } = carryBalancesForward(account, after, 'may');
+    const { changes, stoppedAt } = carryBalancesForward(getOpeningBalances(account), after, 'may');
     expect(changes.map(({ id, previousBalance, debtAmount, oldDebtAmount }) => [id, previousBalance, debtAmount, oldDebtAmount]))
       .toEqual([['jun', 0, 5000, 10000], ['jul', 5000, 5000, 10000]]);
     expect(stoppedAt).toBeNull();
@@ -161,26 +162,26 @@ describe('rent ledger', () => {
 
   it('includes a month that was added late', () => {
     const before = [account[1], account[2]].map((record) => (record.id === 'jun' ? { ...record, previousBalance: 0, debtAmount: 5000 } : { ...record, previousBalance: 5000, debtAmount: 5000 }));
-    const { changes } = carryBalancesForward(before, [account[0], ...before], 'may');
+    const { changes } = carryBalancesForward(getOpeningBalances(before), [account[0], ...before], 'may');
     expect(changes.map((change) => [change.id, change.debtAmount])).toEqual([['jun', 10000], ['jul', 10000]]);
   });
 
   it('never changes what was paid, and reports a payment that is now too much', () => {
     const before = [month('may', 5, { previousBalance: 0, debtAmount: 5000 }), month('jun', 6, { previousBalance: 5000, paymentAmount: 10000, debtAmount: 0 })];
-    const { changes } = carryBalancesForward(before, [{ ...before[0], paymentAmount: 5000, debtAmount: 0 }, before[1]], 'may');
+    const { changes } = carryBalancesForward(getOpeningBalances(before), [{ ...before[0], paymentAmount: 5000, debtAmount: 0 }, before[1]], 'may');
     expect(changes[0]).toMatchObject({ paymentAmount: 10000, debtAmount: 0, overpaid: 5000 });
   });
 
   it('stops at a balance that was typed in by hand', () => {
     const before = [account[0], month('jun', 6, { previousBalance: 1234, debtAmount: 6234 }), month('jul', 7, { previousBalance: 6234, debtAmount: 11234 })];
-    const { changes, stoppedAt } = carryBalancesForward(before, [{ ...account[0], paymentAmount: 5000, debtAmount: 0 }, before[1], before[2]], 'may');
+    const { changes, stoppedAt } = carryBalancesForward(getOpeningBalances(before), [{ ...account[0], paymentAmount: 5000, debtAmount: 0 }, before[1], before[2]], 'may');
     expect(changes).toEqual([]);
     expect(stoppedAt?.id).toBe('jun');
   });
 
   it('handles old records without a stored previous balance', () => {
     const before = [month('may', 5, { debtAmount: 5000 }), month('jun', 6, { debtAmount: 10000 })];
-    const { changes } = carryBalancesForward(before, [{ ...before[0], paymentAmount: 5000, debtAmount: 0 }, before[1]], 'may');
+    const { changes } = carryBalancesForward(getOpeningBalances(before), [{ ...before[0], paymentAmount: 5000, debtAmount: 0 }, before[1]], 'may');
     expect(changes.map((change) => [change.id, change.debtAmount])).toEqual([['jun', 5000]]);
   });
 

@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
 import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const MadrasaRecordSchema = new Schema(
   {
@@ -17,5 +18,7 @@ const MadrasaRecordSchema = new Schema(
     versionKey: false
   }
 );
+
+MadrasaRecordSchema.plugin(softDelete);
 
 export const MadrasaRecord = createModel('MadrasaRecord', MadrasaRecordSchema);

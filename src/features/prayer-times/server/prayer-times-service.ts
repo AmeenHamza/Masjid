@@ -1,4 +1,7 @@
 import 'server-only';
+import type { ClientSession } from 'mongoose';
+import { recordHistory, type AdminActor } from '@/features/history/server/audit';
+import { withTransaction } from '@/server/db/connect';
 import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
 import { minutesToCanonical24, parsePrayerTimeToMinutes } from '@/features/prayer-times/prayer-activity';
 
@@ -40,28 +43,45 @@ export function normalizePrayerTimes(body: Record<string, unknown>, { partial = 
 export const ACTIVE_FIRST = { updatedAt: -1, _id: -1 } as const;
 
 /** Saves the timetable for its date: updates that date if it exists, otherwise adds it. Never deletes. */
-export async function savePrayerTimes(data: Record<string, unknown>, adminId: string) {
-  const existing = await PrayerTimes.findOne({ dateKey: data.dateKey }).lean<{ _id: unknown } | null>();
+export async function savePrayerTimes(data: Record<string, unknown>, admin: AdminActor) {
+  return await withTransaction((session) => saveForDate(data, admin, session));
+}
+
+async function saveForDate(data: Record<string, unknown>, admin: AdminActor, session?: ClientSession) {
+  // Each date can be stored only once, so a deleted timetable for it is
+  // brought back with the new times. The old times stay in the change history.
+  const existing = await PrayerTimes.findOne({ dateKey: data.dateKey })
+    .setOptions({ withDeleted: true })
+    .session(session ?? null)
+    .lean<Record<string, unknown> | null>();
+
   if (existing) {
-    return { created: false, item: await PrayerTimes.findByIdAndUpdate(existing._id, { ...data, addedBy: adminId }, { new: true }) };
+    const item = await PrayerTimes.findByIdAndUpdate(
+      existing._id,
+      { $set: { ...data, addedBy: admin.id }, $unset: { deletedAt: 1, deletedBy: 1, deleteGroup: 1 } },
+      { new: true, session, withDeleted: true }
+    );
+    if (existing.deletedAt) await recordHistory([{ action: 'restore', resource: 'prayer-times', before: existing }], admin, session);
+    await recordHistory([{ action: 'update', resource: 'prayer-times', before: existing, after: item?.toObject() }], admin, session);
+    return { created: false, item };
   }
 
   // Keep the last known Maghrib, used only while the Aladhan API is down.
-  const active = await PrayerTimes.findOne().sort(ACTIVE_FIRST).lean<{ maghrib?: string } | null>();
-  return { created: true, item: await PrayerTimes.create({ ...data, maghrib: active?.maghrib ?? '', addedBy: adminId }) };
+  const active = await PrayerTimes.findOne().sort(ACTIVE_FIRST).session(session ?? null).lean<{ maghrib?: string } | null>();
+  const [item] = await PrayerTimes.create([{ ...data, maghrib: active?.maghrib ?? '', addedBy: admin.id }], { session });
+  await recordHistory([{ action: 'create', resource: 'prayer-times', after: item.toObject() }], admin, session);
+  return { created: true, item };
 }
 
 /**
  * Edits a timetable. Giving it another date saves it under that date and
  * leaves the original in place. Returns null if there is no such timetable.
  */
-export async function updatePrayerTimes(id: string, patch: Record<string, unknown>, adminId: string) {
-  const existing = await PrayerTimes.findById(id).lean<Record<string, unknown> | null>();
-  if (!existing) return null;
-
-  if (patch.dateKey && patch.dateKey !== existing.dateKey) {
-    const { fajr, zohar, asr, isha, juma, notes } = existing;
-    return (await savePrayerTimes({ fajr, zohar, asr, isha, juma, notes, ...patch }, adminId)).item;
-  }
-  return await PrayerTimes.findByIdAndUpdate(id, { ...patch, addedBy: adminId }, { new: true });
+export async function updatePrayerTimes(id: string, patch: Record<string, unknown>, admin: AdminActor) {
+  return await withTransaction(async (session) => {
+    const existing = await PrayerTimes.findById(id).session(session ?? null).lean<Record<string, unknown> | null>();
+    if (!existing) return null;
+    const { dateKey, fajr, zohar, asr, isha, juma, notes } = existing;
+    return (await saveForDate({ dateKey, fajr, zohar, asr, isha, juma, notes, ...patch }, admin, session)).item;
+  });
 }

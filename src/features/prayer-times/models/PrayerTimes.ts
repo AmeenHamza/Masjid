@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const PrayerTimesSchema = new Schema(
   {
@@ -25,5 +26,7 @@ const PrayerTimesSchema = new Schema(
     versionKey: false
   }
 );
+
+PrayerTimesSchema.plugin(softDelete);
 
 export const PrayerTimes = createModel('PrayerTimes', PrayerTimesSchema);

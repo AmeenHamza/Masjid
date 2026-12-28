@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const GalleryItemSchema = new Schema(
   {
@@ -16,5 +17,7 @@ const GalleryItemSchema = new Schema(
     versionKey: false
   }
 );
+
+GalleryItemSchema.plugin(softDelete);
 
 export const GalleryItem = createModel('GalleryItem', GalleryItemSchema);

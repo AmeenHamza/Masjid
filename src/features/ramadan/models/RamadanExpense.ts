@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const RamadanExpenseSchema = new Schema(
   {
@@ -16,5 +17,7 @@ const RamadanExpenseSchema = new Schema(
     versionKey: false
   }
 );
+
+RamadanExpenseSchema.plugin(softDelete);
 
 export const RamadanExpense = createModel('RamadanExpense', RamadanExpenseSchema);

@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const ShopRecordSchema = new Schema(
   {
@@ -28,5 +29,7 @@ const ShopRecordSchema = new Schema(
     versionKey: false
   }
 );
+
+ShopRecordSchema.plugin(softDelete);
 
 export const ShopRecord = createModel('ShopRecord', ShopRecordSchema);

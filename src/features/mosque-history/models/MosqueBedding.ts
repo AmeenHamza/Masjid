@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
 import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const MosqueBeddingSchema = new Schema(
   {
@@ -14,5 +15,7 @@ const MosqueBeddingSchema = new Schema(
     versionKey: false
   }
 );
+
+MosqueBeddingSchema.plugin(softDelete);
 
 export const MosqueBedding = createModel('MosqueBedding', MosqueBeddingSchema);

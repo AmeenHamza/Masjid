@@ -2,12 +2,19 @@ import { isValidObjectId } from 'mongoose';
 import { connectToDatabase } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
 import { getServerSession } from '@/features/auth/server/session';
-import { resourceMap } from '@/features/admin/server/resource-map';
+import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-map';
+import { deleteRecords, updateRecord } from '@/features/admin/server/record-service';
+import { RequestError } from '@/server/request-error';
 import { normalizePrayerTimes, updatePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
-import { RentError, updateRentMonth } from '@/features/shops/server/rent-service';
+import { updateRentMonth } from '@/features/shops/server/rent-service';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
 
 type Params = { params: Promise<{ collection: string; id: string }> };
+
+/** Validation fills in default values; an edit must only change what was sent. */
+function sentFields(data: Record<string, unknown>, body: object) {
+  return Object.fromEntries(Object.entries(data).filter(([key]) => Object.hasOwn(body, key)));
+}
 
 export async function PATCH(request: Request, { params }: Params) {
   const { collection, id } = await params;
@@ -34,26 +41,26 @@ export async function PATCH(request: Request, { params }: Params) {
 
   try {
     if (collection === 'shop-records') {
-      const { item, recalculated, notices } = await updateRentMonth(id, parsed.data, session.id);
+      const { item, recalculated, notices } = await updateRentMonth(id, parsed.data, session);
       revalidatePublicData(collection);
       return json({ ok: true, item, recalculated, notices });
     }
 
     const updated = collection === 'prayer-times'
-      ? await updatePrayerTimes(id, parsed.data, session.id)
-      : await resource.model.findByIdAndUpdate(id, { ...parsed.data, addedBy: session.id }, { new: true });
+      ? await updatePrayerTimes(id, parsed.data, session)
+      : await updateRecord(collection as ResourceKey, id, sentFields(parsed.data, body), session);
     if (!updated) return apiError('Record not found', 404);
 
     revalidatePublicData(collection);
     return json({ ok: true, item: updated });
   } catch (error) {
-    if (error instanceof RentError) return apiError(error.message, error.status);
+    if (error instanceof RequestError) return apiError(error.message, error.status);
     if ((error as { code?: number }).code === 11000) return apiError('Another record already uses this date or name.', 409);
     return apiError(error instanceof Error ? error.message : 'Unable to update record', 400);
   }
 }
 
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(request: Request, { params }: Params) {
   const { collection, id } = await params;
   const resource = resourceMap[collection as keyof typeof resourceMap];
   if (!resource) return apiError('Unknown collection', 404);
@@ -61,8 +68,17 @@ export async function DELETE(_request: Request, { params }: Params) {
   const session = await getServerSession();
   if (!session) return apiError('Unauthorized', 401);
 
-  await connectToDatabase();
-  await resource.model.findByIdAndDelete(id);
-  revalidatePublicData(collection);
-  return json({ ok: true });
+  if (!isValidObjectId(id)) return apiError('Record not found', 404);
+
+  try {
+    await connectToDatabase();
+    const wholeAccount = new URL(request.url).searchParams.get('scope') === 'account';
+    const result = await deleteRecords(collection as ResourceKey, id, wholeAccount, session);
+    revalidatePublicData(collection);
+    return json({ ok: true, ...result });
+  } catch (error) {
+    if (error instanceof RequestError) return apiError(error.message, error.status);
+    console.error('[admin] delete failed:', error);
+    return apiError('Unable to delete record', 500);
+  }
 }

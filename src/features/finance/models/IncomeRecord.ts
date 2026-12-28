@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const IncomeRecordSchema = new Schema(
   {
@@ -17,5 +18,7 @@ const IncomeRecordSchema = new Schema(
     versionKey: false
   }
 );
+
+IncomeRecordSchema.plugin(softDelete);
 
 export const IncomeRecord = createModel('IncomeRecord', IncomeRecordSchema);

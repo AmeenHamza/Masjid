@@ -38,24 +38,28 @@ export type RecalculatedMonth = RentMonth & {
   oldDebtAmount: number;
 };
 
+/** The balance each month was opened with: that of the month before it, or 0 for the first. */
+export function getOpeningBalances(records: readonly RentMonth[]): Map<string, number> {
+  const openings = new Map<string, number>();
+  let running = 0;
+  for (const record of sortRentMonths(records)) {
+    openings.set(record.id, running);
+    running = record.debtAmount;
+  }
+  return openings;
+}
+
 /**
- * Carries a correction forward. `before` is a shop's account as stored;
- * `after` is the same account with the corrected or newly added month in
- * place. Returns the other months that must change.
+ * Carries a correction forward. `openingBefore` holds the opening balances
+ * before the change; `after` is the account with months corrected, added,
+ * deleted or restored. Returns the other months that must change.
  *
  * - The money recorded as received is never altered, only the balances.
  * - A month whose previous balance was typed in by hand (it does not match the
  *   month before it) is a deliberate starting point. It and the months after
  *   it are left alone and reported in `stoppedAt`.
  */
-export function carryBalancesForward(before: readonly RentMonth[], after: readonly RentMonth[], changedId: string) {
-  const openingBefore = new Map<string, number>();
-  let running = 0;
-  for (const record of sortRentMonths(before)) {
-    openingBefore.set(record.id, running);
-    running = record.debtAmount;
-  }
-
+export function carryBalancesForward(openingBefore: ReadonlyMap<string, number>, after: readonly RentMonth[], changedId?: string) {
   const changes: RecalculatedMonth[] = [];
   let stoppedAt: RentMonth | null = null;
   let previousDebt = 0;

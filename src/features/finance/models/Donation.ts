@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const DonationSchema = new Schema(
   {
@@ -21,5 +22,7 @@ const DonationSchema = new Schema(
     versionKey: false
   }
 );
+
+DonationSchema.plugin(softDelete);
 
 export const Donation = createModel('Donation', DonationSchema);

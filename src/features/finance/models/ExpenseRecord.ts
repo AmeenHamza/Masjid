@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
-import { createModel, auditedFields } from '@/server/db/model';
+import { createModel } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 const ExpenseRecordSchema = new Schema(
   {
@@ -17,5 +18,7 @@ const ExpenseRecordSchema = new Schema(
     versionKey: false
   }
 );
+
+ExpenseRecordSchema.plugin(softDelete);
 
 export const ExpenseRecord = createModel('ExpenseRecord', ExpenseRecordSchema);

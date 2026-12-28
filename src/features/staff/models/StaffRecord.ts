@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
 import { createModel, auditedFields } from '@/server/db/model';
+import { softDelete } from '@/server/db/soft-delete';
 
 // Attendance is fully manual. Only Present / Absent are allowed.
 // There is no Pending state and no automatic marking of any kind.
@@ -31,5 +32,7 @@ const StaffRecordSchema = new Schema(
 );
 
 StaffRecordSchema.index({ staffName: 1, role: 1, dateKey: 1 });
+
+StaffRecordSchema.plugin(softDelete);
 
 export const StaffRecord = createModel('StaffRecord', StaffRecordSchema);

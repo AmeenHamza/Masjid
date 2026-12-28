@@ -1,9 +1,10 @@
 import { headers } from 'next/headers';
-import { connectToDatabase } from '@/server/db/connect';
+import { connectToDatabase, withTransaction } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
 import { getServerSession } from '@/features/auth/server/session';
 import { CustomRole } from '@/features/staff/models/CustomRole';
 import { customRoleSchema } from '@/features/admin/validators';
+import { recordHistory } from '@/features/history/server/audit';
 import { rateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -64,7 +65,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const created = await CustomRole.create({ name, addedBy: session.id });
+    const created = await withTransaction(async (transaction) => {
+      const [role] = await CustomRole.create([{ name, addedBy: session.id }], { session: transaction });
+      await recordHistory([{ action: 'create', resource: 'staff-roles', after: role.toObject() }], session, transaction);
+      return role;
+    });
     return json({ ok: true, item: created }, { status: 201 });
   } catch {
     return apiError('Unable to create role. Please try again.', 400);
