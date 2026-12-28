@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { buttonStyle } from '@/components/ui/button-style';
+import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import type { ShownAnnouncement } from '@/features/announcements/announcement';
 import { markSeen, readSeen } from '@/features/announcements/seen';
 import { getTodayKey } from '@/lib/calculations';
@@ -34,24 +36,16 @@ export function AnnouncementPopup({ popups, closeLabel }: { popups: ShownAnnounc
   const close = () => dialog.current?.close();
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="announcement-title"
-      onClick={(event) => event.target === event.currentTarget && close()}
-      className="w-[calc(100%-2rem)] max-w-md rounded-panel bg-surface p-0 text-ink backdrop:bg-scrim"
-    >
-      <div className="p-6">
-        <div className="flex items-start justify-between gap-4">
-          <h2 id="announcement-title" className="pt-1.5 text-heading">{popup.title}</h2>
-          <button type="button" aria-label={closeLabel} onClick={close} className="-me-2 grid h-12 w-12 shrink-0 place-items-center text-3xl"><span aria-hidden="true">×</span></button>
-        </div>
-        {popup.amount ? <p className="mt-3 text-title tabular-nums">{popup.amount}</p> : null}
-        {popup.text ? <p className="mt-3 whitespace-pre-line leading-7">{popup.text}</p> : null}
-        <div className="mt-6 flex flex-wrap gap-3">
-          {popup.button ? <a href={popup.button.href} onClick={close} className="inline-flex min-h-12 flex-1 items-center justify-center rounded-control bg-brand px-5 font-bold text-on-brand">{popup.button.label}</a> : null}
-          <button type="button" onClick={close} className="min-h-12 flex-1 rounded-control border border-line-strong px-5 font-bold">{closeLabel}</button>
+    <Sheet dialog={dialog} labelledBy="announcement-title">
+      <div className="px-6 pb-6 pt-3">
+        <SheetTitle id="announcement-title" closeLabel={closeLabel} onClose={close}>{popup.title}</SheetTitle>
+        {popup.amount ? <p className="mt-3 bg-spent px-4 py-3 text-heading font-semibold tabular-nums text-on-brand">{popup.amount}</p> : null}
+        {popup.text ? <p className="mt-3 whitespace-pre-line">{popup.text}</p> : null}
+        <div className="mt-6 grid gap-[3px]">
+          {popup.button ? <a href={popup.button.href} onClick={close} className={`${buttonStyle('primary', 'lg')} min-h-[3.25rem]`}>{popup.button.label}</a> : null}
+          <button type="button" onClick={close} className={`${buttonStyle(popup.button ? 'outline' : 'primary', 'lg')} min-h-[3.25rem]`}>{closeLabel}</button>
         </div>
       </div>
-    </dialog>
+    </Sheet>
   );
 }

@@ -24,10 +24,10 @@ export function ReportButton({ href, disabled, texts }: Props) {
 
   return (
     <div className="max-sm:w-full">
-      <button type="button" onClick={download} disabled={disabled || state === 'busy'} className="min-h-11 rounded-control bg-brand px-5 text-sm font-bold text-on-brand hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50 max-sm:w-full">
+      <button type="button" onClick={download} disabled={disabled || state === 'busy'} className="min-h-11 rounded-control bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50 max-sm:w-full">
         {state === 'busy' ? texts.preparing : texts.download}
       </button>
-      <p role="alert" className="text-sm font-semibold text-danger empty:hidden 300">{state === 'failed' ? texts.failed : ''}</p>
+      <p role="alert" className="text-sm font-semibold text-danger empty:hidden">{state === 'failed' ? texts.failed : ''}</p>
     </div>
   );
 }

@@ -60,6 +60,14 @@ describe('preview database setup', () => {
     expect(await collection('shoprecords').countDocuments()).toBe(10);
   });
 
+  it('renews the pictures of untouched sample records only', async () => {
+    const old = { title: 'Sample: masjid by day', url: '/sample/masjid-day.jpg' };
+    await collection('galleryitems').insertMany([{ ...old }, { title: 'My own title', url: old.url }, { title: old.title, url: 'https://pictures.test/real.jpg' }]);
+    expect((await preview(ADMIN)).log).toContain('New sample pictures in 1 untouched sample records.');
+    expect((await collection('galleryitems').find().toArray()).map((item) => item.url)).toEqual(['/sample/sample-prayer-hall.jpg', old.url, 'https://pictures.test/real.jpg']);
+    expect((await preview()).log).toContain('No sample picture needed renewing.');
+  });
+
   it('adds no sample data next to any existing record, and says how to get an admin', async () => {
     await collection('madrasarecords').insertOne({ title: 'mine' });
     const { code, log } = await preview();

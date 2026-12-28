@@ -20,10 +20,8 @@ export default async function ProjectsPage({ params }: Props) {
   const [projects, t] = await Promise.all([loadPublicPage('projects', getProjects), getTranslations({ locale, namespace: 'pages' })]);
 
   return (
-    <PublicFrame locale={locale}>
-      <h1 className="text-title">{t('projects.title')}</h1>
-      <p className="mb-8 mt-2 text-soft 400">{t('projects.subtitle')}</p>
-      {projects ? <ProjectCards projects={projects} locale={locale} /> : <UnavailableNotice locale={locale} />}
+    <PublicFrame locale={locale} title={t('projects.title')} subtitle={t('projects.subtitle')}>
+      {projects ? <ProjectCards titleTag="h2" projects={projects} locale={locale} /> : <UnavailableNotice locale={locale} />}
     </PublicFrame>
   );
 }

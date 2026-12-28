@@ -23,6 +23,15 @@ const daysFromNow = (days: number) => new Date(Date.parse(getTodayKey()) + days 
 /** Collections insertSampleData writes to. */
 export const SAMPLE_MODELS = [ShopRecord, Donation, IncomeRecord, ExpenseRecord, PrayerTimes];
 
+/** Sample records of the first version, which named pictures that no longer exist. */
+export const REPLACED_SAMPLES: Array<{ model: Model<any>; old: Record<string, string>; fresh: Record<string, string> }> = [
+  { model: Project, old: { title: 'Sample: new wudu area', imageUrl: '/sample/courtyard.jpg' }, fresh: { imageUrl: '/sample/sample-courtyard.jpg' } },
+  { model: Project, old: { title: 'Sample: madrasa books', imageUrl: '/sample/madrasa-books.jpg' }, fresh: { imageUrl: '/sample/sample-madrasa.jpg' } },
+  { model: GalleryItem, old: { title: 'Sample: masjid by day', url: '/sample/masjid-day.jpg' }, fresh: { title: 'Sample: prayer hall', url: '/sample/sample-prayer-hall.jpg' } },
+  { model: GalleryItem, old: { title: 'Sample: masjid in the evening', url: '/sample/masjid-evening.jpg' }, fresh: { title: 'Sample: madrasa', url: '/sample/sample-madrasa.jpg' } },
+  { model: GalleryItem, old: { title: 'Sample: courtyard', url: '/sample/courtyard.jpg' }, fresh: { url: '/sample/sample-courtyard.jpg' } }
+];
+
 /** One collection each, so the Preview setup can fill any that is still empty. */
 export const SAMPLE_COLLECTIONS: Array<{ model: Model<any>; records: () => object[] }> = [
   {
@@ -50,17 +59,17 @@ export const SAMPLE_COLLECTIONS: Array<{ model: Model<any>; records: () => objec
   {
     model: Project,
     records: () => [
-      { title: 'Sample: new wudu area', description: 'Made-up project with a target.', status: 'Incomplete', targetAmount: 100000, collectedAmount: 40000, imageUrl: '/sample/courtyard.jpg' },
-      { title: 'Sample: madrasa books', description: 'Made-up project that reached its target.', status: 'Complete', targetAmount: 25000, collectedAmount: 26500, imageUrl: '/sample/madrasa-books.jpg' },
+      { title: 'Sample: new wudu area', description: 'Made-up project with a target.', status: 'Incomplete', targetAmount: 100000, collectedAmount: 40000, imageUrl: '/sample/sample-courtyard.jpg' },
+      { title: 'Sample: madrasa books', description: 'Made-up project that reached its target.', status: 'Complete', targetAmount: 25000, collectedAmount: 26500, imageUrl: '/sample/sample-madrasa.jpg' },
       { title: 'Sample: roof repair', description: 'Made-up project without a target yet.', status: 'Upcoming', targetAmount: 0, collectedAmount: 5000 }
     ]
   },
   {
     model: GalleryItem,
     records: () => [
-      { title: 'Sample: masjid by day', mediaType: 'image', url: '/sample/masjid-day.jpg', caption: 'Made-up picture', order: 1 },
-      { title: 'Sample: masjid in the evening', mediaType: 'image', url: '/sample/masjid-evening.jpg', caption: 'Made-up picture', order: 2 },
-      { title: 'Sample: courtyard', mediaType: 'image', url: '/sample/courtyard.jpg', caption: 'Made-up picture', order: 3 }
+      { title: 'Sample: courtyard', mediaType: 'image', url: '/sample/sample-courtyard.jpg', caption: 'Made-up picture', order: 1 },
+      { title: 'Sample: prayer hall', mediaType: 'image', url: '/sample/sample-prayer-hall.jpg', caption: 'Made-up picture', order: 2 },
+      { title: 'Sample: madrasa', mediaType: 'image', url: '/sample/sample-madrasa.jpg', caption: 'Made-up picture', order: 3 }
     ]
   },
   {

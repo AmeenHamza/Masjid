@@ -40,7 +40,7 @@ export function AdminLoginForm({ home = '/admin' }: { home?: string }) {
     <main className="grid min-h-screen place-items-center bg-page px-4 py-10 text-ink">
       <Card className="w-full max-w-md sm:p-8">
         <h1 className="text-heading">{t('signInTitle')}</h1>
-        <p className="mt-1 text-sm leading-6 text-soft">{t('adminLoginDescription')}</p>
+        <p className="mt-1 text-sm text-soft">{t('adminLoginDescription')}</p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <Field label={t('email')}><Input name="email" type="email" required autoComplete="username" dir="ltr" /></Field>
           <Field label={t('password')}><Input name="password" type="password" required autoComplete="current-password" dir="ltr" /></Field>

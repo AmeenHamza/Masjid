@@ -2,14 +2,14 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('rounded-panel border border-line bg-surface p-4 shadow-raised sm:p-6', className)} {...props} />;
+  return <div className={cn('rounded-panel border border-line bg-surface p-4 sm:p-6', className)} {...props} />;
 }
 
 export function CardTitle({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
     <div className="mb-4">
       <h2 className="text-subheading">{children}</h2>
-      {note ? <p className="mt-1 max-w-prose text-sm leading-6 text-soft">{note}</p> : null}
+      {note ? <p className="mt-1 max-w-prose text-sm text-soft">{note}</p> : null}
     </div>
   );
 }

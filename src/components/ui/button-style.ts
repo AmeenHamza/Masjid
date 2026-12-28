@@ -2,11 +2,11 @@ import { cn } from '@/lib/utils';
 
 const VARIANTS = {
   primary: 'bg-brand text-on-brand hover:bg-brand-deep',
-  outline: 'border border-line bg-surface text-ink hover:bg-sunken',
+  outline: 'border border-line-strong bg-surface text-ink hover:bg-sunken',
   danger: 'bg-danger text-on-brand hover:bg-danger-deep'
 };
 
-const SIZES = { sm: 'min-h-9 px-3 text-sm', md: 'min-h-11 px-5 text-sm', lg: 'min-h-12 px-6 text-base' };
+const SIZES = { sm: 'min-h-11 px-3 text-sm', md: 'min-h-11 px-5 text-sm', lg: 'min-h-12 px-6 text-base' };
 
 export type ButtonVariant = keyof typeof VARIANTS;
 export type ButtonSize = keyof typeof SIZES;

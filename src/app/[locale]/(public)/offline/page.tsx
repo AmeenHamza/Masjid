@@ -13,9 +13,9 @@ export default async function OfflinePage({ params }: { params: Promise<{ locale
   const [t, prayers] = await Promise.all([getTranslations({ locale, namespace: 'app' }), getTranslations({ locale, namespace: 'prayers' })]);
 
   return (
-    <main className="mx-auto min-h-screen max-w-lg px-4 py-12">
+    <main className="gutter mx-auto min-h-screen max-w-2xl py-12">
       <h1 className="text-title">{t('offlineTitle')}</h1>
-      <p className="mt-2 leading-7">{t('offlineText')}</p>
+      <p className="mt-2">{t('offlineText')}</p>
       <OfflinePrayers
         locale={locale}
         names={{ fajr: prayers('fajr'), zohar: prayers('zohar'), asr: prayers('asr'), maghrib: prayers('maghrib'), isha: prayers('isha'), juma: prayers('juma') }}

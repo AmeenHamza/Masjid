@@ -68,7 +68,7 @@ function HistoryEntry({ item }: { item: HistoryItem }) {
   }
 
   return (
-    <li className="py-4 text-sm leading-6">
+    <li className="py-4 text-sm">
       <p className="flex flex-wrap items-center gap-2"><Badge tone={TONES[item.action]}>{t(item.action)}</Badge>{sections(item.resource)}</p>
       <p className="mt-1 break-words text-base font-semibold">{item.label || '-'}</p>
       <p className="break-words text-soft"><bdi>{item.adminEmail}</bdi>, <bdi>{formatDateTime(item.at, locale)}</bdi></p>

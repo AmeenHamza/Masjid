@@ -22,17 +22,17 @@ export function HeroSlider({ slides, texts }: { slides: ReactNode[]; texts: { pr
     setIndex((value) => (value + step + slides.length) % slides.length);
   };
   const arrow = (step: number, label: string) => (
-    <button type="button" aria-label={label} onClick={() => move(step)} className="grid h-11 w-11 place-items-center rounded-full bg-night/70 text-on-night">
+    <button type="button" aria-label={label} onClick={() => move(step)} className="grid h-11 w-11 place-items-center bg-night/80 text-on-night">
       <span aria-hidden="true" className="rtl:-scale-x-100">{step < 0 ? '←' : '→'}</span>
     </button>
   );
 
   return (
-    <div onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)} onFocus={() => setIsPaused(true)} className="relative h-[280px] overflow-hidden rounded-panel sm:h-[360px] lg:h-full lg:min-h-[420px]">
+    <div onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)} onFocus={() => setIsPaused(true)} className="relative h-80 overflow-hidden sm:h-[26rem] lg:h-[34rem]">
       {slides.map((slide, position) => (
         <div key={position} inert={position !== current} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${position === current ? '' : 'opacity-0'}`}>{slide}</div>
       ))}
-      {slides.length > 1 ? <div className="absolute end-4 top-4 flex gap-2">{arrow(-1, texts.previous)}{arrow(1, texts.next)}</div> : null}
+      {slides.length > 1 ? <div className="absolute end-[--gutter] top-4 flex gap-[3px]">{arrow(-1, texts.previous)}{arrow(1, texts.next)}</div> : null}
     </div>
   );
 }

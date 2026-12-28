@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
+import { CrossMark } from '@/components/ui/sheet';
 import type { ShownAnnouncement } from '@/features/announcements/announcement';
 import { markSeen, readSeen } from '@/features/announcements/seen';
 import { getTodayKey } from '@/lib/calculations';
@@ -30,12 +31,12 @@ export function AnnouncementBanner({ banners, closeLabel, regionLabel }: { banne
   return (
     <div ref={list} role="region" aria-label={regionLabel}>
       {banners.map((banner) => (
-        <div key={banner.id} data-id={banner.id} data-from={banner.from} data-until={banner.until} hidden suppressHydrationWarning className="bg-brand-deep text-on-brand">
-          <div className="mx-auto flex max-w-7xl items-start gap-3 px-4 py-2 lg:px-6">
+        <div key={banner.id} data-id={banner.id} data-from={banner.from} data-until={banner.until} hidden suppressHydrationWarning className="bg-deep text-on-night">
+          <div className="gutter flex items-start gap-3 py-1">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 py-2">
               <p className="min-w-0"><strong>{banner.title}</strong>{banner.text ? <span className="ms-2">{banner.text}</span> : null}</p>
-              {banner.amount ? <p className="font-black tabular-nums">{banner.amount}</p> : null}
-              {banner.button ? <a href={banner.button.href} className="inline-flex min-h-11 items-center font-bold underline">{banner.button.label}</a> : null}
+              {banner.amount ? <p className="font-semibold tabular-nums">{banner.amount}</p> : null}
+              {banner.button ? <a href={banner.button.href} className="inline-flex min-h-11 items-center font-semibold underline">{banner.button.label}</a> : null}
             </div>
             <button
               type="button"
@@ -44,9 +45,9 @@ export function AnnouncementBanner({ banners, closeLabel, regionLabel }: { banne
                 markSeen(banner.id);
                 showBanner();
               }}
-              className="grid h-11 w-11 shrink-0 place-items-center text-2xl"
+              className="-me-3 grid h-11 w-11 shrink-0 place-items-center"
             >
-              <span aria-hidden="true">×</span>
+              <CrossMark />
             </button>
           </div>
         </div>

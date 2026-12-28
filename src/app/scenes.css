@@ -1,0 +1,219 @@
+/*
+ * The courtyard of the Home page. Its light follows the prayer period: a small
+ * script writes the period on <html data-scene>, and the prayer to show large
+ * on <html data-shown>, before the page is painted. See prayer-moment.ts.
+ */
+:root {
+  --sky-top: #8cc0d8;
+  --sky-low: #ddedf0;
+  --sky-ink: 16 40 44;
+  --sky-orb: #fffdf2;
+  --sky-orb-y: 96px;
+  --sky-lit: #3e6a5b;
+  --sky-shade: #fff;
+  --sky-shade-opacity: 0;
+  --sky-wall: 251 252 251;
+}
+
+[data-scene='fajr'] {
+  --sky-top: #14263f;
+  --sky-low: #c98468;
+  --sky-ink: 255 255 255;
+  --sky-orb: #f3d9c4;
+  --sky-orb-y: 392px;
+  --sky-disc-top: 74%;
+  --sky-lit: #f2c879;
+  --sky-shade: #14263f;
+  --sky-shade-opacity: 0.38;
+  --sky-wall: 163 171 180;
+}
+
+[data-scene='asr'] {
+  --sky-top: #9cc3ce;
+  --sky-low: #f1ddb2;
+  --sky-orb: #fff1c9;
+  --sky-orb-y: 230px;
+  --sky-disc-top: 50%;
+  --sky-shade: #c98a3c;
+  --sky-shade-opacity: 0.1;
+  --sky-wall: 246 241 232;
+}
+
+[data-scene='maghrib'] {
+  --sky-top: #2b2a4c;
+  --sky-low: #d9774c;
+  --sky-ink: 255 255 255;
+  --sky-orb: #ffc98a;
+  --sky-orb-y: 380px;
+  --sky-disc-top: 72%;
+  --sky-lit: #f2c879;
+  --sky-shade: #2b2a4c;
+  --sky-shade-opacity: 0.34;
+  --sky-wall: 180 181 192;
+}
+
+[data-scene='isha'] {
+  --sky-top: #06151b;
+  --sky-low: #123b3d;
+  --sky-ink: 255 255 255;
+  --sky-orb: #e8eef0;
+  --sky-orb-y: 130px;
+  --sky-lit: #8fe0b8;
+  --sky-shade: #06151b;
+  --sky-shade-opacity: 0.56;
+  --sky-wall: 114 123 126;
+}
+
+[data-scene='juma'] {
+  --sky-lit: #0e5a45;
+}
+
+.sky-top {
+  stop-color: var(--sky-top);
+}
+
+.sky-low {
+  stop-color: var(--sky-low);
+}
+
+.sky-orb {
+  fill: var(--sky-orb);
+  transform: translate(var(--sky-orb-x, 930px), var(--sky-orb-y));
+}
+
+/* The Urdu sky has no fixed picture size, so its sun is placed in parts of the height. */
+.sky-orb-disc {
+  position: absolute;
+  inset-inline-end: 74%;
+  top: var(--sky-disc-top, 24%);
+  width: 76px;
+  height: 76px;
+  border-radius: 999px;
+  background: var(--sky-orb);
+}
+
+.sky-wall {
+  fill: rgb(var(--sky-wall));
+}
+
+.sky-jali {
+  stroke: rgb(var(--sky-wall));
+}
+
+.sky-lit {
+  fill: var(--sky-lit);
+}
+
+.sky-shade {
+  fill: var(--sky-shade);
+  opacity: var(--sky-shade-opacity);
+}
+
+.sky-floor {
+  position: relative;
+  background: #b9c6cb;
+}
+
+.sky-floor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sky-shade);
+  opacity: var(--sky-shade-opacity);
+}
+
+/* Narrow screens show the right part of the picture: the sun moves in, and the moon goes below the text. */
+@media (max-width: 767px) {
+  :root {
+    --sky-orb-x: 1130px;
+  }
+
+  .sky-orb-disc {
+    inset-inline-end: 4%;
+    margin-top: 12%;
+    width: 44px;
+    height: 44px;
+  }
+
+  :root {
+    --sky-orb-y: 345px;
+  }
+
+  [data-scene='isha'],
+  [data-scene='asr'] {
+    --sky-orb-y: 372px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky-top,
+  .sky-low,
+  .sky-orb,
+  .sky-orb-disc,
+  .sky-wall,
+  .sky-lit,
+  .sky-shade,
+  .sky-text {
+    transition: stop-color 0.9s ease, fill 0.9s ease, transform 0.9s ease, opacity 0.9s ease, background-color 0.9s ease, color 0.4s ease;
+  }
+
+  .sky-palm {
+    animation: sway 7s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  @keyframes sway {
+    from {
+      transform: rotate(-1.2deg);
+    }
+    to {
+      transform: rotate(1.4deg);
+    }
+  }
+}
+
+/* All prayers are on the page; the one to show is known only in the browser. */
+[data-large] {
+  display: none;
+}
+
+[data-shown='fajr'] [data-large='fajr'],
+[data-shown='zohar'] [data-large='zohar'],
+[data-shown='asr'] [data-large='asr'],
+[data-shown='maghrib'] [data-large='maghrib'],
+[data-shown='isha'] [data-large='isha'],
+[data-shown='juma'] [data-large='juma'] {
+  display: block;
+}
+
+[data-shown] [data-large] {
+  animation: fade 0.4s ease-out;
+}
+
+.prayer-slab {
+  background: var(--slab-color, rgb(var(--surface)));
+  color: var(--slab-ink, rgb(var(--ink)));
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.prayer-arch {
+  background: var(--arch-color, rgb(11 59 48));
+  color: var(--arch-ink, rgb(var(--on-night)));
+  border-radius: 999px 999px 0 0;
+  height: calc(var(--arch-height) + var(--arch-extra, 0px));
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+[data-shown='fajr'] [data-prayer='fajr'],
+[data-shown='zohar'] [data-prayer='zohar'],
+[data-shown='asr'] [data-prayer='asr'],
+[data-shown='maghrib'] [data-prayer='maghrib'],
+[data-shown='isha'] [data-prayer='isha'],
+[data-shown='juma'] [data-prayer='juma'] {
+  --slab-color: rgb(var(--brand));
+  --slab-ink: rgb(var(--on-brand));
+  --arch-color: rgb(var(--gold));
+  --arch-ink: #0c2a2b;
+  --arch-extra: 28px;
+}

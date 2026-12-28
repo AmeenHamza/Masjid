@@ -42,3 +42,22 @@ describe.each([
 it('marks no prayer as current when no time is known', () => {
   expect(getActivePrayerKey({ fajr: '', isha: '' }, new Date(), 'Asia/Karachi')).toBeNull();
 });
+
+it('waits for the database once per page, and tries again a little later', async () => {
+  vi.stubEnv('TEST_MONGO_URI', 'mongodb://127.0.0.1:1/masjid_test?serverSelectionTimeoutMS=200');
+  vi.stubEnv('MONGO_URI', '');
+  const { default: mongoose } = await import('mongoose');
+  const { connectToDatabase } = await import('@/server/db/connect');
+  const connect = vi.spyOn(mongoose, 'connect');
+  const clock = vi.spyOn(Date, 'now');
+  const start = Date.now() + 60_000;
+
+  clock.mockReturnValue(start);
+  await expect(connectToDatabase()).rejects.toThrow();
+  await expect(connectToDatabase()).rejects.toThrow();
+  expect(connect).toHaveBeenCalledTimes(1);
+  clock.mockReturnValue(start + 3_001);
+  await expect(connectToDatabase()).rejects.toThrow();
+  expect(connect).toHaveBeenCalledTimes(2);
+  vi.restoreAllMocks();
+});

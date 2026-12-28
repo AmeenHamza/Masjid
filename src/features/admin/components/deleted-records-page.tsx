@@ -45,7 +45,7 @@ export default function DeletedRecordsPage() {
       <ul className="divide-y divide-line">
         {data?.items.map((item) => (
           <li key={item.resource + item.group} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 text-sm leading-6 text-soft">
+            <div className="min-w-0 text-sm text-soft">
               <p className="break-words text-base font-semibold text-ink">{item.label || '-'}</p>
               <p>{sections(item.resource)}, {t('entries', { count: item.count })}</p>
               <p className="break-words">{t('deletedOn')}: <bdi>{formatDateTime(item.deletedAt, locale)}</bdi>, {t('deletedBy')}: <bdi>{item.deletedBy}</bdi></p>

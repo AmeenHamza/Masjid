@@ -62,7 +62,7 @@ export default function UsersPage() {
       <ul className="divide-y divide-line">
         {data?.items.map((user) => (
           <li key={user.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 text-sm leading-6">
+            <div className="min-w-0 text-sm">
               <p className="break-words text-base font-semibold">{user.name}{user.id === session.id ? ` (${t('you')})` : ''}</p>
               <p className="break-all text-soft"><bdi>{user.email}</bdi></p>
               <p className="mt-1 flex flex-wrap gap-2">

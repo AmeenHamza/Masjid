@@ -1,5 +1,6 @@
 import 'server-only';
 import { revalidateTag } from 'next/cache';
+import { runLater } from '@/server/run-later';
 
 // Maps an admin resource collection key to the public-data cache tag(s) that
 // need to be invalidated whenever an item in that collection is created,
@@ -22,10 +23,15 @@ const collectionTags: Record<string, string[]> = {
   'staff-records': ['public-staff-records']
 };
 
+/** A page that was being built while the record changed can still be stored with the old record just after the first call. */
+const SECOND_CALL_MS = 2_000;
+
 export function revalidatePublicData(collection: string) {
   const tags = collectionTags[collection];
   if (!tags) return;
-  for (const tag of tags) {
-    revalidateTag(tag);
-  }
+  for (const tag of tags) revalidateTag(tag);
+  runLater('Second clearing of public pages', async () => {
+    await new Promise((resolve) => setTimeout(resolve, SECOND_CALL_MS));
+    for (const tag of tags) revalidateTag(tag);
+  });
 }

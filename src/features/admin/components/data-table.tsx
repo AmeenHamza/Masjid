@@ -30,7 +30,7 @@ type DataTableProps = {
 
 const ROWS_PER_PAGE = 25;
 
-/** A table on wide screens; on phones every record becomes a block of names and values. */
+/** A table on wide screens; on phones and tablets every record becomes a block of names and values. */
 export function DataTable({ caption, columns, records, actions, canExport }: DataTableProps) {
   const t = useTranslations('recordsPage');
   const common = useTranslations('common');
@@ -56,12 +56,12 @@ export function DataTable({ caption, columns, records, actions, canExport }: Dat
         {canExport ? <Button variant="outline" onClick={() => downloadCsv(columns, found)}>{common('exportCsv')}</Button> : null}
       </div>
       {shown.length ? (
-        <div className="md:overflow-x-auto md:border md:border-line">
+        <div className="min-[1100px]:overflow-x-auto min-[1100px]:border min-[1100px]:border-line">
           <table className="records-table" role="table">
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr role="row">
-                {columns.map((column) => <th key={column.key} role="columnheader" scope="col" className={cn(column.isNumber && 'md:text-end')}>{column.label}</th>)}
+                {columns.map((column) => <th key={column.key} role="columnheader" scope="col" className={cn(column.isNumber && 'min-[1100px]:text-end')}>{column.label}</th>)}
                 <th role="columnheader" scope="col">{admin('actions')}</th>
               </tr>
             </thead>
@@ -69,11 +69,11 @@ export function DataTable({ caption, columns, records, actions, canExport }: Dat
               {shown.map((record) => (
                 <tr key={String(record._id)} role="row">
                   {columns.map((column) => (
-                    <td key={column.key} role="cell" data-label={column.label} className={cn(column.isNumber && 'tabular-nums md:whitespace-nowrap md:text-end')}>
-                      <span className="min-w-0 break-words">{column.show?.(record) ?? column.text(record)}</span>
+                    <td key={column.key} role="cell" data-label={column.label} className={cn(column.isNumber && 'tabular-nums min-[1100px]:whitespace-nowrap min-[1100px]:text-end')}>
+                      <span className="min-w-0 break-words">{column.show?.(record) ?? <bdi>{column.text(record)}</bdi>}</span>
                     </td>
                   ))}
-                  <td role="cell"><div className="flex flex-wrap gap-2 lg:flex-nowrap">{actions(record)}</div></td>
+                  <td role="cell"><div className="flex flex-wrap gap-2 min-[1100px]:flex-nowrap min-[1100px]:[&>*]:whitespace-nowrap">{actions(record)}</div></td>
                 </tr>
               ))}
             </tbody>

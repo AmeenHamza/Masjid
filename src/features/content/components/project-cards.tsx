@@ -1,72 +1,61 @@
 import { getTranslations } from 'next-intl/server';
-import { Card } from '@/components/ui/card';
-import { Badge, type Tone } from '@/components/ui/feedback';
+import { EmptyState } from '@/components/ui/feedback';
+import { SampleNote } from '@/features/content/components/sample-note';
+import { writtenIn } from '@/features/content/written-words';
 import { Picture } from '@/features/public-site/components/picture';
 import type { PublicProject } from '@/features/public-site/server/public-data';
+import type { Locale } from '@/i18n/config';
 import { formatCurrency, getProjectProgress } from '@/lib/calculations';
 
-const TONES: Record<string, Tone> = { Complete: 'good', Incomplete: 'warn', Upcoming: 'info' };
+const TONES: Record<string, string> = { Complete: 'text-brand', Incomplete: 'text-danger', Upcoming: 'text-info' };
 
-export async function ProjectCards({ projects, locale }: { projects: PublicProject[]; locale: 'en' | 'ur' }) {
-  const t = await getTranslations({ locale, namespace: 'projectCard' });
-  const common = await getTranslations({ locale, namespace: 'common' });
-  if (!projects.length) return <p className="py-6 text-soft 400">{common('noRecordsYet')}</p>;
-  const money = (value: number) => formatCurrency(value, 'PKR', locale);
+export async function ProjectCards({ projects, locale, titleTag: Title }: { projects: PublicProject[]; locale: Locale; titleTag: 'h2' | 'h3' }) {
+  const [t, common] = await Promise.all([getTranslations({ locale, namespace: 'projectCard' }), getTranslations({ locale, namespace: 'common' })]);
+  if (!projects.length) return <EmptyState>{common('noRecordsYet')}</EmptyState>;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {projects.map((project) => {
-        const { collected, target, remaining, percent } = getProjectProgress(project);
-        return (
-          <Card key={project._id} className="overflow-hidden p-0 sm:p-0">
-            {project.imageUrl ? (
-              <div className="relative h-48">
-                <Picture src={project.imageUrl} alt="" sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" />
-              </div>
-            ) : null}
-            <div className="p-6">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-subheading">{project.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-soft 400">{project.description}</p>
-                </div>
-                <Badge tone={TONES[project.status]} className="shrink-0">{project.status in TONES ? t(project.status) : project.status}</Badge>
-              </div>
-
-              <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-soft 400">{t('collected')}</dt>
-                  <dd className="text-subheading">{money(collected)}</dd>
-                </div>
-                {percent !== null ? (
-                  <div>
-                    <dt className="text-soft 400">{t('target')}</dt>
-                    <dd className="text-subheading">{money(target)}</dd>
-                  </div>
-                ) : null}
-              </dl>
-              {percent !== null ? (
-                <>
-                  <div
-                    role="progressbar"
-                    aria-label={project.title}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.min(100, percent)}
-                    className="mt-4 h-3 overflow-hidden rounded-full bg-sunken"
-                  >
-                    <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, percent)}%` }} />
-                  </div>
-                  <p className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-soft 400">
-                    <span>{t('percent', { percent })}</span>
-                    <span>{remaining > 0 ? `${t('remaining')}: ${money(remaining)}` : t('targetReached')}</span>
-                  </p>
-                </>
-              ) : null}
+    <>
+      <ul className="slabs [--slab:min(100%,26rem)]">
+        {projects.map((project) => (
+          <li key={project._id} className="flex flex-col !bg-page">
+            {project.imageUrl ? <div className="relative h-56 md:h-72"><Picture src={project.imageUrl} alt="" sizes="(min-width: 900px) 50vw, 100vw" /></div> : null}
+            <div className="flex flex-1 flex-col gap-4 p-6 md:p-8">
+              <p className={`font-medium ${TONES[project.status] ?? ''}`}>{project.status in TONES ? t(project.status) : project.status}</p>
+              <Title {...writtenIn(project.title)} className="text-subheading font-semibold">{project.title}</Title>
+              <p {...writtenIn(project.description)} className="max-w-prose whitespace-pre-line">{project.description}</p>
+              <ProjectMoney project={project} locale={locale} />
             </div>
-          </Card>
-        );
-      })}
+          </li>
+        ))}
+      </ul>
+      <SampleNote pictures={projects.map((project) => project.imageUrl)} locale={locale} />
+    </>
+  );
+}
+
+async function ProjectMoney({ project, locale }: { project: PublicProject; locale: Locale }) {
+  const t = await getTranslations({ locale, namespace: 'projectCard' });
+  const { collected, target, remaining, percent } = getProjectProgress(project);
+  const money = (value: number) => formatCurrency(value, 'PKR', locale);
+  const done = Math.min(100, percent ?? 0);
+
+  return (
+    <div className="mt-auto">
+      {percent === null ? <div className="h-[3px] bg-line-strong" /> : (
+        <div role="progressbar" aria-label={project.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={done} className="h-3 border-b-[3px] border-line-strong bg-sunken">
+          <div className="h-full bg-brand" style={{ width: `${done}%` }} />
+        </div>
+      )}
+      <dl className="flex flex-wrap justify-between gap-x-8 pt-3.5">
+        <div className="flex gap-2"><dt>{t('collected')}</dt><dd className="font-semibold tabular-nums">{money(collected)}</dd></div>
+        {percent !== null ? <div className="flex gap-2"><dt>{t('target')}</dt><dd className="font-semibold tabular-nums">{money(target)}</dd></div> : null}
+      </dl>
+      {percent !== null ? (
+        <p className="flex flex-wrap justify-between gap-x-8 text-sm text-soft">
+          <span>{t('percent', { percent })}</span>
+          <span>{remaining > 0 ? `${t('remaining')}: ${money(remaining)}` : t('targetReached')}</span>
+        </p>
+      ) : null}
     </div>
   );
 }

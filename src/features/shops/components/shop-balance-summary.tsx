@@ -21,24 +21,24 @@ export function ShopBalanceSummary({ summary, allShops }: { summary: ShopBalance
   ];
 
   return (
-    <section aria-label={t('heading')} className="mb-6 rounded-panel border border-line bg-surface p-4 950/70 sm:p-6">
+    <section aria-label={t('heading')} className="mb-10">
       <h2 className="text-subheading text-ink">{t('heading')}</h2>
-      <dl className="mt-4 grid gap-4 md:grid-cols-3">
+      <dl className="slabs mt-4 [--slab:15rem]">
         {figures.map((figure) => (
-          <div key={figure.label} className="rounded-panel border border-line bg-sunken p-4">
-            <dt className="text-sm font-semibold text-soft 200">{figure.label}</dt>
-            <dd className="mt-2 text-heading text-ink 300">{figure.value}</dd>
-            <dd className="mt-1 text-sm leading-6 text-soft 400">{figure.note}</dd>
+          <div key={figure.label} className="!bg-page px-5 py-4">
+            <dt className="text-base">{figure.label}</dt>
+            <dd className="mt-1 text-heading font-semibold tabular-nums">{figure.value}</dd>
+            <dd className="mt-1 text-sm text-soft">{figure.note}</dd>
           </div>
         ))}
       </dl>
       {withoutEntry.length ? (
         <ul className="mt-4 divide-y divide-line">
           {withoutEntry.map((record) => (
-            <li key={record.key} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm text-soft 300">
+            <li key={record.key} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm text-soft">
               <span className="font-semibold">{record.name}</span>
               <span>{t('lastEntry', { period: formatPeriod(record, locale) })}</span>
-              <span className="font-bold">{money(record.balance)}</span>
+              <span className="font-semibold">{money(record.balance)}</span>
             </li>
           ))}
         </ul>

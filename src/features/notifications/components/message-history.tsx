@@ -34,7 +34,7 @@ export function MessageHistory({ messages }: { messages: SentMessage[] }) {
           {messages.map((message) => (
             <li key={message._id} className="py-4">
               <p className="font-semibold">{message[title]}</p>
-              {message[body] ? <p className="whitespace-pre-line text-sm leading-6">{message[body]}</p> : null}
+              {message[body] ? <p className="whitespace-pre-line text-sm">{message[body]}</p> : null}
               <p className="mt-1 text-sm text-soft">
                 <bdi>{formatDateTime(message.createdAt, locale)}</bdi>, {t(`topics.${message.topic}`)}, {message.isAutomatic ? t('automatic') : <bdi>{message.sentBy}</bdi>}
               </p>

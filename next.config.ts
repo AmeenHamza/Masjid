@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   // Pages that were opened are shown again at once; the page itself checks for newer figures.
   // Vercel keeps stored pages itself. Elsewhere browsers would be told that an old copy is fine for a year.
   ...(process.env.VERCEL ? {} : { expireTime: 300 }),
+  // A changed font gets a new file name.
+  headers: async () => [{ source: '/fonts/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }],
   experimental: { staleTimes: { static: 30, dynamic: 0 } }
 };
 

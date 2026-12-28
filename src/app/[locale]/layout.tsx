@@ -1,13 +1,12 @@
 import '../globals.css';
+import '../scenes.css';
 import type { Metadata, Viewport } from 'next';
-import { Noto_Naskh_Arabic, Plus_Jakarta_Sans } from 'next/font/google';
 import { setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { readLocale } from '@/i18n/config';
 
-const englishFont = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans' });
-// Loaded only when Urdu text is on the page.
-const urduFont = Noto_Naskh_Arabic({ subsets: ['arabic'], variable: '--font-urdu', preload: false });
+/** Letters of Urdu are only fetched at once where most of the text is Urdu. */
+const FONTS = { en: ['readex-pro-1'], ur: ['readex-pro-1', 'nastaliq-urdu-1'] };
 
 /** Runs before the page is painted: the right colours at once, and keeps the browser's offer to install for our own button. */
 const START_SCRIPT = `try{if(localStorage.theme==='dark'&&!/^(\\/ur)?\\/admin/.test(location.pathname))document.documentElement.classList.add('dark')}catch(e){}addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.installEvent=e;dispatchEvent(new Event('installable'))})`;
@@ -34,9 +33,10 @@ export default async function RootLayout({ children, params }: Params & { childr
   return (
     <html lang={locale} dir={locale === 'ur' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>
+        {FONTS[locale].map((font) => <link key={font} rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href={`/fonts/${font}.woff2`} />)}
         <script dangerouslySetInnerHTML={{ __html: START_SCRIPT }} />
       </head>
-      <body className={`${englishFont.variable} ${urduFont.variable}`}>{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

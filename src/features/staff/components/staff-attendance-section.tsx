@@ -5,6 +5,7 @@ import { AttendanceDetails } from '@/features/staff/components/attendance-detail
 import { AttendanceMarks } from '@/features/staff/components/attendance-marks';
 import type { AttendanceTexts } from '@/features/staff/components/attendance-month';
 import { getPublicStaffAttendance } from '@/features/staff/server/public-attendance';
+import { writtenIn } from '@/features/content/written-words';
 import type { Locale } from '@/i18n/config';
 
 export async function StaffAttendanceSection({ locale }: { locale: Locale }) {
@@ -35,13 +36,13 @@ export async function StaffAttendanceSection({ locale }: { locale: Locale }) {
   };
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
-      <h2 className="mb-4 text-heading">{t('heading')}</h2>
+    <section className="gutter py-16 md:py-[5.5rem]">
+      <h2 className="mb-8 text-heading">{t('heading')}</h2>
       {!assigned ? <Notice tone="warn" role="status">{t('unavailable')}</Notice> : (
-        <ul className="grid gap-4 md:grid-cols-3">
+        <ul className="slabs">
           {assigned.map((role) => (
-            <li key={role.role} className="rounded-panel border border-line bg-surface p-5">
-              <h3 className="text-subheading">{role.staffName}</h3>
+            <li key={role.role} className="p-6">
+              <h3 {...writtenIn(role.staffName)} className="text-subheading">{role.staffName}</h3>
               <p className="mb-4 text-sm text-soft">{t(`roles.${role.role}`)}</p>
               <AttendanceMarks prayers={role.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} />
               <AttendanceDetails role={role.role} heading={`${t(`roles.${role.role}`)} — ${role.staffName}`} locale={locale} texts={texts} />

@@ -46,7 +46,7 @@ export default function PrayerTimesPage({ resource }: { resource: ResourceConfig
           <Card>
             <CardTitle note={text.date(active.dateKey)}>{t('currentTimes')}</CardTitle>
             <Facts items={PRAYERS.map((key) => ({ label: prayers(key), value: <bdi className="text-lg tabular-nums">{formatPrayerTime(active[key] as string, text.locale) || '-'}</bdi> }))} />
-            {active.notes ? <p className="mt-4 whitespace-pre-wrap text-sm leading-6">{String(active.notes)}</p> : null}
+            {active.notes ? <p className="mt-4 whitespace-pre-wrap text-sm">{String(active.notes)}</p> : null}
           </Card>
           <Card>
             <CardTitle note={t('savedTimetablesNote')}>{t('savedTimetables')}</CardTitle>

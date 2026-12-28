@@ -1,31 +1,20 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/config';
 
 /** The choice is kept for a year. The address stays the same in both languages. */
-export function LanguageSwitcher({ locale, label }: { locale: Locale; label: string }) {
-  function choose(target: Locale) {
+export function LanguageSwitcher({ target, label, children }: { target: Locale; label: string; children: ReactNode }) {
+  function choose() {
     document.cookie = `NEXT_LOCALE=${target}; path=/; max-age=31536000; samesite=lax`;
     const path = window.location.pathname.replace(/^\/(en|ur)(?=\/|$)/, '') || '/';
     window.location.assign(path + window.location.search);
   }
 
-  const option = (target: Locale, text: string) => (
-    <button
-      type="button"
-      lang={target}
-      aria-pressed={locale === target}
-      onClick={() => locale !== target && choose(target)}
-      className="min-h-11 rounded-full px-4 text-sm font-semibold aria-pressed:bg-brand aria-pressed:text-on-brand"
-    >
-      {text}
-    </button>
-  );
-
   return (
-    <div role="group" aria-label={label} className="inline-flex items-center rounded-full border border-line-strong">
-      {option('en', 'English')}
-      {option('ur', 'اردو')}
-    </div>
+    <button type="button" onClick={choose} className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium">
+      <span className="sr-only">{label}: {target === 'ur' ? 'اردو' : ''}</span>
+      <span lang={target}>{children}</span>
+    </button>
   );
 }

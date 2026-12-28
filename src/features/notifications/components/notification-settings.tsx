@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { buttonStyle } from '@/components/ui/button-style';
+import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { getPushSupport, readChosenTopics, turnOff, turnOn, type PushSupport } from '@/features/notifications/browser-push';
 import { TOPICS, type Topic } from '@/features/notifications/topics';
 import type { Locale } from '@/i18n/config';
@@ -38,21 +40,16 @@ export function NotificationSettings({ locale, publicKey, texts }: { locale: Loc
 
   return (
     <div>
-      <button type="button" onClick={open} className="min-h-11 rounded-full border border-line-strong px-5 text-sm font-bold">{texts.open}</button>
-      <dialog
-        ref={dialog}
-        aria-labelledby="notifications-title"
-        onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
-        className="w-[calc(100%-2rem)] max-w-md rounded-panel bg-surface p-0 text-ink backdrop:bg-scrim"
-      >
-        <form onSubmit={save} className="p-6">
-          <h2 id="notifications-title" className="text-heading">{texts.title}</h2>
-          <p className="mt-2 leading-7">{support === 'install' ? texts.install : texts.intro}</p>
+      <button type="button" onClick={open} className="min-h-12 bg-on-night px-5 font-medium text-deep hover:bg-on-night/90">{texts.open}</button>
+      <Sheet dialog={dialog} labelledBy="notifications-title">
+        <form onSubmit={save} className="px-6 pb-6 pt-3">
+          <SheetTitle id="notifications-title" closeLabel={texts.close} onClose={() => dialog.current?.close()}>{texts.title}</SheetTitle>
+          <p className="mt-2">{support === 'install' ? texts.install : texts.intro}</p>
           {support === 'yes' ? (
             <fieldset className="mt-3" disabled={isBusy}>
               <legend className="sr-only">{texts.title}</legend>
               {TOPICS.map((topic) => (
-                <label key={topic} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line font-semibold">
+                <label key={topic} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line">
                   <input
                     type="checkbox"
                     checked={chosen.includes(topic)}
@@ -66,12 +63,11 @@ export function NotificationSettings({ locale, publicKey, texts }: { locale: Loc
           ) : null}
           <p role="status" className="mt-4 font-semibold empty:hidden">{result ? texts[result] : ''}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            {support === 'yes' ? <button type="submit" disabled={isBusy} className="min-h-12 flex-1 rounded-control bg-brand px-5 font-bold text-on-brand disabled:opacity-60">{texts.save}</button> : null}
-            {stored.length ? <button type="button" disabled={isBusy} onClick={() => run(async () => { await turnOff(); setChosen([]); return 'stopped'; })} className="min-h-12 flex-1 rounded-control border border-line-strong px-5 font-bold disabled:opacity-60">{texts.turnOff}</button> : null}
-            <button type="button" onClick={() => dialog.current?.close()} className="min-h-12 flex-1 rounded-control border border-line-strong px-5 font-bold">{texts.close}</button>
+            {support === 'yes' ? <button type="submit" disabled={isBusy} className={`${buttonStyle('primary', 'lg')} flex-1`}>{texts.save}</button> : null}
+            {stored.length ? <button type="button" disabled={isBusy} onClick={() => run(async () => { await turnOff(); setChosen([]); return 'stopped'; })} className={`${buttonStyle('outline', 'lg')} flex-1`}>{texts.turnOff}</button> : null}
           </div>
         </form>
-      </dialog>
+      </Sheet>
     </div>
   );
 }

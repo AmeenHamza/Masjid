@@ -62,7 +62,7 @@ export function ReceiptSearch({ withoutNumber, onSelect }: ReceiptSearchProps) {
           placeholder="SR-000123"
           dir="auto"
         />
-        <Button type="submit" busy={busy}>{t(busy ? 'searching' : 'search')}</Button>
+        <Button className="shrink-0" type="submit" busy={busy}>{t(busy ? 'searching' : 'search')}</Button>
       </form>
       <div aria-live="polite">
         {error ? <Notice tone="danger" role="none" className="mt-4">{error}</Notice> : null}
@@ -84,7 +84,7 @@ export function ReceiptSearch({ withoutNumber, onSelect }: ReceiptSearchProps) {
           </div>
         ) : null}
       </div>
-      {withoutNumber ? <p className="mt-4 text-sm leading-6 text-soft">{t('withoutNumber', { count: withoutNumber })}</p> : null}
+      {withoutNumber ? <p className="mt-4 text-sm text-soft">{t('withoutNumber', { count: withoutNumber })}</p> : null}
     </Card>
   );
 }

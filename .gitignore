@@ -10,3 +10,6 @@ coverage
 # Database backups contain personal data - never commit them
 backups/
 *.archive.gz
+
+# Copied from sample-images/ for previews only, see scripts/sample-images.ts
+public/sample/

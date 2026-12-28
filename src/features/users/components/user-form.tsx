@@ -65,7 +65,7 @@ export function UserForm({ user, isSelf, onSaved, onCancel }: Props) {
               <Button variant="outline" onClick={() => setPermissions([])}>{t('clearAll')}</Button>
             </div>
             <PermissionGrid value={permissions} onChange={setPermissions} />
-            <p className="max-w-prose text-sm leading-6 text-soft">{t('reportsNote')}</p>
+            <p className="max-w-prose text-sm text-soft">{t('reportsNote')}</p>
           </div>
         ) : null}
         {error ? <Notice tone="danger">{error}</Notice> : null}
@@ -85,7 +85,7 @@ function AccessChoice({ value, onChange }: { value: PublicUser['accessLevel']; o
       <legend className="mb-1.5 text-sm font-medium">{t('access')}</legend>
       <div className="grid gap-3 md:grid-cols-2">
         {(['super', 'limited'] as const).map((level) => (
-          <label key={level} className="flex cursor-pointer gap-3 rounded-control border border-line-strong p-4 text-sm leading-6 has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+          <label key={level} className="flex cursor-pointer gap-3 rounded-control border border-line-strong p-4 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
             <input type="radio" name="accessLevel" checked={value === level} onChange={() => onChange(level)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" />
             <span><span className="block font-semibold">{t(level)}</span><span className="text-soft">{t(`${level}Note`)}</span></span>
           </label>

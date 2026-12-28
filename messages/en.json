@@ -142,12 +142,14 @@
   "home": {
     "title": "Jamia Masjid Noorani & Madrasa",
     "subtitle": "Korangi No. 1, Karachi, Pakistan",
-    "viewAll": "View all",
-    "projectsHeading": "Projects",
-    "galleryHeading": "Gallery",
+    "projectsHeading": "What we are building",
+    "galleryHeading": "From the courtyard",
     "previousPicture": "Previous picture",
     "nextPicture": "Next picture",
-    "pagesHeading": "All records"
+    "allProjects": "All projects",
+    "allPictures": "All pictures",
+    "pictures": "Pictures",
+    "samplePictures": "Sample pictures. Real photos of the masjid will replace them."
   },
   "prayers": {
     "fajr": "Fajr",
@@ -235,7 +237,7 @@
       "shop-records": "Rent of every shop, month by month.",
       "projects": "Building work and other projects, with their progress.",
       "gallery": "Pictures and videos on the site.",
-      "hero-slides": "Large pictures at the top of the Home page.",
+      "hero-slides": "Large pictures on the Home page, below the projects.",
       "announcements": "A strip or a window that visitors see between two dates.",
       "settings": "Name, address and reports of the whole site."
     }
@@ -530,7 +532,7 @@
       "fitrah": "Fitrah",
       "projects": "Projects",
       "gallery": "Gallery",
-      "home-pictures": "Pictures at the top",
+      "home-pictures": "Large pictures (Hero Slides)",
       "home-prayer-times": "Prayer times",
       "home-staff": "Staff attendance",
       "home-totals": "Totals",
@@ -754,5 +756,24 @@
     "needImage": "Please choose a picture.",
     "needVideo": "Please choose a video.",
     "failed": "The file could not be uploaded. Please try again."
+  },
+  "courtyard": {
+    "next": "Next prayer",
+    "chosen": "Prayer time",
+    "startsIn": "Starts in",
+    "back": "Back to now",
+    "times": "Prayer times"
+  },
+  "accounts": {
+    "heading": "Every rupee, open to everyone",
+    "period": "{period} so far.",
+    "rentPeriod": "Shop rent shown here is for {period}, which is collected in the month after it.",
+    "all": "See full records",
+    "received": "Received in {period}",
+    "spent": "Spent in {period}",
+    "rent": "Shop rent for {period}",
+    "donations": "Donations",
+    "running": "Running the masjid",
+    "fitrah": "Fitrah and zakat received in {year}"
   }
 }

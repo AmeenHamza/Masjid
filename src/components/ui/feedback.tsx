@@ -22,13 +22,19 @@ export function Loading({ children }: { children: ReactNode }) {
 
 /** A message that stays on the page. Problems are read out at once. */
 export function Notice({ tone = 'neutral', className, ...props }: HTMLAttributes<HTMLDivElement> & { tone?: Tone }) {
-  return <div role={tone === 'danger' ? 'alert' : undefined} className={cn('rounded-control border px-4 py-3 text-sm leading-6', TONES[tone], className)} {...props} />;
+  return <div role={tone === 'danger' ? 'alert' : undefined} className={cn('rounded-control border px-4 py-3 text-sm', TONES[tone], className)} {...props} />;
 }
 
 export function Badge({ tone = 'neutral', className, ...props }: HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
   return <span className={cn('inline-flex items-center rounded-control border px-2 py-0.5 text-sm font-medium', TONES[tone], className)} {...props} />;
 }
 
+/** Nothing to show yet: a piece of the masjid wall instead of an empty space. */
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="rounded-control border border-dashed border-line px-4 py-10 text-center text-soft">{children}</p>;
+  return (
+    <div className="text-sunken">
+      <div aria-hidden="true" className="carved-edge" />
+      <p className="bg-sunken px-4 pb-12 pt-9 text-center text-ink">{children}</p>
+    </div>
+  );
 }

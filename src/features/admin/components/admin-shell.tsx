@@ -14,13 +14,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-page text-ink lg:grid lg:grid-cols-[17rem_1fr]">
+    <div data-area="admin" className="min-h-screen bg-page text-ink lg:grid lg:grid-cols-[17rem_1fr]">
       <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-line-strong bg-surface px-4 py-2 lg:hidden">
-        <p className="min-w-0 text-sm font-semibold leading-6">{common('masjidName')}</p>
+        <p className="min-w-0 text-sm font-semibold">{common('masjidName')}</p>
         <Button variant="outline" onClick={() => setIsMenuOpen(true)}><Menu aria-hidden="true" className="h-5 w-5" />{common('menu')}</Button>
       </header>
       <aside className="hidden border-e border-line-strong bg-surface p-4 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
-        <p className="mb-5 px-3 pt-2 font-semibold leading-7">{common('masjidName')}</p>
+        <p className="mb-5 px-3 pt-2 font-semibold">{common('masjidName')}</p>
         <AdminMenu />
         <AdminAccount />
       </aside>

@@ -3,11 +3,11 @@ import mongoose from 'mongoose';
 import { AdminUser } from '../../src/features/auth/models/AdminUser';
 import { connectToDatabase } from '../../src/server/db/connect';
 import { resolveDatabase } from '../../src/server/environment';
-import { insertSampleData, SAMPLE_COLLECTIONS, SAMPLE_MODELS } from '../../tests/support/sample-data';
+import { insertSampleData, REPLACED_SAMPLES, SAMPLE_COLLECTIONS, SAMPLE_MODELS } from '../../tests/support/sample-data';
 import { PreviewSetupError } from './failure';
 import { readFirstAdmin } from './first-admin';
 
-/** Only ever adds records, and only where there are none. Returns what it did, for the build log. */
+/** Only adds records where there are none, and renews the pictures of untouched sample records. Returns what it did, for the build log. */
 export async function setUpPreviewDatabase(): Promise<string[]> {
   if (process.env.VERCEL_ENV !== 'preview') throw new PreviewSetupError('This step only runs for Vercel Preview.');
 
@@ -21,7 +21,7 @@ export async function setUpPreviewDatabase(): Promise<string[]> {
   mongoose.set('transactionAsyncLocalStorage', true);
   await connectToDatabase();
   try {
-    return [await addSampleData(), await fillEmptyCollections(), await addFirstAdmin(firstAdmin)];
+    return [await addSampleData(), await fillEmptyCollections(), await renewSamplePictures(), await addFirstAdmin(firstAdmin)];
   } finally {
     await mongoose.disconnect();
   }
@@ -72,6 +72,13 @@ async function fillEmptyCollections() {
     if (added) filled.push(model.collection.name);
   }
   return filled.length ? `Made-up records added to empty collections: ${filled.join(', ')}.` : 'No other collection needed sample records.';
+}
+
+/** Only records that still have the title and the picture this script once gave them; an edited one stays as it is. */
+async function renewSamplePictures() {
+  let renewed = 0;
+  for (const { model, old, fresh } of REPLACED_SAMPLES) renewed += (await model.collection.updateMany(old, { $set: fresh })).modifiedCount;
+  return renewed ? `New sample pictures in ${renewed} untouched sample records.` : 'No sample picture needed renewing.';
 }
 
 async function addFirstAdmin(admin: ReturnType<typeof readFirstAdmin>) {

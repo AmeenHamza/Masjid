@@ -12,7 +12,7 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(CONTROL, 'min-h-24 py-2 leading-6', className)} {...props} />;
+  return <textarea className={cn(CONTROL, 'min-h-24 py-2', className)} {...props} />;
 }
 
 type FieldProps = { label: string; hint?: string; error?: string; className?: string; children: ReactNode };

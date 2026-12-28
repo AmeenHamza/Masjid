@@ -14,7 +14,7 @@ export function useColumns(fields: FieldConfig[]): Column[] {
     const isAddress = field.type === 'url' || field.type === 'media-upload';
     const show = (record: AdminRecord) => {
       const address = String(record[field.name] ?? '');
-      return address ? <a href={address} target="_blank" rel="noreferrer" className="inline-flex min-h-6 text-brand underline underline-offset-4">{t('openFile')}</a> : '-';
+      return address ? <a href={address} target="_blank" rel="noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-brand underline underline-offset-4">{t('openFile')}</a> : '-';
     };
     return {
       key: field.name,

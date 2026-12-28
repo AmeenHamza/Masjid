@@ -21,24 +21,20 @@ export async function RecordsPageView({ page, locale, filters = {} }: { page: Re
   const rows = data.rows.slice((pageNumber - 1) * ROWS_PER_PAGE, pageNumber * ROWS_PER_PAGE);
 
   return (
-    <PublicFrame locale={locale}>
-      <header className="mb-6">
-        <h1 className="text-title">{data.title}</h1>
-        <p className="mt-2 max-w-3xl text-soft 400">{data.subtitle}</p>
-      </header>
+    <PublicFrame locale={locale} title={data.title} subtitle={data.subtitle}>
       {data.tabs ? <Tabs tabs={data.tabs} label={data.title} /> : null}
       {data.filters.length ? <FilterForm page={page} fields={data.filters} view={data.chosen.view} submitLabel={t('show')} /> : null}
-      <dl className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="slabs mb-10">
         {data.figures.map((figure) => (
-          <div key={figure.label} className="rounded-panel border border-line bg-sunken px-4 py-3">
-            <dt className="text-sm font-semibold text-soft 400">{figure.label}</dt>
-            <dd className="mt-1 text-heading">{figure.value}</dd>
+          <div key={figure.label} className="!bg-page px-5 py-4">
+            <dt>{figure.label}</dt>
+            <dd className="mt-1 text-heading font-semibold tabular-nums">{figure.value}</dd>
           </div>
         ))}
       </dl>
       {data.shopBalances ? <ShopBalanceSummary {...data.shopBalances} /> : null}
       <section>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-subheading">{t('records')}</h2>
           {data.report ? (
             <ReportButton
@@ -65,8 +61,7 @@ export async function RecordsPageView({ page, locale, filters = {} }: { page: Re
 async function UnavailableRecordsPage({ page, locale }: { page: RecordsPageKey; locale: Locale }) {
   const t = await getTranslations({ locale, namespace: 'pages' });
   return (
-    <PublicFrame locale={locale}>
-      <h1 className="mb-6 text-title">{t(`${page}.title`)}</h1>
+    <PublicFrame locale={locale} title={t(`${page}.title`)}>
       <UnavailableNotice locale={locale} />
     </PublicFrame>
   );

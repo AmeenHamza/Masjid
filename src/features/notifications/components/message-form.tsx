@@ -75,7 +75,7 @@ function Preview({ language, title, body }: { language: 'en' | 'ur'; title: stri
       <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
       <div className="min-w-0">
         <p className="break-words font-semibold">{title}</p>
-        {body ? <p className="whitespace-pre-line break-words text-sm leading-6">{body}</p> : null}
+        {body ? <p className="whitespace-pre-line break-words text-sm">{body}</p> : null}
       </div>
     </div>
   );

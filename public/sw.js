@@ -15,14 +15,11 @@ async function storeOfflinePage() {
   if (!response.ok) throw new Error(`Offline page: ${response.status}`);
   const html = await response.clone().text();
   // The page needs its own styles, scripts and letters.
-  const files = new Set(html.match(/\/_next\/static\/[^"'\\\s?]+/g));
+  const files = new Set(html.match(/\/(?:_next\/static|fonts)\/[^"'\\\s?]+/g));
   await Promise.all([...files].map(async (file) => {
     const answer = await fetch(file);
     if (!answer.ok) return;
     await cache.put(file, answer.clone());
-    if (!file.endsWith('.css')) return;
-    const fonts = new Set((await answer.text()).match(/\/_next\/static\/media\/[^"')\s]+-s\.p\.[^"')\s]+/g));
-    await cache.addAll([...fonts]);
   }));
   await cache.put(OFFLINE_PAGE, response);
 }
@@ -57,7 +54,7 @@ self.addEventListener('fetch', (event) => {
         throw error;
       }
     })());
-  } else if (url.pathname.startsWith('/_next/static/')) {
+  } else if (/^\/(?:_next\/static|fonts)\//.test(url.pathname)) {
     event.respondWith(fetch(request).catch(async (error) => {
       const stored = await caches.match(url.pathname);
       if (stored) return stored;

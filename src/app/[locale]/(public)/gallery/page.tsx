@@ -1,5 +1,5 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { MasonryGallery } from '@/features/content/components/masonry-gallery';
+import { PictureGallery } from '@/features/content/components/picture-gallery';
 import { PublicFrame } from '@/features/public-site/components/public-frame';
 import { UnavailableNotice } from '@/features/public-site/components/unavailable';
 import { buildPageMetadata } from '@/features/public-site/seo';
@@ -17,13 +17,11 @@ export const generateMetadata = async ({ params }: Props) => buildPageMetadata('
 export default async function GalleryPage({ params }: Props) {
   const locale = readLocale((await params).locale);
   setRequestLocale(locale);
-  const [gallery, t, tUnavailable] = await Promise.all([loadPublicPage('gallery', getGallery), getTranslations({ locale, namespace: 'pages' }), getTranslations({ locale, namespace: 'unavailable' })]);
+  const [gallery, t] = await Promise.all([loadPublicPage('gallery', getGallery), getTranslations({ locale, namespace: 'pages' })]);
 
   return (
-    <PublicFrame locale={locale}>
-      <h1 className="text-title">{t('gallery.title')}</h1>
-      <p className="mb-8 mt-2 text-soft 400">{t('gallery.subtitle')}</p>
-      {gallery ? <MasonryGallery items={gallery} emptyLabel={tUnavailable('noImages')} /> : <UnavailableNotice locale={locale} />}
+    <PublicFrame locale={locale} title={t('gallery.title')} subtitle={t('gallery.subtitle')}>
+      {gallery ? <PictureGallery items={gallery} locale={locale} /> : <UnavailableNotice locale={locale} />}
     </PublicFrame>
   );
 }

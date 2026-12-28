@@ -127,7 +127,7 @@ export const fitrahRecordSchema = z.object({
   note: z.string().optional()
 });
 
-/** A web address, or a file of this site such as /sample/courtyard.jpg. Nothing else can be opened safely. */
+/** A web address, or a file of this site such as /sample/sample-courtyard.jpg. Nothing else can be opened safely. */
 const fileAddress = z.string().trim().refine(
   (value) => /^\/(?![\/\\])/.test(value) || (/^https?:\/\//i.test(value) && URL.canParse(value)),
   'Enter a full web address that starts with https://'

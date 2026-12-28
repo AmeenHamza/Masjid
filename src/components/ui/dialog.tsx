@@ -28,12 +28,12 @@ export function Dialog({ title, description, onClose, closeLabel, footer, keepOn
           role={role}
           aria-describedby={description ? undefined : ''}
           onInteractOutside={(event) => { if (keepOnOutsidePress) event.preventDefault(); }}
-          className={cn('fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col rounded-t-panel bg-surface text-ink shadow-raised outline-none motion-safe:animate-rise sm:bottom-auto sm:top-1/2 sm:max-h-[88vh] sm:-translate-y-1/2 sm:rounded-panel', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
+          className={cn('fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col bg-surface text-ink outline-none motion-safe:animate-rise sm:bottom-auto sm:top-1/2 sm:max-h-[88vh] sm:-translate-y-1/2', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
+          <div className="flex items-start justify-between gap-4 border-b-[3px] border-line-strong px-4 py-3 sm:px-6">
             <div className="min-w-0 self-center">
               <Radix.Title className="break-words text-subheading">{title}</Radix.Title>
-              {description ? <Radix.Description className="mt-1 text-sm leading-6 text-soft">{description}</Radix.Description> : null}
+              {description ? <Radix.Description className="mt-1 text-sm text-soft">{description}</Radix.Description> : null}
             </div>
             <Radix.Close disabled={!onClose} aria-label={closeLabel} className="grid h-11 w-11 shrink-0 place-items-center rounded-control bg-sunken hover:bg-line">
               <X aria-hidden="true" className="h-5 w-5" />
