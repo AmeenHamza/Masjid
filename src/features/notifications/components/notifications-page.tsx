@@ -1,55 +1,42 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Card } from '@/components/ui/card';
+import { Notice } from '@/components/ui/feedback';
+import { LoadState } from '@/features/admin/components/load-state';
 import { PageHeading } from '@/features/admin/components/page-heading';
+import { useData } from '@/features/admin/hooks/use-data';
+import { send } from '@/features/admin/send';
 import { useCan } from '@/features/auth/components/session-context';
 import { MessageForm, type MessageValues } from '@/features/notifications/components/message-form';
 import { MessageHistory, type SentMessage } from '@/features/notifications/components/message-history';
 
+const API = '/api/admin/notifications';
 type Data = { isSetUp: boolean; subscribers: Record<string, number>; history: SentMessage[] };
 
 export default function NotificationsPage() {
   const t = useTranslations('push');
-  const admin = useTranslations('admin');
-  const unavailable = useTranslations('unavailable');
   const can = useCan('notifications');
-  const [data, setData] = useState<Data | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data, status, reload } = useData<Data>(API);
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch('/api/admin/notifications');
-      if (!response.ok) throw new Error();
-      setData(await response.json());
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-  useEffect(() => void load(), [load]);
-
-  async function send(values: MessageValues) {
-    const response = await fetch('/api/admin/notifications', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(values) }).catch(() => null);
-    const result = await response?.json().catch(() => null);
-    if (!response?.ok) {
+  async function sendMessage(values: MessageValues) {
+    const result = await send<{ message: Pick<SentMessage, 'delivered' | 'failed' | 'removed'> }>(API, 'POST', values);
+    if (!result.ok) {
       toast.error(t('sendFailed'));
       return false;
     }
-    toast.success(t('result', { delivered: result.message.delivered, failed: result.message.failed, removed: result.message.removed }));
-    await load();
+    const { delivered, failed, removed } = result.data.message;
+    toast.success(t('result', { delivered, failed, removed }));
+    await reload();
     return true;
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeading title={t('adminTitle')} description={t('adminDescription')} />
-      {failed ? <Card role="alert" className="text-rose-700">{unavailable('records')}</Card> : null}
-      {!data && !failed ? <Card role="status">{admin('loadingRecords')}</Card> : null}
-      {data && !data.isSetUp ? <Card role="status" className="border-amber-300 bg-amber-50 text-amber-950">{t('notSetUp')}</Card> : null}
-      {data?.isSetUp && can('add') ? <MessageForm subscribers={data.subscribers} onSend={send} /> : null}
+      <LoadState status={status} />
+      {data && !data.isSetUp ? <Notice tone="warn" role="status">{t('notSetUp')}</Notice> : null}
+      {data?.isSetUp && can('add') ? <MessageForm subscribers={data.subscribers} onSend={sendMessage} /> : null}
       {data ? <MessageHistory messages={data.history} /> : null}
     </div>
   );

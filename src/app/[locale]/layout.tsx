@@ -36,7 +36,7 @@ export default async function RootLayout({ children, params }: Params & { childr
       <head>
         <script dangerouslySetInnerHTML={{ __html: START_SCRIPT }} />
       </head>
-      <body className={`${englishFont.variable} ${urduFont.variable} min-h-screen bg-background font-sans antialiased`}>{children}</body>
+      <body className={`${englishFont.variable} ${urduFont.variable}`}>{children}</body>
     </html>
   );
 }

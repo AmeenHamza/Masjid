@@ -2,9 +2,11 @@ export type FieldType = 'text' | 'number' | 'textarea' | 'select' | 'url' | 'dat
 
 export type FieldConfig = {
   name: string;
+  /** English, also used in the PDFs. The admin panel shows `fields.<name>` in Urdu. */
   label: string;
   type: FieldType;
-  options?: Array<{ label: string; value: string }>;
+  required?: boolean;
+  options?: readonly string[];
   accept?: string;
 };
 
@@ -16,303 +18,163 @@ export type ResourceConfig = {
   searchKeys: string[];
 };
 
-const apiBase = '/api';
+const field = (type: FieldType) => (name: string, label: string, extra: Partial<FieldConfig> = {}): FieldConfig => ({ name, label, type, ...extra });
+const text = field('text');
+const number = field('number');
+const longText = field('textarea');
+const select = field('select');
+const date = field('date');
+const time = field('time');
+const media = field('media-upload');
+const checkbox = field('checkbox');
+const url = field('url');
+
+const required = { required: true };
+const ATTENDANCE = { options: ['Present', 'Absent'] };
+const PERIOD = [number('month', 'Month', required), number('year', 'Year', required)];
+
+const resource = (key: string, title: string, searchKeys: string[], fields: FieldConfig[]): ResourceConfig => ({ key, title, apiPath: `/api/admin/${key}`, searchKeys, fields });
 
 export const adminResources: ResourceConfig[] = [
-  {
-    key: 'prayer-times',
-    title: 'Prayer Times',
-    apiPath: `${apiBase}/admin/prayer-times`,
-    searchKeys: ['dateKey', 'notes'],
-    fields: [
-      { name: 'dateKey', label: 'Date Key', type: 'date' },
-      { name: 'fajr', label: 'Fajr', type: 'time' },
-      { name: 'zohar', label: 'Zohar', type: 'time' },
-      { name: 'asr', label: 'Asr', type: 'time' },
-      { name: 'isha', label: 'Isha', type: 'time' },
-      { name: 'juma', label: 'Juma', type: 'time' },
-      { name: 'notes', label: 'Notes', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'income-records',
-    title: 'Income Records',
-    apiPath: `${apiBase}/admin/income-records`,
-    searchKeys: ['title', 'source', 'date', 'note'],
-    fields: [
-      { name: 'title', label: 'Title', type: 'text' },
-      { name: 'source', label: 'Source', type: 'text' },
-      { name: 'date', label: 'Date', type: 'date' },
-      { name: 'amount', label: 'Amount', type: 'number' },
-      { name: 'month', label: 'Month', type: 'number' },
-      { name: 'year', label: 'Year', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'expense-records',
-    title: 'Expense Records',
-    apiPath: `${apiBase}/admin/expense-records`,
-    searchKeys: ['title', 'category', 'note'],
-    fields: [
-      { name: 'title', label: 'Title', type: 'text' },
-      { name: 'category', label: 'Category', type: 'text' },
-      { name: 'date', label: 'Date', type: 'date' },
-      { name: 'amount', label: 'Amount', type: 'number' },
-      { name: 'month', label: 'Month', type: 'number' },
-      { name: 'year', label: 'Year', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'madrasa-records',
-    title: 'Madrasa Records',
-    apiPath: `${apiBase}/admin/madrasa-records`,
-    searchKeys: ['studentName', 'fatherName', 'contactNumber', 'darja', 'class', 'teacherName'],
-    fields: [
-      { name: 'studentName', label: 'Student Name', type: 'text' },
-      { name: 'fatherName', label: 'Father Name', type: 'text' },
-      { name: 'contactNumber', label: 'Contact Number', type: 'text' },
-      { name: 'admissionDate', label: 'Admission Date', type: 'date' },
-      { name: 'darja', label: 'Darja', type: 'text' },
-      { name: 'class', label: 'Class', type: 'text' },
-      { name: 'teacherName', label: 'Teacher Name', type: 'text' }
-    ]
-  },
-  {
-    key: 'mosque-bedding',
-    title: 'Mosque History',
-    apiPath: `${apiBase}/admin/mosque-bedding`,
-    searchKeys: ['itemName', 'category', 'note'],
-    fields: [
-      { name: 'itemName', label: 'Item Name', type: 'text' },
-      { name: 'category', label: 'Category', type: 'select', options: [
-        { label: 'Bedding', value: 'Bedding' },
-        { label: 'Foundation', value: 'Foundation' },
-        { label: 'Expansion', value: 'Expansion' },
-        { label: 'Repairs', value: 'Repairs' },
-        { label: 'Other', value: 'Other' }
-      ] },
-      { name: 'quantity', label: 'Quantity', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'staff-records',
-    title: 'Imam / Muazzin & Staff',
-    apiPath: `${apiBase}/admin/staff-records`,
-    searchKeys: ['staffName', 'role', 'note'],
-    fields: [
-      { name: 'staffName', label: 'Staff Name', type: 'text' },
-      {
-        name: 'role',
-        label: 'Role',
-        type: 'select',
-        options: [
-          { label: 'Imam', value: 'Imam' },
-          { label: 'Muazzin', value: 'Muazzin' },
-          { label: 'Khadim', value: 'Khadim' }
-        ]
-      },
-      { name: 'dateKey', label: 'Date', type: 'date' },
-      { name: 'fajrAttendance', label: 'Fajr Attendance', type: 'select', options: [{ label: 'Present', value: 'Present' }, { label: 'Absent', value: 'Absent' }] },
-      { name: 'zoharAttendance', label: 'Zohar Attendance', type: 'select', options: [{ label: 'Present', value: 'Present' }, { label: 'Absent', value: 'Absent' }] },
-      { name: 'asrAttendance', label: 'Asr Attendance', type: 'select', options: [{ label: 'Present', value: 'Present' }, { label: 'Absent', value: 'Absent' }] },
-      { name: 'maghribAttendance', label: 'Maghrib Attendance', type: 'select', options: [{ label: 'Present', value: 'Present' }, { label: 'Absent', value: 'Absent' }] },
-      { name: 'ishaAttendance', label: 'Isha Attendance', type: 'select', options: [{ label: 'Present', value: 'Present' }, { label: 'Absent', value: 'Absent' }] },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'shop-records',
-    title: 'Shop Records',
-    apiPath: `${apiBase}/admin/shop-records`,
-    searchKeys: ['shopName', 'ownerName', 'contactNumber', 'serialNumber', 'date', 'month', 'year', 'note'],
-    fields: [
-      { name: 'shopName', label: 'Shop Name', type: 'text' },
-      { name: 'ownerName', label: 'Rental Name', type: 'text' },
-      { name: 'buyDate', label: 'Date', type: 'date' },
-      { name: 'month', label: 'Month', type: 'number' },
-      { name: 'year', label: 'Year', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' },
-      { name: 'monthlyRent', label: 'Monthly Rent (Rs)', type: 'number' },
-      { name: 'vacated', label: 'Shop Vacated', type: 'checkbox' }
-    ]
-  },
-  {
-    key: 'donations',
-    title: 'Donations',
-    apiPath: `${apiBase}/admin/donations`,
-    searchKeys: ['donorName', 'date', 'note'],
-    fields: [
-      { name: 'donorName', label: 'Donor Name', type: 'text' },
-      {
-        name: 'type',
-        label: 'Type',
-        type: 'select',
-        options: [
-          { label: 'Friday', value: 'Friday' },
-          { label: 'Box', value: 'Box' },
-          { label: 'Masjid', value: 'Masjid' },
-          { label: 'Madrasa', value: 'Madrasa' },
-          { label: 'Ramadan', value: 'Ramadan' },
-          { label: 'Fitrah', value: 'Fitrah' },
-          { label: 'General', value: 'General' },
-          { label: 'Project', value: 'Project' }
-        ]
-      },
-      { name: 'date', label: 'Date', type: 'date' },
-      { name: 'amount', label: 'Amount', type: 'number' },
-      { name: 'month', label: 'Month', type: 'number' },
-      { name: 'year', label: 'Year', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'ramadan-donations',
-    title: 'Ramadan Donations',
-    apiPath: `${apiBase}/admin/ramadan-donations`,
-    searchKeys: ['donorName', 'date', 'note'],
-    fields: [
-      { name: 'donorName', label: 'Donor Name', type: 'text' },
-      { name: 'date', label: 'Date', type: 'date' },
-      { name: 'amount', label: 'Amount', type: 'number' },
-      { name: 'month', label: 'Month', type: 'number' },
-      { name: 'year', label: 'Year', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'ramadan-expenses',
-    title: 'Ramadan Expenses',
-    apiPath: `${apiBase}/admin/ramadan-expenses`,
-    searchKeys: ['title', 'date', 'note'],
-    fields: [
-      { name: 'title', label: 'Title', type: 'text' },
-      { name: 'date', label: 'Date', type: 'date' },
-      { name: 'amount', label: 'Amount', type: 'number' },
-      { name: 'month', label: 'Month', type: 'number' },
-      { name: 'year', label: 'Year', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'fitrah-records',
-    title: 'Ramadan Records',
-    apiPath: `${apiBase}/admin/fitrah-records`,
-    searchKeys: ['familyName', 'note'],
-    fields: [
-      { name: 'familyName', label: 'Family Name', type: 'text' },
-      {
-        name: 'type',
-        label: 'Type',
-        type: 'select',
-        options: [
-          { label: 'Fitrah', value: 'Fitrah' },
-          { label: 'Zakat', value: 'Zakat' }
-        ]
-      },
-      { name: 'membersCount', label: 'Members Count', type: 'number' },
-      { name: 'amount', label: 'Amount', type: 'number' },
-      { name: 'year', label: 'Year', type: 'number' },
-      { name: 'note', label: 'Note', type: 'textarea' }
-    ]
-  },
-  {
-    key: 'projects',
-    title: 'Projects',
-    apiPath: `${apiBase}/admin/projects`,
-    searchKeys: ['title', 'description'],
-    fields: [
-      { name: 'title', label: 'Title', type: 'text' },
-      { name: 'description', label: 'Description', type: 'textarea' },
-      { name: 'status', label: 'Status', type: 'select', options: [
-        { label: 'Complete', value: 'Complete' },
-        { label: 'Incomplete', value: 'Incomplete' },
-        { label: 'Upcoming', value: 'Upcoming' }
-      ] },
-      { name: 'targetAmount', label: 'Target Amount', type: 'number' },
-      { name: 'collectedAmount', label: 'Collected Amount', type: 'number' },
-      { name: 'imageUrl', label: 'Upload Image', type: 'media-upload', accept: 'image/*' }
-    ]
-  },
-  {
-    key: 'gallery',
-    title: 'Gallery',
-    apiPath: `${apiBase}/admin/gallery`,
-    searchKeys: ['title', 'caption'],
-    fields: [
-      { name: 'title', label: 'Title', type: 'text' },
-      { name: 'mediaType', label: 'Media Type', type: 'select', options: [{ label: 'Image', value: 'image' }, { label: 'Video', value: 'video' }] },
-      { name: 'url', label: 'Upload Media', type: 'media-upload', accept: 'image/*,video/*' },
-      { name: 'caption', label: 'Caption', type: 'textarea' },
-      { name: 'order', label: 'Order', type: 'number' }
-    ]
-  },
-  {
-    key: 'hero-slides',
-    title: 'Hero Slides',
-    apiPath: `${apiBase}/admin/hero-slides`,
-    searchKeys: ['title', 'subtitle'],
-    fields: [
-      { name: 'title', label: 'Title', type: 'text' },
-      { name: 'subtitle', label: 'Subtitle', type: 'textarea' },
-      { name: 'imageUrl', label: 'Image', type: 'media-upload', accept: 'image/*' },
-      { name: 'linkUrl', label: 'Link URL (opens when the title is clicked, optional)', type: 'url' },
-      { name: 'order', label: 'Order', type: 'number' },
-      { name: 'active', label: 'Active', type: 'checkbox' }
-    ]
-  },
-  {
-    key: 'announcements',
-    title: 'Announcements',
-    apiPath: `${apiBase}/admin/announcements`,
-    searchKeys: ['titleEn', 'titleUr'],
-    fields: [
-      { name: 'style', label: 'Shown as', type: 'select', options: [{ label: 'Banner', value: 'Banner' }, { label: 'Popup', value: 'Popup' }] },
-      { name: 'active', label: 'Switched on', type: 'checkbox' },
-      { name: 'startDate', label: 'First day', type: 'date' },
-      { name: 'endDate', label: 'Last day', type: 'date' },
-      { name: 'titleEn', label: 'Title in English', type: 'text' },
-      { name: 'titleUr', label: 'Title in Urdu', type: 'text' },
-      { name: 'textEn', label: 'Text in English', type: 'textarea' },
-      { name: 'textUr', label: 'Text in Urdu', type: 'textarea' },
-      { name: 'amount', label: 'Amount in rupees (optional)', type: 'number' },
-      { name: 'buttonLink', label: 'Button opens (optional)', type: 'text' },
-      { name: 'buttonEn', label: 'Button in English', type: 'text' },
-      { name: 'buttonUr', label: 'Button in Urdu', type: 'text' }
-    ]
-  },
-  {
-    key: 'settings',
-    title: 'Settings',
-    apiPath: `${apiBase}/admin/settings`,
-    searchKeys: ['masjidName', 'address'],
-    fields: [
-      { name: 'masjidName', label: 'Masjid Name', type: 'text' },
-      { name: 'madrasaName', label: 'Madrasa Name', type: 'text' },
-      { name: 'address', label: 'Address', type: 'textarea' },
-      { name: 'phone', label: 'Phone', type: 'text' },
-      { name: 'email', label: 'Email', type: 'text' },
-      { name: 'notice', label: 'Notice', type: 'textarea' },
-      { name: 'prayerMarquee', label: 'Prayer Marquee', type: 'textarea' },
-      // Removed logoUrl, heroHeading, heroSubheading per admin UI simplification
-      {
-        name: 'paperSize',
-        label: 'Report Paper Size',
-        type: 'select',
-        options: [
-          { label: 'A4', value: 'A4' },
-          { label: 'Letter', value: 'Letter' },
-          { label: 'Legal', value: 'Legal' },
-          { label: 'A5', value: 'A5' },
-          { label: 'Custom', value: 'Custom' }
-        ]
-      },
-      { name: 'paperWidth', label: 'Custom Paper Width (mm) — used only when Paper Size is Custom', type: 'number' },
-      { name: 'paperHeight', label: 'Custom Paper Height (mm) — used only when Paper Size is Custom', type: 'number' }
-    ]
-  }
+  resource('prayer-times', 'Prayer Times', ['dateKey', 'notes'], [
+    date('dateKey', 'Date', required),
+    time('fajr', 'Fajr', required),
+    time('zohar', 'Zohar', required),
+    time('asr', 'Asr', required),
+    time('isha', 'Isha', required),
+    time('juma', 'Juma'),
+    longText('notes', 'Notes')
+  ]),
+  resource('income-records', 'Income Records', ['title', 'source', 'date', 'note'], [
+    text('title', 'Title', required),
+    text('source', 'Source', required),
+    date('date', 'Date'),
+    number('amount', 'Amount', required),
+    ...PERIOD,
+    longText('note', 'Note')
+  ]),
+  resource('expense-records', 'Expense Records', ['title', 'category', 'note'], [
+    text('title', 'Title', required),
+    text('category', 'Category', required),
+    date('date', 'Date'),
+    number('amount', 'Amount', required),
+    ...PERIOD,
+    longText('note', 'Note')
+  ]),
+  resource('madrasa-records', 'Madrasa Records', ['studentName', 'fatherName', 'contactNumber', 'darja', 'class', 'teacherName'], [
+    text('studentName', 'Student Name', required),
+    text('fatherName', 'Father Name', required),
+    text('contactNumber', 'Contact Number'),
+    date('admissionDate', 'Admission Date'),
+    text('darja', 'Darja'),
+    text('class', 'Class'),
+    text('teacherName', 'Teacher Name')
+  ]),
+  resource('mosque-bedding', 'Mosque History', ['itemName', 'category', 'note'], [
+    text('itemName', 'Item Name', required),
+    select('category', 'Category', { required: true, options: ['Bedding', 'Foundation', 'Expansion', 'Repairs', 'Other'] }),
+    number('quantity', 'Quantity', required),
+    longText('note', 'Note')
+  ]),
+  resource('staff-records', 'Imam / Muazzin & Staff', ['staffName', 'role', 'note'], [
+    text('staffName', 'Staff Name', required),
+    select('role', 'Role', { required: true, options: ['Imam', 'Muazzin', 'Khadim'] }),
+    date('dateKey', 'Date'),
+    select('fajrAttendance', 'Fajr Attendance', ATTENDANCE),
+    select('zoharAttendance', 'Zohar Attendance', ATTENDANCE),
+    select('asrAttendance', 'Asr Attendance', ATTENDANCE),
+    select('maghribAttendance', 'Maghrib Attendance', ATTENDANCE),
+    select('ishaAttendance', 'Isha Attendance', ATTENDANCE),
+    longText('note', 'Note')
+  ]),
+  resource('shop-records', 'Shop Records', ['shopName', 'ownerName', 'contactNumber', 'serialNumber', 'date', 'month', 'year', 'note'], [
+    text('shopName', 'Shop Name', required),
+    text('ownerName', 'Rental Name', required),
+    date('buyDate', 'Date', required),
+    ...PERIOD,
+    longText('note', 'Note'),
+    number('monthlyRent', 'Monthly Rent (Rs)', required),
+    checkbox('vacated', 'Shop Vacated')
+  ]),
+  resource('donations', 'Donations', ['donorName', 'date', 'note'], [
+    text('donorName', 'Donor Name', required),
+    select('type', 'Type', { required: true, options: ['Friday', 'Box', 'Masjid', 'Madrasa', 'Ramadan', 'Fitrah', 'General', 'Project'] }),
+    date('date', 'Date'),
+    number('amount', 'Amount', required),
+    ...PERIOD,
+    longText('note', 'Note')
+  ]),
+  resource('ramadan-donations', 'Ramadan Donations', ['donorName', 'date', 'note'], [
+    text('donorName', 'Donor Name', required),
+    date('date', 'Date'),
+    number('amount', 'Amount', required),
+    ...PERIOD,
+    longText('note', 'Note')
+  ]),
+  resource('ramadan-expenses', 'Ramadan Expenses', ['title', 'date', 'note'], [
+    text('title', 'Title', required),
+    date('date', 'Date'),
+    number('amount', 'Amount', required),
+    ...PERIOD,
+    longText('note', 'Note')
+  ]),
+  resource('fitrah-records', 'Ramadan Records', ['familyName', 'note'], [
+    text('familyName', 'Family Name', required),
+    select('type', 'Type', { options: ['Fitrah', 'Zakat'] }),
+    number('membersCount', 'Members Count', required),
+    number('amount', 'Amount', required),
+    number('year', 'Year', required),
+    longText('note', 'Note')
+  ]),
+  resource('projects', 'Projects', ['title', 'description'], [
+    text('title', 'Title', required),
+    longText('description', 'Description', required),
+    select('status', 'Status', { required: true, options: ['Complete', 'Incomplete', 'Upcoming'] }),
+    number('targetAmount', 'Target Amount'),
+    number('collectedAmount', 'Collected Amount'),
+    media('imageUrl', 'Upload Image', { accept: 'image/*' })
+  ]),
+  resource('gallery', 'Gallery', ['title', 'caption'], [
+    text('title', 'Title', required),
+    select('mediaType', 'Media Type', { required: true, options: ['image', 'video'] }),
+    media('url', 'Upload Media', { required: true, accept: 'image/*,video/*' }),
+    longText('caption', 'Caption'),
+    number('order', 'Order')
+  ]),
+  resource('hero-slides', 'Hero Slides', ['title', 'subtitle'], [
+    text('title', 'Title', required),
+    longText('subtitle', 'Subtitle'),
+    media('imageUrl', 'Image', { required: true, accept: 'image/*' }),
+    url('linkUrl', 'Link URL (opens when the title is clicked, optional)'),
+    number('order', 'Order'),
+    checkbox('active', 'Active')
+  ]),
+  resource('announcements', 'Announcements', ['titleEn', 'titleUr'], [
+    select('style', 'Shown as', { required: true, options: ['Banner', 'Popup'] }),
+    checkbox('active', 'Switched on'),
+    date('startDate', 'First day', required),
+    date('endDate', 'Last day', required),
+    text('titleEn', 'Title in English', required),
+    text('titleUr', 'Title in Urdu', required),
+    longText('textEn', 'Text in English'),
+    longText('textUr', 'Text in Urdu'),
+    number('amount', 'Amount in rupees (optional)'),
+    text('buttonLink', 'Button opens (optional)'),
+    text('buttonEn', 'Button in English'),
+    text('buttonUr', 'Button in Urdu')
+  ]),
+  resource('settings', 'Settings', ['masjidName', 'address'], [
+    text('masjidName', 'Masjid Name', required),
+    text('madrasaName', 'Madrasa Name'),
+    longText('address', 'Address', required),
+    text('phone', 'Phone', required),
+    text('email', 'Email'),
+    longText('notice', 'Notice'),
+    longText('prayerMarquee', 'Prayer Marquee'),
+    select('paperSize', 'Report Paper Size', { options: ['A4', 'Letter', 'Legal', 'A5', 'Custom'] }),
+    number('paperWidth', 'Custom Paper Width (mm) — used only when Paper Size is Custom'),
+    number('paperHeight', 'Custom Paper Height (mm) — used only when Paper Size is Custom')
+  ])
 ];
 
 export function getResourceConfig(key: string) {

@@ -4,7 +4,7 @@ import { getDonationRecords, getExpenseRecords, getIncomeRecords, getShopRecords
 import { filterHref, type Filters } from '@/features/records-pages/filters';
 import { distinct, getPageTexts, isInFilter, matches, toFileName } from '@/features/records-pages/server/helpers';
 import type { RecordsPage, RecordsReport } from '@/features/records-pages/types';
-import type { ReportColumn } from '@/features/reports/monthly-report-pdf';
+import { toReportColumns } from '@/features/reports/records-report';
 import { loadPublicPage } from '@/features/visibility/server/visibility';
 import type { Locale } from '@/i18n/config';
 import { buildPeriodLabel, formatPeriod, getCurrentPeriod, getMonthlyIncome, getYearlyIncome, parseMonthParam, parseYearParam, sumAmounts } from '@/lib/calculations';
@@ -12,11 +12,7 @@ import { buildPeriodLabel, formatPeriod, getCurrentPeriod, getMonthlyIncome, get
 /** The PDF shows the same columns as the form in the admin panel. */
 function buildReport(resource: string, title: string, rows: RecordsReport['rows'], month: number, year: number): RecordsReport {
   const periodLabel = buildPeriodLabel(month, year);
-  const columns = (getResourceConfig(resource)?.fields ?? []).map((field): ReportColumn => ({
-    key: field.name,
-    label: field.label,
-    type: field.name.toLowerCase() === 'amount' ? 'amount' : field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'
-  }));
+  const columns = toReportColumns(getResourceConfig(resource)?.fields ?? []);
   return { title, periodLabel, columns, rows, totals: [{ label: 'Total Amount', value: sumAmounts(rows) }], fileName: toFileName(title, periodLabel) };
 }
 

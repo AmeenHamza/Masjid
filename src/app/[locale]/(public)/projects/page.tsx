@@ -21,8 +21,8 @@ export default async function ProjectsPage({ params }: Props) {
 
   return (
     <PublicFrame locale={locale}>
-      <h1 className="text-4xl font-black">{t('projects.title')}</h1>
-      <p className="mb-8 mt-2 text-slate-600 dark:text-slate-400">{t('projects.subtitle')}</p>
+      <h1 className="text-title">{t('projects.title')}</h1>
+      <p className="mb-8 mt-2 text-soft 400">{t('projects.subtitle')}</p>
       {projects ? <ProjectCards projects={projects} locale={locale} /> : <UnavailableNotice locale={locale} />}
     </PublicFrame>
   );

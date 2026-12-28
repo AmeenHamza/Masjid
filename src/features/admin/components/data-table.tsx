@@ -1,146 +1,86 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import {
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  getPaginationRowModel,
-  useReactTable
-} from '@tanstack/react-table';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/components/ui/control';
+import { EmptyState } from '@/components/ui/feedback';
+import { Pager } from '@/components/ui/pager';
+import { downloadCsv } from '@/features/admin/csv';
+import type { AdminRecord } from '@/features/admin/record';
+import { cn } from '@/lib/utils';
 
-type DataTableProps<TData> = {
-  columns: ColumnDef<TData, unknown>[];
-  data: TData[];
-  searchKey?: string;
+export type Column = {
+  key: string;
+  label: string;
+  /** Text to show and to search. */
+  text: (record: AdminRecord) => string;
+  /** Instead of the plain text. */
+  show?: (record: AdminRecord) => ReactNode;
+  isNumber?: boolean;
+};
+
+type DataTableProps = {
+  caption: string;
+  columns: Column[];
+  records: AdminRecord[];
+  actions: (record: AdminRecord) => ReactNode;
   canExport: boolean;
 };
 
 const ROWS_PER_PAGE = 25;
 
-/** Commas and quotes stay inside their cell, and a value can never run as a formula in Excel. */
-function toCsvCell(value: unknown) {
-  const text = String(value ?? '');
-  const safe = /^[=+@\t\r]|^-(?!\d+(\.\d+)?$)/.test(text) ? `'${text}` : text;
-  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-}
-
-export function DataTable<TData extends Record<string, unknown>>({ columns, data, searchKey, canExport }: DataTableProps<TData>) {
+/** A table on wide screens; on phones every record becomes a block of names and values. */
+export function DataTable({ caption, columns, records, actions, canExport }: DataTableProps) {
   const t = useTranslations('recordsPage');
-  const [globalFilter, setGlobalFilter] = useState('');
+  const common = useTranslations('common');
+  const admin = useTranslations('admin');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
-  const filteredData = useMemo(() => {
-    if (!searchKey || !globalFilter) return data;
-    const term = globalFilter.toLowerCase();
-    return data.filter((row) => String(row[searchKey]).toLowerCase().includes(term));
-  }, [data, globalFilter, searchKey]);
+  const found = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return records;
+    return records.filter((record) => columns.some((column) => `${column.text(record)} ${record[column.key] ?? ''}`.toLowerCase().includes(term)));
+  }, [records, columns, search]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredData.length / ROWS_PER_PAGE));
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    // Saving one record must not throw the user back to the first page.
-    autoResetPageIndex: false,
-    initialState: { pagination: { pageSize: ROWS_PER_PAGE } }
-  });
-
+  const pageCount = Math.max(1, Math.ceil(found.length / ROWS_PER_PAGE));
   // Filters and deletions can leave fewer pages than the one being looked at.
-  const { pageIndex } = table.getState().pagination;
-  useEffect(() => {
-    if (pageIndex >= pageCount) table.setPageIndex(pageCount - 1);
-  }, [pageIndex, pageCount, table]);
-
-  function exportCsv() {
-    const csvColumns = columns.filter((column) => column.id !== 'actions');
-    const rows = [csvColumns.map((column) => toCsvCell(column.header)).join(',')];
-    filteredData.forEach((row) => {
-      rows.push(csvColumns.map((column) => toCsvCell(row[(column as { accessorKey?: string }).accessorKey || ''])).join(','));
-    });
-    const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'export.csv';
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
+  const current = Math.min(page, pageCount);
+  const shown = found.slice((current - 1) * ROWS_PER_PAGE, current * ROWS_PER_PAGE);
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <Input value={globalFilter} onChange={(event) => {
-            setGlobalFilter(event.target.value);
-            table.setPageIndex(0);
-          }} placeholder="Search..." className="w-full" />
-        {canExport ? <Button variant="outline" onClick={exportCsv} className="w-full sm:w-auto">Export CSV</Button> : null}
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <Input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} aria-label={common('search')} placeholder={common('search')} className="w-auto min-w-0 flex-1" />
+        {canExport ? <Button variant="outline" onClick={() => downloadCsv(columns, found)}>{common('exportCsv')}</Button> : null}
       </div>
-      <div className="grid gap-3 md:hidden">
-        {table.getRowModel().rows.map((row) => (
-          <div key={row.id} className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="grid gap-3">
-              {row.getVisibleCells().map((cell) => {
-                if (cell.column.id === 'actions') {
-                  return (
-                    <div key={cell.id} className="pt-1">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={cell.id} className="rounded-2xl bg-slate-50 px-3 py-2">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                      {String(cell.column.columnDef.header ?? '')}
-                    </div>
-                    <div className="mt-1 text-sm font-medium text-slate-800">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="hidden overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm md:block">
-        <table className="min-w-[900px] w-full text-sm">
-          <thead className="bg-slate-50 text-left">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} className="px-4 py-3 font-semibold text-slate-600 whitespace-nowrap">
-                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                  </th>
-                ))}
+      {shown.length ? (
+        <div className="md:overflow-x-auto md:border md:border-line">
+          <table className="records-table" role="table">
+            <caption className="sr-only">{caption}</caption>
+            <thead>
+              <tr role="row">
+                {columns.map((column) => <th key={column.key} role="columnheader" scope="col" className={cn(column.isNumber && 'md:text-end')}>{column.label}</th>)}
+                <th role="columnheader" scope="col">{admin('actions')}</th>
               </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="border-t border-slate-200">
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-3 align-top text-slate-700">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {pageCount > 1 ? (
-        <nav aria-label={t('pages')} className="flex items-center justify-between gap-3 text-sm">
-          <Button variant="outline" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>{t('previous')}</Button>
-          <span>{t('position', { page: pageIndex + 1, count: pageCount })}</span>
-          <Button variant="outline" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>{t('next')}</Button>
-        </nav>
-      ) : null}
+            </thead>
+            <tbody>
+              {shown.map((record) => (
+                <tr key={String(record._id)} role="row">
+                  {columns.map((column) => (
+                    <td key={column.key} role="cell" data-label={column.label} className={cn(column.isNumber && 'tabular-nums md:whitespace-nowrap md:text-end')}>
+                      <span className="min-w-0 break-words">{column.show?.(record) ?? column.text(record)}</span>
+                    </td>
+                  ))}
+                  <td role="cell"><div className="flex flex-wrap gap-2 lg:flex-nowrap">{actions(record)}</div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <EmptyState>{records.length ? t('empty') : admin('noRecordsFound')}</EmptyState>}
+      <Pager page={current} count={pageCount} onChange={setPage} />
     </div>
   );
 }

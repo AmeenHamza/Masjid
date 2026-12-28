@@ -1,46 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/control';
+import { LoadState } from '@/features/admin/components/load-state';
 import { PageHeading } from '@/features/admin/components/page-heading';
+import { useData } from '@/features/admin/hooks/use-data';
+import { send } from '@/features/admin/send';
 import { HOME_SECTIONS, PUBLIC_PAGES, type PublicPart } from '@/features/visibility/public-parts';
 
 export default function VisibilityPage() {
   const t = useTranslations('visibility');
   const common = useTranslations('common');
-  const admin = useTranslations('admin');
-  const unavailable = useTranslations('unavailable');
-  const [hidden, setHidden] = useState<PublicPart[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    fetch('/api/admin/visibility', { credentials: 'include' })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error())))
-      .then((result) => setHidden(result.hidden))
-      .catch(() => setFailed(true));
-  }, []);
+  const { data, status } = useData<{ hidden: PublicPart[] }>('/api/admin/visibility');
+  const [changed, setChanged] = useState<PublicPart[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const hidden = changed ?? data?.hidden;
 
   async function save() {
-    setSaving(true);
-    try {
-      const response = await fetch('/api/admin/visibility', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hidden }),
-        credentials: 'include'
-      });
-      if (!response.ok) throw new Error();
-      toast.success(t('saved'));
-    } catch {
-      toast.error(t('saveFailed'));
-    } finally {
-      setSaving(false);
-    }
+    setBusy(true);
+    const { ok } = await send('/api/admin/visibility', 'PUT', { hidden });
+    if (ok) toast.success(t('saved'));
+    else toast.error(t('saveFailed'));
+    setBusy(false);
   }
 
   const groups = [
@@ -49,34 +34,29 @@ export default function VisibilityPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeading title={t('title')} description={t('description')} />
-      {failed ? <Card role="alert" className="text-rose-700">{unavailable('records')}</Card> : null}
-      {!hidden && !failed ? <Card className="flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />{admin('loadingRecords')}</Card> : null}
+      <LoadState status={status} />
       {hidden ? (
         <>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             {groups.map((group) => (
-              <Card key={group.title} className="bg-white">
-                <fieldset>
-                  <legend className="text-lg font-bold">{group.title}</legend>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">{group.note}</p>
+              <Card key={group.title}>
+                <CardTitle note={group.note}>{group.title}</CardTitle>
+                <div role="group" aria-label={group.title} className="divide-y divide-line">
                   {group.parts.map((part) => (
-                    <label key={part} className="flex min-h-12 cursor-pointer items-center justify-between gap-4 border-b border-slate-100 text-sm font-semibold last:border-0">
-                      {t(`parts.${part}`)}
-                      <input
-                        type="checkbox"
-                        checked={!hidden.includes(part)}
-                        onChange={(event) => setHidden(event.target.checked ? hidden.filter((item) => item !== part) : [...hidden, part])}
-                        className="h-5 w-5 accent-emerald-700"
-                      />
-                    </label>
+                    <Checkbox
+                      key={part}
+                      label={t(`parts.${part}`)}
+                      checked={!hidden.includes(part)}
+                      onChange={(event) => setChanged(event.target.checked ? hidden.filter((item) => item !== part) : [...hidden, part])}
+                    />
                   ))}
-                </fieldset>
+                </div>
               </Card>
             ))}
           </div>
-          <Button onClick={save} disabled={saving} className="gap-2">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{common('save')}</Button>
+          <Button onClick={save} busy={busy}>{common('save')}</Button>
         </>
       ) : null}
     </div>

@@ -2,19 +2,18 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
-import type { StaffAttendanceModalProps } from '@/features/staff/components/staff-attendance-modal';
+import { buttonStyle } from '@/components/ui/button-style';
+import type { AttendanceMonthProps } from '@/features/staff/components/attendance-month';
 
-const StaffAttendanceModal = dynamic(() => import('@/features/staff/components/staff-attendance-modal').then((module) => module.StaffAttendanceModal), { ssr: false });
-
-type Props = Omit<StaffAttendanceModalProps, 'open' | 'onOpenChange'> & { label: string };
+const AttendanceMonth = dynamic(() => import('@/features/staff/components/attendance-month').then((module) => module.AttendanceMonth), { ssr: false });
 
 /** The month view and its PDF are only loaded when somebody opens them. */
-export function AttendanceDetails({ label, ...modal }: Props) {
+export function AttendanceDetails(props: Omit<AttendanceMonthProps, 'onClose'>) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mt-4 min-h-11 w-full rounded-xl border border-slate-300 text-sm font-bold dark:border-white/15">{label}</button>
-      {open ? <StaffAttendanceModal {...modal} open onOpenChange={setOpen} /> : null}
+      <button type="button" onClick={() => setOpen(true)} className={`${buttonStyle('outline')} mt-4 w-full`}>{props.texts.details}</button>
+      {open ? <AttendanceMonth {...props} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

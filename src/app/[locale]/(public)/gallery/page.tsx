@@ -21,8 +21,8 @@ export default async function GalleryPage({ params }: Props) {
 
   return (
     <PublicFrame locale={locale}>
-      <h1 className="text-4xl font-black">{t('gallery.title')}</h1>
-      <p className="mb-8 mt-2 text-slate-600 dark:text-slate-400">{t('gallery.subtitle')}</p>
+      <h1 className="text-title">{t('gallery.title')}</h1>
+      <p className="mb-8 mt-2 text-soft 400">{t('gallery.subtitle')}</p>
       {gallery ? <MasonryGallery items={gallery} emptyLabel={tUnavailable('noImages')} /> : <UnavailableNotice locale={locale} />}
     </PublicFrame>
   );

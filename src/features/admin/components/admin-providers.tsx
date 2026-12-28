@@ -15,7 +15,7 @@ export function AdminProviders({ children, locale, messages }: AdminProvidersPro
   return (
     <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Karachi">
       {children}
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster position="top-center" dir={locale === 'ur' ? 'rtl' : 'ltr'} richColors closeButton />
     </NextIntlClientProvider>
   );
 }

@@ -1,7 +1,8 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { loadOrNull, PUBLIC_CACHE_SECONDS } from '@/features/public-site/server/load-or-null';
-import { getStaffAttendanceMonth, getStaffAttendanceOverview, type StaffRole } from '@/features/staff/server/staff-attendance';
+import type { StaffRole } from '@/features/staff/attendance';
+import { getStaffAttendanceMonth, getStaffAttendanceOverview } from '@/features/staff/server/staff-attendance';
 import { getTodayKey } from '@/lib/calculations';
 
 const options = { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-staff-records'] };

@@ -68,7 +68,7 @@ function PreviewSection({ title, href, more, children }: { title: string; href: 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
       <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 className="text-2xl font-black">{title}</h2>
+        <h2 className="text-heading">{title}</h2>
         <Link href={href} className="inline-flex min-h-11 items-center font-bold underline">{more}</Link>
       </div>
       {children}

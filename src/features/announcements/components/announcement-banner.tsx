@@ -30,7 +30,7 @@ export function AnnouncementBanner({ banners, closeLabel, regionLabel }: { banne
   return (
     <div ref={list} role="region" aria-label={regionLabel}>
       {banners.map((banner) => (
-        <div key={banner.id} data-id={banner.id} data-from={banner.from} data-until={banner.until} hidden suppressHydrationWarning className="bg-emerald-900 text-white">
+        <div key={banner.id} data-id={banner.id} data-from={banner.from} data-until={banner.until} hidden suppressHydrationWarning className="bg-brand-deep text-on-brand">
           <div className="mx-auto flex max-w-7xl items-start gap-3 px-4 py-2 lg:px-6">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 py-2">
               <p className="min-w-0"><strong>{banner.title}</strong>{banner.text ? <span className="ms-2">{banner.text}</span> : null}</p>

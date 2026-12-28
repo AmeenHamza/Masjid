@@ -1,15 +1,15 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardTitle } from '@/components/ui/card';
 import { PageHeading } from '@/features/admin/components/page-heading';
+import { useAdminPath } from '@/features/admin/hooks/use-admin-path';
+import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { formatPrayerTime } from '@/features/prayer-times/prayer-activity';
 import type { PublicPrayerTimes } from '@/features/public-site/server/public-data';
-import { formatCurrency, formatPeriod, type Period } from '@/lib/calculations';
+import { formatPeriod, type Period } from '@/lib/calculations';
 
 /** Absent when the user may not see it; an empty value means it cannot be read, and is never shown as 0. */
 type Figure<T> = { value: T | null | undefined } | undefined;
@@ -25,68 +25,60 @@ type AdminDashboardContentProps = {
 
 const PRAYERS = ['fajr', 'zohar', 'asr', 'maghrib', 'isha', 'juma'] as const;
 
-function FigureCard({ label, color, children, extra }: { label: string; color: string; children: ReactNode; extra?: ReactNode }) {
+function FigureCard({ label, href, children, notes = [] }: { label: string; href: string; children: ReactNode; notes?: string[] }) {
   return (
-    <Card className={`h-full border-emerald-900/10 bg-gradient-to-br to-white ${color}`}>
-      <div className="text-sm font-medium text-slate-600">{label}</div>
-      <div className="mt-2 text-3xl font-black tracking-tight">{children}</div>
-      {extra}
-    </Card>
+    <Link href={href} className="block h-full rounded-panel border border-line bg-surface p-4 transition-colors duration-quick hover:border-brand">
+      <span className="block text-sm text-soft">{label}</span>
+      <span className="mt-1 block text-heading tabular-nums">{children}</span>
+      {notes.map((note) => <span key={note} className="mt-1 block text-sm text-soft">{note}</span>)}
+    </Link>
   );
 }
 
 export function AdminDashboardContent({ income, donations, projects, gallery, shops, prayers }: AdminDashboardContentProps) {
-  const locale = useLocale() as 'en' | 'ur';
   const t = useTranslations('admin');
   const tCommon = useTranslations('common');
   const tPrayers = useTranslations('prayers');
   const tBalances = useTranslations('shopBalances');
   const tUnavailable = useTranslations('unavailable');
-  const shopRecordsHref = `${usePathname().match(/^\/(en|ur)(?=\/admin)/)?.[0] ?? ''}/admin/shop-records`;
+  const { prefix } = useAdminPath();
+  const { locale, money } = useRecordText();
   const rent = shops?.value;
   const period = rent ? formatPeriod(rent.period, locale) : '';
   const count = (value: number | null | undefined) => value ?? tUnavailable('short');
-  const money = (value: number | null | undefined) => (value == null ? tUnavailable('short') : formatCurrency(value, 'PKR', locale));
+  const amount = (value: number | null | undefined) => (value == null ? tUnavailable('short') : money(value));
 
   return (
-    <div className="space-y-5 lg:space-y-8">
+    <div className="space-y-6">
       <PageHeading title={t('dashboard')} description={t('dashboardDescription')} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {income ? <FigureCard label={tCommon('income')} color="from-emerald-50">{money(income.value)}</FigureCard> : null}
-        {donations ? <FigureCard label={tCommon('donations')} color="from-amber-50">{money(donations.value)}</FigureCard> : null}
-        {projects ? <FigureCard label={tCommon('projects')} color="from-sky-50">{count(projects.value)}</FigureCard> : null}
-        {gallery ? <FigureCard label={tCommon('gallery')} color="from-fuchsia-50">{count(gallery.value)}</FigureCard> : null}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {income ? <FigureCard href={`${prefix}/admin/income-records`} label={tCommon('income')}>{amount(income.value)}</FigureCard> : null}
+        {donations ? <FigureCard href={`${prefix}/admin/donations`} label={tCommon('donations')}>{amount(donations.value)}</FigureCard> : null}
         {shops ? (
           <>
-            <Link href={shopRecordsHref} className="block rounded-2xl focus-visible:ring-2 focus-visible:ring-emerald-400">
-              <FigureCard label={rent ? tBalances('homeReceived', { period }) : t('rentReceived')} color="from-teal-50">{money(rent?.received)}</FigureCard>
-            </Link>
-            <Link href={shopRecordsHref} className="block rounded-2xl focus-visible:ring-2 focus-visible:ring-emerald-400">
-              <FigureCard
-                label={rent ? tBalances('owedByAll', { period }) : tBalances('heading')}
-                color="from-amber-50"
-                extra={rent ? (
-                  <>
-                    <p className="mt-2 text-sm text-slate-600">{tBalances('vacated')}: {money(rent.vacated)}</p>
-                    <p className="mt-1 text-sm text-slate-600">{t('shopsWithoutEntry')}: {rent.withoutEntry}</p>
-                  </>
-                ) : null}
-              >
-                {money(rent?.balance)}
-              </FigureCard>
-            </Link>
+            <FigureCard href={`${prefix}/admin/shop-records`} label={rent ? tBalances('homeReceived', { period }) : t('rentReceived')}>{amount(rent?.received)}</FigureCard>
+            <FigureCard
+              href={`${prefix}/admin/shop-records`}
+              label={rent ? tBalances('owedByAll', { period }) : tBalances('heading')}
+              notes={rent ? [`${tBalances('vacated')}: ${money(rent.vacated)}`, `${t('shopsWithoutEntry')}: ${rent.withoutEntry}`] : []}
+            >
+              {amount(rent?.balance)}
+            </FigureCard>
           </>
         ) : null}
+        {projects ? <FigureCard href={`${prefix}/admin/projects`} label={tCommon('projects')}>{count(projects.value)}</FigureCard> : null}
+        {gallery ? <FigureCard href={`${prefix}/admin/gallery`} label={tCommon('gallery')}>{count(gallery.value)}</FigureCard> : null}
       </div>
-      <Card className="border-emerald-900/10 bg-white/80">
-        <h2 className="text-xl font-black sm:text-2xl">{t('todayPrayerTimes')}</h2>
-        <div className="mt-4 flex flex-wrap gap-2">
+      <Card>
+        <CardTitle>{t('todayPrayerTimes')}</CardTitle>
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {PRAYERS.map((key) => (
-            <Badge key={key} className="bg-emerald-700 text-white shadow-sm">
-              {tPrayers(key)}: {prayers[key] ? formatPrayerTime(prayers[key], locale) : tUnavailable('short')}
-            </Badge>
+            <div key={key}>
+              <dt className="text-sm text-soft">{tPrayers(key)}</dt>
+              <dd className="text-subheading tabular-nums"><bdi>{prayers[key] ? formatPrayerTime(prayers[key], locale) : tUnavailable('short')}</bdi></dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </Card>
     </div>
   );

@@ -29,20 +29,20 @@ export function PrayerBox({ day, prayers, names, texts }: Props) {
   }, [prayers]);
 
   return (
-    <section className="rounded-2xl bg-slate-950 p-5 text-white">
-      <h2 className="text-2xl font-black">{texts.heading}</h2>
+    <section className="rounded-panel bg-night p-5 text-on-night">
+      <h2 className="text-heading">{texts.heading}</h2>
       <dl className="mt-4 grid gap-2">
         {PRAYERS.map((key) => {
           const { time, period } = formatPrayerTimeParts(prayers[key]);
           return (
-            <div key={key} data-active={active === key || undefined} className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 data-[active]:bg-emerald-700">
+            <div key={key} data-active={active === key || undefined} className="flex items-center justify-between rounded-control bg-on-night/10 px-4 py-3 data-[active]:bg-brand data-[active]:text-on-brand">
               <dt className="font-bold">{names[key]}</dt>
               <dd className="text-lg font-semibold tabular-nums">{time ? <bdi dir="ltr">{time} {period}</bdi> : <span className="text-sm">{texts.missing}</span>}</dd>
             </div>
           );
         })}
       </dl>
-      {PRAYERS.some((key) => !prayers[key]) ? <p className="mt-4 text-sm leading-6 text-amber-200">{texts.missingNote}</p> : null}
+      {PRAYERS.some((key) => !prayers[key]) ? <p className="mt-4 text-sm leading-6 text-on-night">{texts.missingNote}</p> : null}
     </section>
   );
 }

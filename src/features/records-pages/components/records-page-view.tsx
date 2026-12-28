@@ -23,23 +23,23 @@ export async function RecordsPageView({ page, locale, filters = {} }: { page: Re
   return (
     <PublicFrame locale={locale}>
       <header className="mb-6">
-        <h1 className="text-4xl font-black tracking-tight">{data.title}</h1>
-        <p className="mt-2 max-w-3xl text-slate-600 dark:text-slate-400">{data.subtitle}</p>
+        <h1 className="text-title">{data.title}</h1>
+        <p className="mt-2 max-w-3xl text-soft 400">{data.subtitle}</p>
       </header>
       {data.tabs ? <Tabs tabs={data.tabs} label={data.title} /> : null}
       {data.filters.length ? <FilterForm page={page} fields={data.filters} view={data.chosen.view} submitLabel={t('show')} /> : null}
       <dl className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {data.figures.map((figure) => (
-          <div key={figure.label} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-white/5">
-            <dt className="text-sm font-semibold text-slate-600 dark:text-slate-400">{figure.label}</dt>
-            <dd className="mt-1 text-2xl font-black">{figure.value}</dd>
+          <div key={figure.label} className="rounded-panel border border-line bg-sunken px-4 py-3">
+            <dt className="text-sm font-semibold text-soft 400">{figure.label}</dt>
+            <dd className="mt-1 text-heading">{figure.value}</dd>
           </div>
         ))}
       </dl>
       {data.shopBalances ? <ShopBalanceSummary {...data.shopBalances} /> : null}
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-black">{t('records')}</h2>
+          <h2 className="text-subheading">{t('records')}</h2>
           {data.report ? (
             <ReportButton
               href={filterHref(page, data.chosen).replace(/^\//, '/api/public/report/')}
@@ -66,7 +66,7 @@ async function UnavailableRecordsPage({ page, locale }: { page: RecordsPageKey; 
   const t = await getTranslations({ locale, namespace: 'pages' });
   return (
     <PublicFrame locale={locale}>
-      <h1 className="mb-6 text-4xl font-black tracking-tight">{t(`${page}.title`)}</h1>
+      <h1 className="mb-6 text-title">{t(`${page}.title`)}</h1>
       <UnavailableNotice locale={locale} />
     </PublicFrame>
   );

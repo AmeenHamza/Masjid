@@ -14,7 +14,7 @@ export default async function OfflinePage({ params }: { params: Promise<{ locale
 
   return (
     <main className="mx-auto min-h-screen max-w-lg px-4 py-12">
-      <h1 className="text-3xl font-black">{t('offlineTitle')}</h1>
+      <h1 className="text-title">{t('offlineTitle')}</h1>
       <p className="mt-2 leading-7">{t('offlineText')}</p>
       <OfflinePrayers
         locale={locale}

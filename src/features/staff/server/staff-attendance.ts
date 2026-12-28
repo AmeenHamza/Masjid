@@ -2,28 +2,8 @@ import 'server-only';
 
 import { connectToDatabase } from '@/server/db/connect';
 import { StaffRecord } from '@/features/staff/models/StaffRecord';
+import { ATTENDANCE_FIELDS, PRAYER_ORDER, STAFF_ROLES, type AttendanceStatus, type PrayerKey, type RoleTodayStatus, type StaffAttendanceDay, type StaffAttendanceMonth, type StaffRole } from '@/features/staff/attendance';
 import { getTodayKey, toDateKey } from '@/lib/calculations';
-
-// Only the three default roles are surfaced on the public frontend.
-// Admin-created custom roles are still fully supported internally and
-// stored on staff records; they just don't add new frontend categories.
-export const STAFF_ROLES = ['Imam', 'Muazzin', 'Khadim'] as const;
-export type StaffRole = (typeof STAFF_ROLES)[number];
-
-export const PRAYER_ORDER = ['fajr', 'zohar', 'asr', 'maghrib', 'isha'] as const;
-export type PrayerKey = (typeof PRAYER_ORDER)[number];
-
-// Attendance is fully manual. Only Present / Absent are ever produced or
-// stored. Days without a saved record are simply treated as Absent.
-export type AttendanceStatus = 'Present' | 'Absent';
-
-const attendanceFieldByPrayer: Record<PrayerKey, string> = {
-  fajr: 'fajrAttendance',
-  zohar: 'zoharAttendance',
-  asr: 'asrAttendance',
-  maghrib: 'maghribAttendance',
-  isha: 'ishaAttendance'
-};
 
 function serialize<T>(data: T): T {
   return JSON.parse(JSON.stringify(data)) as T;
@@ -63,13 +43,6 @@ type StaffRecordLean = {
 
 const staffDateKey = (value: string | Date) => toDateKey(value) ?? String(value).slice(0, 10);
 
-export type RoleTodayStatus = {
-  role: StaffRole;
-  staffName: string | null;
-  dateKey: string;
-  prayers: Record<PrayerKey, AttendanceStatus>;
-};
-
 /**
  * Finds who is currently serving each role (whoever has the most recent
  * attendance activity for that role) and computes today's live status
@@ -93,7 +66,7 @@ export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
 
     const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
       acc[prayer] = computePrayerStatus({
-        storedValue: todaysRecord?.[attendanceFieldByPrayer[prayer] as keyof StaffRecordLean] as AttendanceStatus | undefined,
+        storedValue: todaysRecord?.[ATTENDANCE_FIELDS[prayer]],
         hasAssignedStaff: Boolean(activeStaffName)
       });
       return acc;
@@ -102,29 +75,6 @@ export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
     return { role, staffName: activeStaffName, dateKey: todayKey, prayers };
   });
 }
-
-export type StaffAttendanceDay = {
-  dateKey: string;
-  recordId: string | null;
-  prayers: Record<PrayerKey, AttendanceStatus>;
-  note: string;
-};
-
-export type StaffAttendanceMonth = {
-  role: StaffRole;
-  staffName: string | null;
-  month: number;
-  year: number;
-  days: StaffAttendanceDay[];
-  summary: {
-    daysCounted: number;
-    fajr: number;
-    zohar: number;
-    asr: number;
-    maghrib: number;
-    isha: number;
-  };
-};
 
 /**
  * Builds the full month view for one role: one row per day (up to today
@@ -184,7 +134,7 @@ export async function getStaffAttendanceMonth(role: StaffRole, month: number, ye
 
     const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
       const status = computePrayerStatus({
-        storedValue: record?.[attendanceFieldByPrayer[prayer] as keyof StaffRecordLean] as AttendanceStatus | undefined,
+        storedValue: record?.[ATTENDANCE_FIELDS[prayer]],
         hasAssignedStaff: true
       });
       acc[prayer] = status;

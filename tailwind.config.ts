@@ -1,59 +1,51 @@
 import type { Config } from 'tailwindcss';
 
+/** The values are in src/app/globals.css, once for light and once for dark. */
+const color = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
+/**
+ * The design tokens. Only these colours, text sizes, corners, shadows and
+ * movements exist; the lint rule in eslint.config.mjs refuses all others.
+ */
 const config: Config = {
   darkMode: ['class'],
-  content: [
-    './src/app/**/*.{ts,tsx}',
-    './src/components/**/*.{ts,tsx}',
-    './src/features/**/*.{ts,tsx}',
-    './src/lib/**/*.{ts,tsx}',
-    './src/store/**/*.{ts,tsx}'
-  ],
+  content: ['./src/app/**/*.{ts,tsx}', './src/components/**/*.{ts,tsx}', './src/features/**/*.{ts,tsx}'],
   theme: {
+    colors: {
+      transparent: 'transparent',
+      current: 'currentColor',
+      page: color('page'),
+      surface: color('surface'),
+      sunken: color('sunken'),
+      ink: color('ink'),
+      soft: color('soft'),
+      line: { DEFAULT: color('line'), strong: color('line-strong') },
+      brand: { DEFAULT: color('brand'), deep: color('brand-deep'), tint: color('brand-tint') },
+      /** Text on brand, danger and other full colours. */
+      'on-brand': color('on-brand'),
+      info: { DEFAULT: color('info'), tint: color('info-tint') },
+      warn: { DEFAULT: color('warn'), tint: color('warn-tint') },
+      danger: { DEFAULT: color('danger'), deep: color('danger-deep'), tint: color('danger-tint') },
+      /** Areas that stay dark in both themes. */
+      night: color('night'),
+      'on-night': color('on-night'),
+      scrim: 'rgb(var(--night) / 0.72)'
+    },
+    borderRadius: { none: '0', control: 'var(--radius-control)', panel: 'var(--radius-panel)', full: '9999px' },
+    boxShadow: { none: 'none', raised: 'var(--shadow-raised)' },
     extend: {
-      colors: {
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))'
-        },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))'
-        },
-        destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))'
-        },
-        muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))'
-        },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))'
-        },
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))'
-        }
+      fontSize: {
+        title: ['var(--text-title)', { lineHeight: 'var(--leading-title)', fontWeight: 'var(--weight-heading)' }],
+        heading: ['var(--text-heading)', { lineHeight: 'var(--leading-heading)', fontWeight: 'var(--weight-heading)' }],
+        subheading: ['var(--text-subheading)', { lineHeight: 'var(--leading-heading)', fontWeight: 'var(--weight-heading)' }]
       },
-      borderRadius: {
-        xl: '1rem',
-        '2xl': '1.5rem',
-        '3xl': '2rem'
+      transitionDuration: { quick: '150ms', scene: '900ms' },
+      transitionTimingFunction: { settle: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
+      keyframes: {
+        rise: { from: { opacity: '0', translate: '0 24px' } },
+        fade: { from: { opacity: '0' } }
       },
-      boxShadow: {
-        soft: '0 20px 60px rgba(0,0,0,0.12)',
-        glow: '0 0 0 1px rgba(255,255,255,0.08), 0 20px 60px rgba(15,118,110,0.18)'
-      },
-      backgroundImage: {
-        'masjid-pattern': 'radial-gradient(circle at 20% 20%, rgba(255,255,255,.16) 0, transparent 25%), radial-gradient(circle at 80% 0%, rgba(255,255,255,.10) 0, transparent 18%), linear-gradient(135deg, #0f766e 0%, #14532d 50%, #111827 100%)'
-      }
+      animation: { rise: 'rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1)', fade: 'fade 0.2s ease-out' }
     }
   },
   plugins: []

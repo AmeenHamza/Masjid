@@ -1,7 +1,7 @@
 import { json, apiError } from '@/lib/api';
 import { getHiddenParts } from '@/features/visibility/server/visibility';
 import { getPublicStaffMonth } from '@/features/staff/server/public-attendance';
-import { STAFF_ROLES, type StaffRole } from '@/features/staff/server/staff-attendance';
+import { STAFF_ROLES, type StaffRole } from '@/features/staff/attendance';
 import { getCurrentPeriod } from '@/lib/calculations';
 
 export const dynamic = 'force-dynamic';

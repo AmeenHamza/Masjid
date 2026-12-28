@@ -17,7 +17,7 @@ export function OfflinePrayers({ locale, names, texts }: Props) {
     <section className="mt-8">
       {stored ? (
         <>
-          <h2 className="text-2xl font-black">{texts.heading}</h2>
+          <h2 className="text-heading">{texts.heading}</h2>
           <p className="mt-1 font-semibold">{texts.from} <time dateTime={stored.day}>{formatDate(stored.day, { locale: locale === 'ur' ? 'ur-PK' : 'en-PK' })}</time></p>
           {stored.day !== getTodayKey() ? <p className="mt-1">{texts.old}</p> : null}
           <dl className="mt-4 grid gap-2">
@@ -30,7 +30,7 @@ export function OfflinePrayers({ locale, names, texts }: Props) {
           </dl>
         </>
       ) : <p>{texts.none}</p>}
-      <button type="button" onClick={() => window.location.reload()} className="mt-6 min-h-11 rounded-full bg-emerald-700 px-6 font-bold text-white">{texts.retry}</button>
+      <button type="button" onClick={() => window.location.reload()} className="mt-6 min-h-11 rounded-full bg-brand px-6 font-bold text-on-brand">{texts.retry}</button>
     </section>
   );
 }

@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Card, CardTitle } from '@/components/ui/card';
+import { Field, Input } from '@/components/ui/control';
+import { Notice } from '@/components/ui/feedback';
+import { send } from '@/features/admin/send';
 import { PRESETS, type PresetName } from '@/features/auth/permissions';
 import { PermissionGrid } from '@/features/users/components/permission-grid';
 import type { PublicUser } from '@/features/users/server/user-service';
@@ -24,92 +25,72 @@ type Props = {
 export function UserForm({ user, isSelf, onSaved, onCancel }: Props) {
   const t = useTranslations('users');
   const common = useTranslations('common');
-  const [name, setName] = useState(user?.name ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
-  const [password, setPassword] = useState('');
   const [accessLevel, setAccessLevel] = useState(user?.accessLevel ?? 'limited');
   const [permissions, setPermissions] = useState<readonly string[]>(user?.permissions ?? PRESETS.admin);
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (accessLevel === 'limited' && !permissions.length) return setError(t('nothingTicked'));
-    setSaving(true);
+    const { name, email, password } = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
     setError('');
-    try {
-      const response = await fetch(user ? `/api/admin/users/${user.id}` : '/api/admin/users', {
-        method: user ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, accessLevel, permissions, ...(password ? { password } : {}) }),
-        credentials: 'include'
-      });
-      if (response.ok) return onSaved();
-      const { message } = await response.json();
-      setError(response.status === 409 ? message : t('saveFailed'));
-    } catch {
-      setError(t('saveFailed'));
-    } finally {
-      setSaving(false);
-    }
+    const result = await send(user ? `/api/admin/users/${user.id}` : '/api/admin/users', user ? 'PATCH' : 'POST', { name, email, accessLevel, permissions, ...(password ? { password } : {}) });
+    if (result.ok) return onSaved();
+    // Every other refusal is about a field of this form, and those are named beside the boxes.
+    setError(result.invalidFields.length || !result.message ? t('saveFailed') : result.message);
+    setBusy(false);
   }
 
-  const choices = [
-    { value: 'super', label: t('super'), note: t('superNote') },
-    { value: 'limited', label: t('limited'), note: t('limitedNote') }
-  ] as const;
-
   return (
-    <Card className="bg-white">
-      <h2 className="text-lg font-bold">{user ? t('editTitle', { name: user.name }) : t('newTitle')}</h2>
-      <form onSubmit={save} className="mt-4 space-y-5">
+    <Card>
+      <CardTitle>{user ? t('editTitle', { name: user.name }) : t('newTitle')}</CardTitle>
+      <form onSubmit={save} className="space-y-6">
         <div className="grid gap-4 md:grid-cols-3">
-          <label className="block text-sm font-semibold">{t('name')}
-            <Input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" className="mt-2 font-normal" />
-          </label>
-          <label className="block text-sm font-semibold">{t('email')}
-            <Input required type="email" dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="off" className="mt-2 font-normal" />
-          </label>
-          <label className="block text-sm font-semibold">{user ? t('newPassword') : t('password')}
-            <Input required={!user} type="password" dir="ltr" minLength={MIN_PASSWORD_LENGTH} maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" className="mt-2 font-normal" />
-            <span className="mt-1 block font-normal text-slate-600">{t(user ? 'keepPassword' : 'passwordHelp', { count: MIN_PASSWORD_LENGTH })}</span>
-          </label>
+          <Field label={t('name')}><Input name="name" required maxLength={100} defaultValue={user?.name} autoComplete="off" dir="auto" /></Field>
+          <Field label={t('email')}><Input name="email" required type="email" dir="ltr" defaultValue={user?.email} autoComplete="off" /></Field>
+          <Field label={t(user ? 'newPassword' : 'password')} hint={t(user ? 'keepPassword' : 'passwordHelp', { count: MIN_PASSWORD_LENGTH })}>
+            <Input name="password" required={!user} type="password" dir="ltr" minLength={MIN_PASSWORD_LENGTH} maxLength={72} autoComplete="new-password" />
+          </Field>
         </div>
-
-        {isSelf ? <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">{t('ownAccess')}</p> : (
-          <fieldset>
-            <legend className="text-sm font-semibold">{t('access')}</legend>
-            <div className="mt-2 grid gap-3 md:grid-cols-2">
-              {choices.map((choice) => (
-                <label key={choice.value} className="flex cursor-pointer gap-3 rounded-2xl border border-slate-200 p-4 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50">
-                  <input type="radio" name="accessLevel" checked={accessLevel === choice.value} onChange={() => setAccessLevel(choice.value)} className="mt-1 h-5 w-5 shrink-0 accent-emerald-700" />
-                  <span className="text-sm"><span className="block font-bold">{choice.label}</span><span className="text-slate-600">{choice.note}</span></span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
+        {isSelf ? <Notice>{t('ownAccess')}</Notice> : <AccessChoice value={accessLevel} onChange={setAccessLevel} />}
         {!isSelf && accessLevel === 'limited' ? (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
               {t('startFrom')}
               {(Object.keys(PRESETS) as PresetName[]).map((preset) => (
-                <Button key={preset} type="button" variant="outline" onClick={() => setPermissions(PRESETS[preset])}>{t(`presets.${preset}`)}</Button>
+                <Button key={preset} variant="outline" onClick={() => setPermissions(PRESETS[preset])}>{t(`presets.${preset}`)}</Button>
               ))}
-              <Button type="button" variant="outline" onClick={() => setPermissions([])}>{t('clearAll')}</Button>
+              <Button variant="outline" onClick={() => setPermissions([])}>{t('clearAll')}</Button>
             </div>
             <PermissionGrid value={permissions} onChange={setPermissions} />
-            <p className="text-sm leading-6 text-slate-600">{t('reportsNote')}</p>
+            <p className="max-w-prose text-sm leading-6 text-soft">{t('reportsNote')}</p>
           </div>
         ) : null}
-
-        {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p> : null}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={saving} className="gap-2">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{common('save')}</Button>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>{common('cancel')}</Button>
+        {error ? <Notice tone="danger">{error}</Notice> : null}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" busy={busy}>{common('save')}</Button>
+          <Button variant="outline" onClick={onCancel} disabled={busy}>{common('cancel')}</Button>
         </div>
       </form>
     </Card>
+  );
+}
+
+function AccessChoice({ value, onChange }: { value: PublicUser['accessLevel']; onChange: (value: PublicUser['accessLevel']) => void }) {
+  const t = useTranslations('users');
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-medium">{t('access')}</legend>
+      <div className="grid gap-3 md:grid-cols-2">
+        {(['super', 'limited'] as const).map((level) => (
+          <label key={level} className="flex cursor-pointer gap-3 rounded-control border border-line-strong p-4 text-sm leading-6 has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+            <input type="radio" name="accessLevel" checked={value === level} onChange={() => onChange(level)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" />
+            <span><span className="block font-semibold">{t(level)}</span><span className="text-soft">{t(`${level}Note`)}</span></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

@@ -42,7 +42,7 @@ export function InstallButton({ texts }: Props) {
 
   return (
     <div>
-      <button type="button" onClick={install} aria-expanded={way === 'iphone' ? showsSteps : undefined} className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-bold dark:border-white/15">{texts.install}</button>
+      <button type="button" onClick={install} aria-expanded={way === 'iphone' ? showsSteps : undefined} className="min-h-11 rounded-full border border-line-strong px-5 text-sm font-bold">{texts.install}</button>
       {showsSteps ? <p role="status" className="mt-2 max-w-sm text-sm leading-6">{texts.iphone}</p> : null}
     </div>
   );

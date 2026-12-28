@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/control';
+import { Notice } from '@/components/ui/feedback';
 import { formatCurrency, formatPeriod } from '@/lib/calculations';
 
 type Row = Record<string, unknown>;
@@ -49,33 +50,30 @@ export function ReceiptSearch({ withoutNumber, onSelect }: ReceiptSearchProps) {
   }
 
   return (
-    <Card className="border-amber-900/10 bg-white/85 shadow-lg">
-      <h2 className="mb-1 text-lg font-bold">{t('title')}</h2>
-      <p id="receipt-search-help" className="mb-4 text-sm text-slate-600">{t('help')}</p>
+    <Card>
+      <CardTitle note={<span id="receipt-search-help">{t('help')}</span>}>{t('title')}</CardTitle>
       <form className="flex flex-col gap-3 sm:flex-row" onSubmit={search}>
-        <input
+        <Input
+          name="receipt"
           value={text}
           onChange={(event) => setText(event.target.value)}
           aria-label={t('label')}
           aria-describedby="receipt-search-help"
           placeholder="SR-000123"
-          className="w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm focus:border-amber-500 focus:outline-none sm:text-sm"
+          dir="auto"
         />
-        <Button type="submit" disabled={busy} className="gap-2">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {busy ? t('searching') : t('search')}
-        </Button>
+        <Button type="submit" busy={busy}>{t(busy ? 'searching' : 'search')}</Button>
       </form>
       <div aria-live="polite">
-        {error ? <p className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
+        {error ? <Notice tone="danger" role="none" className="mt-4">{error}</Notice> : null}
         {choices.length ? (
           <div className="mt-4">
-            <p className="text-sm font-semibold text-slate-800">{t('choose', { count: choices.length })}</p>
-            <ul className="mt-2 divide-y divide-slate-200 rounded-2xl border border-slate-200">
+            <p className="text-sm font-medium">{t('choose', { count: choices.length })}</p>
+            <ul className="mt-2 divide-y divide-line rounded-control border border-line">
               {choices.map((record) => (
                 <li key={String(record._id)}>
-                  <button type="button" onClick={() => onSelect(record)} className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-start text-sm text-slate-700 hover:bg-amber-50">
-                    <bdi className="font-semibold text-amber-700">{String(record.serialNumber)}</bdi>
+                  <button type="button" onClick={() => onSelect(record)} className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-start text-sm hover:bg-sunken">
+                    <bdi className="font-semibold text-brand">{String(record.serialNumber)}</bdi>
                     <span className="font-semibold">{[record.shopName, record.ownerName].filter(Boolean).join(' — ')}</span>
                     <span>{formatPeriod({ month: Number(record.month), year: Number(record.year) }, locale)}</span>
                     <span>{formatCurrency(Number(record.paymentAmount ?? 0), 'PKR', locale)}</span>
@@ -86,7 +84,7 @@ export function ReceiptSearch({ withoutNumber, onSelect }: ReceiptSearchProps) {
           </div>
         ) : null}
       </div>
-      {withoutNumber ? <p className="mt-4 text-sm leading-6 text-slate-600">{t('withoutNumber', { count: withoutNumber })}</p> : null}
+      {withoutNumber ? <p className="mt-4 text-sm leading-6 text-soft">{t('withoutNumber', { count: withoutNumber })}</p> : null}
     </Card>
   );
 }

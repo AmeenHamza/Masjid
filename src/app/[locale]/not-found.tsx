@@ -7,9 +7,9 @@ export default function NotFound() {
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10 text-center">
       <div>
-        <h1 lang="en" dir="ltr" className="text-2xl font-black">{en.notFound.title}</h1>
+        <h1 lang="en" dir="ltr" className="text-heading">{en.notFound.title}</h1>
         <p lang="ur" dir="rtl" className="mt-3 text-2xl font-bold">{ur.notFound.title}</p>
-        <Link href="/" className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-700 px-6 font-semibold text-white">
+        <Link href="/" className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-6 font-semibold text-on-brand">
           <span lang="en">{en.notFound.home}</span> / <span lang="ur">{ur.notFound.home}</span>
         </Link>
       </div>

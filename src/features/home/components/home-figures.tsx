@@ -42,13 +42,13 @@ export async function HomeFigures({ data: { metrics, projects, gallery, shows },
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
-      <h2 className="mb-4 text-2xl font-black">{t('pagesHeading')}</h2>
+      <h2 className="mb-4 text-heading">{t('pagesHeading')}</h2>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {figures.filter((figure) => shows(figure.page)).map((figure) => (
           <li key={figure.label}>
-            <Link href={figure.href ?? `/${figure.page}`} prefetch={false} className="block h-full rounded-2xl bg-emerald-800 p-5 text-white hover:bg-emerald-900">
+            <Link href={figure.href ?? `/${figure.page}`} prefetch={false} className="block h-full rounded-panel bg-brand p-5 text-on-brand hover:bg-brand-deep">
               <span className="block font-semibold">{figure.label}</span>
-              <span className="mt-2 block text-2xl font-black tabular-nums">{figure.value ?? unavailable('short')}</span>
+              <span className="mt-2 block text-heading tabular-nums">{figure.value ?? unavailable('short')}</span>
               {figure.notes?.map((note) => <span key={note} className="mt-1 block text-sm leading-6">{note}</span>)}
             </Link>
           </li>

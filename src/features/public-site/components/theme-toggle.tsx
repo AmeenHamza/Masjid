@@ -12,7 +12,7 @@ export function ThemeToggle({ label }: { label: string }) {
   }
 
   return (
-    <button type="button" onClick={toggle} aria-label={label} title={label} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 dark:border-white/15">
+    <button type="button" onClick={toggle} aria-label={label} title={label} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong">
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" /></svg>
     </button>
   );

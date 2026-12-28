@@ -5,8 +5,8 @@ import type { Locale } from '@/i18n/config';
 export async function UnavailableNotice({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: 'unavailable' });
   return (
-    <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-      <p className="text-lg font-black">{t('title')}</p>
+    <div role="status" className="rounded-panel border border-warn/30 bg-warn-tint p-6 text-warn 500/30 500/10 100">
+      <p className="text-subheading">{t('title')}</p>
       <p className="mt-2 leading-7">{t('records')}</p>
     </div>
   );

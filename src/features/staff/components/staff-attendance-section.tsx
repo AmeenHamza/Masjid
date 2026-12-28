@@ -1,42 +1,50 @@
 import { getTranslations } from 'next-intl/server';
+import { Notice } from '@/components/ui/feedback';
+import { PRAYER_ORDER, type PrayerKey } from '@/features/staff/attendance';
 import { AttendanceDetails } from '@/features/staff/components/attendance-details';
+import { AttendanceMarks } from '@/features/staff/components/attendance-marks';
+import type { AttendanceTexts } from '@/features/staff/components/attendance-month';
 import { getPublicStaffAttendance } from '@/features/staff/server/public-attendance';
-import { PRAYER_ORDER } from '@/features/staff/server/staff-attendance';
 import type { Locale } from '@/i18n/config';
 
 export async function StaffAttendanceSection({ locale }: { locale: Locale }) {
-  const [roles, t, tPrayers] = await Promise.all([
+  const [roles, t, tPrayers, tPages] = await Promise.all([
     getPublicStaffAttendance(),
     getTranslations({ locale, namespace: 'staffAttendance' }),
-    getTranslations({ locale, namespace: 'prayers' })
+    getTranslations({ locale, namespace: 'prayers' }),
+    getTranslations({ locale, namespace: 'recordsPage' })
   ]);
   const assigned = roles?.filter((role) => role.staffName);
   if (assigned && !assigned.length) return null;
 
+  const texts: AttendanceTexts = {
+    details: t('details'),
+    present: t('present'),
+    absent: t('absent'),
+    month: t('month'),
+    year: t('year'),
+    totals: t('totals'),
+    none: t('none'),
+    loading: t('loading'),
+    recordsUnavailable: t('recordsUnavailable'),
+    print: t('print'),
+    download: tPages('download'),
+    close: t('close'),
+    reportFailed: tPages('downloadFailed'),
+    prayers: Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, tPrayers(prayer)])) as Record<PrayerKey, string>
+  };
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
-      <h2 className="mb-4 text-2xl font-black">{t('heading')}</h2>
-      {!assigned ? <p role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">{t('unavailable')}</p> : (
+      <h2 className="mb-4 text-heading">{t('heading')}</h2>
+      {!assigned ? <Notice tone="warn" role="status">{t('unavailable')}</Notice> : (
         <ul className="grid gap-4 md:grid-cols-3">
           {assigned.map((role) => (
-            <li key={role.role} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-950/70">
-              <h3 className="font-black">{role.staffName}</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400">{t(`roles.${role.role}`)}</p>
-              <dl className="mt-4 grid grid-cols-5 gap-1 text-center text-sm">
-                {PRAYER_ORDER.map((prayer) => {
-                  const isPresent = role.prayers[prayer] === 'Present';
-                  return (
-                    <div key={prayer}>
-                      <dt>{tPrayers(prayer)}</dt>
-                      <dd className={`font-bold ${isPresent ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
-                        <span aria-hidden="true">{isPresent ? '✓' : '✕'}</span>
-                        <span className="sr-only">{t(isPresent ? 'present' : 'absent')}</span>
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-              <AttendanceDetails role={role.role} staffName={role.staffName} locale={locale} label={t('details')} unavailable={t('recordsUnavailable')} />
+            <li key={role.role} className="rounded-panel border border-line bg-surface p-5">
+              <h3 className="text-subheading">{role.staffName}</h3>
+              <p className="mb-4 text-sm text-soft">{t(`roles.${role.role}`)}</p>
+              <AttendanceMarks prayers={role.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} />
+              <AttendanceDetails role={role.role} heading={`${t(`roles.${role.role}`)} — ${role.staffName}`} locale={locale} texts={texts} />
             </li>
           ))}
         </ul>
