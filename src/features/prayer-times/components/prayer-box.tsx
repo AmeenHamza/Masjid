@@ -11,6 +11,7 @@ export function PrayerBox({ prayers, timeZone = 'Asia/Karachi' }: { prayers: Rec
   const locale = useLocale();
   const common = useTranslations('common');
   const t = useTranslations('prayers');
+  const unavailable = useTranslations('unavailable');
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -43,19 +44,24 @@ export function PrayerBox({ prayers, timeZone = 'Asia/Karachi' }: { prayers: Rec
           <p className="text-xs uppercase tracking-[0.32em] text-emerald-300">{common('prayerTimes')}</p>
           <h2 className="mt-2 text-2xl font-black">{common('prayerTimes')}</h2>
         </div>
-        <Badge className="border border-white/10 bg-white/10 text-white backdrop-blur">{t(activePrayer)}</Badge>
+        {activePrayer ? <Badge className="border border-white/10 bg-white/10 text-white backdrop-blur">{t(activePrayer)}</Badge> : null}
       </div>
       <div className="relative mt-5 space-y-3">
         {prayerKeys.map((key) => (
           <div key={key} className={`flex items-center justify-between rounded-2xl px-4 py-3 transition ${activePrayer === key ? 'bg-white/14 ring-1 ring-emerald-300/30' : 'bg-white/5'}`}>
             <span className="text-base font-bold tracking-wide">{t(key)}</span>
-            <span dir="ltr" className="inline-flex items-center gap-1 text-lg font-semibold tabular-nums [unicode-bidi:isolate]">
-              <span>{formatPrayerTimeParts(prayers[key]).time}</span>
-              <span className="text-xs font-bold uppercase tracking-[0.08em]">{formatPrayerTimeParts(prayers[key]).period}</span>
-            </span>
+            {prayers[key] ? (
+              <span dir="ltr" className="inline-flex items-center gap-1 text-lg font-semibold tabular-nums [unicode-bidi:isolate]">
+                <span>{formatPrayerTimeParts(prayers[key]).time}</span>
+                <span className="text-xs font-bold uppercase tracking-[0.08em]">{formatPrayerTimeParts(prayers[key]).period}</span>
+              </span>
+            ) : (
+              <span className="text-sm text-white/60">{unavailable('short')}</span>
+            )}
           </div>
         ))}
       </div>
+      {prayerKeys.some((key) => !prayers[key]) ? <p className="relative mt-4 text-sm leading-6 text-amber-200">{unavailable('prayerTimes')}</p> : null}
     </aside>
   );
 }

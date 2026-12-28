@@ -19,6 +19,9 @@ export async function GET(request: Request) {
     return apiError('Invalid month/year.', 400);
   }
 
-  const data = await getStaffAttendanceMonth(role, month, year);
-  return json({ ok: true, ...data });
+  try {
+    return json({ ok: true, ...(await getStaffAttendanceMonth(role, month, year)) });
+  } catch {
+    return apiError('Attendance is unavailable', 503);
+  }
 }

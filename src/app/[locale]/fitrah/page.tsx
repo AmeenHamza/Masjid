@@ -1,7 +1,10 @@
+export const dynamic = 'force-dynamic';
+
 import { getFitrahRecords, getSiteSettings } from '@/features/public-site/server/public-data';
 import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { SectionPage } from '@/features/public-site/components/section-page';
+import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 import { formatCurrency, formatNumber, sumAmounts, sumBy } from '@/lib/calculations';
 import { Link } from '@/navigation';
@@ -16,6 +19,7 @@ export default async function FitrahPage({ params, searchParams }: { params: Pro
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const view = normalizeView(resolvedSearchParams?.view);
   const [settings, t, common, allRecords] = await Promise.all([getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' }), getFitrahRecords()]);
+  if (!allRecords) return <UnavailablePage locale={resolvedLocale} title={t('fitrah.title')} settings={settings} />;
 
   const records = allRecords.filter((item: any) => {
     const recordType = String(item.type || 'Fitrah').toLowerCase();

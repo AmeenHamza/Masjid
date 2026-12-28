@@ -6,6 +6,7 @@ import { RamadanYearSelector } from '@/features/ramadan/components/ramadan-year-
 import { Link } from '@/navigation';
 import { getRamadanDonationRecords, getRamadanExpenseRecords, getFitrahRecords, getSiteSettings } from '@/features/public-site/server/public-data';
 import { formatCurrency, formatNumber, getCurrentPeriod, sumAmounts, sumBy } from '@/lib/calculations';
+import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 
 type RamadanView = 'donation' | 'expense' | 'fitrah';
@@ -72,6 +73,7 @@ export default async function RamadanPage({ params, searchParams }: { params: Pr
     getRamadanExpenseRecords(),
     getFitrahRecords()
   ]);
+  if (!donationRecords || !expenseRecords || !fitrahRecords) return <UnavailablePage locale={resolvedLocale} title={common('ramadan')} settings={settings} />;
 
   const availableYears = getAvailableYears(donationRecords, expenseRecords, fitrahRecords);
   

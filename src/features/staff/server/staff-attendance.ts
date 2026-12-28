@@ -2,7 +2,6 @@ import 'server-only';
 
 import { connectToDatabase } from '@/server/db/connect';
 import { StaffRecord } from '@/features/staff/models/StaffRecord';
-import { isDatabaseConfigured } from '@/server/environment';
 import { getTodayKey, toDateKey } from '@/lib/calculations';
 
 // Only the three default roles are surfaced on the public frontend.
@@ -74,46 +73,34 @@ export type RoleTodayStatus = {
 /**
  * Finds who is currently serving each role (whoever has the most recent
  * attendance activity for that role) and computes today's live status
- * for each of the five prayers.
+ * for each of the five prayers. Throws if the records cannot be read, so
+ * nobody is ever shown as absent because of a database problem.
  */
 export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
-  const emptyOverview = STAFF_ROLES.map((role) => ({
-    role,
-    staffName: null,
-    dateKey: getTodayKey(),
-    prayers: { fajr: 'Absent', zohar: 'Absent', asr: 'Absent', maghrib: 'Absent', isha: 'Absent' } as Record<PrayerKey, AttendanceStatus>
-  }));
+  await connectToDatabase();
 
-  if (!isDatabaseConfigured()) return emptyOverview;
+  const todayKey = getTodayKey();
 
-  try {
-    await connectToDatabase();
+  const allRecords = await StaffRecord.find().sort({ dateKey: -1, createdAt: -1 }).lean<StaffRecordLean[]>();
 
-    const todayKey = getTodayKey();
+  return STAFF_ROLES.map((role) => {
+    const roleRecords = allRecords.filter((record) => record.role === role);
+    const activeStaffName = roleRecords[0]?.staffName ?? null;
 
-    const allRecords = await StaffRecord.find().sort({ dateKey: -1, createdAt: -1 }).lean<StaffRecordLean[]>();
+    const todaysRecord = activeStaffName
+      ? roleRecords.find((record) => record.staffName.toLowerCase() === activeStaffName.toLowerCase() && staffDateKey(record.dateKey) === todayKey)
+      : undefined;
 
-    return STAFF_ROLES.map((role) => {
-      const roleRecords = allRecords.filter((record) => record.role === role);
-      const activeStaffName = roleRecords[0]?.staffName ?? null;
+    const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
+      acc[prayer] = computePrayerStatus({
+        storedValue: todaysRecord?.[attendanceFieldByPrayer[prayer] as keyof StaffRecordLean] as AttendanceStatus | undefined,
+        hasAssignedStaff: Boolean(activeStaffName)
+      });
+      return acc;
+    }, {} as Record<PrayerKey, AttendanceStatus>);
 
-      const todaysRecord = activeStaffName
-        ? roleRecords.find((record) => record.staffName.toLowerCase() === activeStaffName.toLowerCase() && staffDateKey(record.dateKey) === todayKey)
-        : undefined;
-
-      const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
-        acc[prayer] = computePrayerStatus({
-          storedValue: todaysRecord?.[attendanceFieldByPrayer[prayer] as keyof StaffRecordLean] as AttendanceStatus | undefined,
-          hasAssignedStaff: Boolean(activeStaffName)
-        });
-        return acc;
-      }, {} as Record<PrayerKey, AttendanceStatus>);
-
-      return { role, staffName: activeStaffName, dateKey: todayKey, prayers };
-    });
-  } catch {
-    return emptyOverview;
-  }
+    return { role, staffName: activeStaffName, dateKey: todayKey, prayers };
+  });
 }
 
 export type StaffAttendanceDay = {
@@ -154,80 +141,74 @@ export async function getStaffAttendanceMonth(role: StaffRole, month: number, ye
     summary: { daysCounted: 0, fajr: 0, zohar: 0, asr: 0, maghrib: 0, isha: 0 }
   };
 
-  if (!isDatabaseConfigured()) return empty;
+  await connectToDatabase();
 
-  try {
-    await connectToDatabase();
+  const todayKey = getTodayKey();
 
-    const todayKey = getTodayKey();
+  const roleRecords = await StaffRecord.find({ role }).sort({ dateKey: -1, createdAt: -1 }).lean<StaffRecordLean[]>();
 
-    const roleRecords = await StaffRecord.find({ role }).sort({ dateKey: -1, createdAt: -1 }).lean<StaffRecordLean[]>();
+  if (roleRecords.length === 0) return empty;
 
-    if (roleRecords.length === 0) return empty;
+  const activeStaffName = roleRecords[0].staffName;
+  const staffRecords = roleRecords.filter((record) => record.staffName.toLowerCase() === activeStaffName.toLowerCase());
+  const recordsByDate = new Map<string, StaffRecordLean>();
+  staffRecords.forEach((record) => {
+    recordsByDate.set(staffDateKey(record.dateKey), record);
+  });
 
-    const activeStaffName = roleRecords[0].staffName;
-    const staffRecords = roleRecords.filter((record) => record.staffName.toLowerCase() === activeStaffName.toLowerCase());
-    const recordsByDate = new Map<string, StaffRecordLean>();
-    staffRecords.forEach((record) => {
-      recordsByDate.set(staffDateKey(record.dateKey), record);
-    });
+  // The earliest saved date is the day this staff member was actually added.
+  // Never show a row for days before that — there is nothing to show and
+  // nothing gets auto-filled in.
+  const staffDateKeys = staffRecords.map((record) => staffDateKey(record.dateKey)).sort();
+  const earliestDateKey = staffDateKeys[0];
 
-    // The earliest saved date is the day this staff member was actually added.
-    // Never show a row for days before that — there is nothing to show and
-    // nothing gets auto-filled in.
-    const staffDateKeys = staffRecords.map((record) => staffDateKey(record.dateKey)).sort();
-    const earliestDateKey = staffDateKeys[0];
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const monthKeyPrefix = `${year}-${String(month).padStart(2, '0')}`;
+  const isCurrentMonth = todayKey.startsWith(monthKeyPrefix);
+  const lastDay = isCurrentMonth ? Number(todayKey.slice(8, 10)) : daysInMonth;
+  const isFutureMonth = `${monthKeyPrefix}-01` > todayKey;
 
-    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    const monthKeyPrefix = `${year}-${String(month).padStart(2, '0')}`;
-    const isCurrentMonth = todayKey.startsWith(monthKeyPrefix);
-    const lastDay = isCurrentMonth ? Number(todayKey.slice(8, 10)) : daysInMonth;
-    const isFutureMonth = `${monthKeyPrefix}-01` > todayKey;
+  if (isFutureMonth) return empty;
 
-    if (isFutureMonth) return empty;
+  const days: StaffAttendanceDay[] = [];
+  const summary = { daysCounted: 0, fajr: 0, zohar: 0, asr: 0, maghrib: 0, isha: 0 };
 
-    const days: StaffAttendanceDay[] = [];
-    const summary = { daysCounted: 0, fajr: 0, zohar: 0, asr: 0, maghrib: 0, isha: 0 };
+  for (let day = 1; day <= lastDay; day += 1) {
+    const dateKey = `${monthKeyPrefix}-${String(day).padStart(2, '0')}`;
 
-    for (let day = 1; day <= lastDay; day += 1) {
-      const dateKey = `${monthKeyPrefix}-${String(day).padStart(2, '0')}`;
+    // Skip any day before the staff member's actual hire date — there is
+    // nothing to show for it.
+    if (earliestDateKey && dateKey < earliestDateKey) continue;
 
-      // Skip any day before the staff member's actual hire date — there is
-      // nothing to show for it.
-      if (earliestDateKey && dateKey < earliestDateKey) continue;
+    const record = recordsByDate.get(dateKey);
 
-      const record = recordsByDate.get(dateKey);
-
-      const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
-        const status = computePrayerStatus({
-          storedValue: record?.[attendanceFieldByPrayer[prayer] as keyof StaffRecordLean] as AttendanceStatus | undefined,
-          hasAssignedStaff: true
-        });
-        acc[prayer] = status;
-        if (status === 'Present') summary[prayer] += 1;
-        return acc;
-      }, {} as Record<PrayerKey, AttendanceStatus>);
-
-      days.push({
-        dateKey,
-        recordId: record?._id ? String(record._id) : null,
-        prayers,
-        note: record?.note ?? ''
+    const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
+      const status = computePrayerStatus({
+        storedValue: record?.[attendanceFieldByPrayer[prayer] as keyof StaffRecordLean] as AttendanceStatus | undefined,
+        hasAssignedStaff: true
       });
-      summary.daysCounted += 1;
-    }
+      acc[prayer] = status;
+      if (status === 'Present') summary[prayer] += 1;
+      return acc;
+    }, {} as Record<PrayerKey, AttendanceStatus>);
 
-    days.reverse();
-
-    return serialize({
-      role,
-      staffName: activeStaffName,
-      month,
-      year,
-      days,
-      summary
+    days.push({
+      dateKey,
+      recordId: record?._id ? String(record._id) : null,
+      prayers,
+      note: record?.note ?? ''
     });
-  } catch {
-    return empty;
+    summary.daysCounted += 1;
   }
+
+  days.reverse();
+
+  return serialize({
+    role,
+    staffName: activeStaffName,
+    month,
+    year,
+    days,
+    summary
+  });
 }

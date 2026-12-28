@@ -4,6 +4,7 @@ import { getDonationRecords, getSiteSettings } from '@/features/public-site/serv
 import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { DownloadReportButton } from '@/features/reports/components/download-report-button';
+import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 import { formatCurrency, formatNumber, buildPeriodLabel, getMonthName, parseMonthParam, parseYearParam, sumAmounts } from '@/lib/calculations';
 import { Link } from '@/navigation';
@@ -28,6 +29,7 @@ export default async function DonationsPage({ params, searchParams }: { params: 
   const selectedMonth = parseMonthParam(resolvedSearchParams?.month, 0);
   const selectedYear = parseYearParam(resolvedSearchParams?.year, 0);
   const [settings, t, common, records] = await Promise.all([getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' }), getDonationRecords()]);
+  if (!records) return <UnavailablePage locale={resolvedLocale} title={common('donations')} settings={settings} />;
 
   const typeRecords = records.filter((item: any) => String(item.type || '').toLowerCase() === view);
   const years = Array.from(new Set(typeRecords.map((item: any) => Number(item.year)))).filter((year) => Number.isInteger(year) && year > 0).sort((a, b) => b - a);

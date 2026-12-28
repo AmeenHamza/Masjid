@@ -56,7 +56,7 @@ export function formatPrayerTimeParts(value: string | number | undefined): Praye
   const minutes = parsePrayerTimeToMinutes(value);
   if (minutes === null) {
     return {
-      time: String(value ?? '--:--'),
+      time: '',
       period: ''
     };
   }
@@ -106,7 +106,7 @@ function getCurrentMinuteAndFriday(now: Date, timeZone: string) {
   };
 }
 
-export function getActivePrayerKey(prayers: PrayerMap, now: Date, timeZone: string): PrayerKey {
+export function getActivePrayerKey(prayers: PrayerMap, now: Date, timeZone: string): PrayerKey | null {
   const { minuteOfDay, isFriday } = getCurrentMinuteAndFriday(now, timeZone);
 
   const fajr = parsePrayerTimeToMinutes(prayers.fajr);
@@ -129,7 +129,7 @@ export function getActivePrayerKey(prayers: PrayerMap, now: Date, timeZone: stri
   if (isha !== null) slots.push({ key: 'isha', minuteOfDay: isha });
 
   if (slots.length === 0) {
-    return 'isha';
+    return null;
   }
 
   slots.sort((a, b) => a.minuteOfDay - b.minuteOfDay);

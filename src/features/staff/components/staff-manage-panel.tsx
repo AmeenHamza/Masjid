@@ -17,7 +17,7 @@ type StaffOption = { staffName: string; role: string };
 
 type StaffManagePanelProps = {
   apiPath: string;
-  onSaved: () => void | Promise<void>;
+  onSaved: () => unknown;
   createRequestToken: number;
 };
 

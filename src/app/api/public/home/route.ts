@@ -11,5 +11,7 @@ export async function GET() {
     getGallery()
   ]);
 
-  return json({ ok: true, settings, slides, prayers, metrics, projects, gallery });
+  // Null means unavailable; it is never replaced by example figures.
+  const ok = Boolean(slides && metrics && projects && gallery);
+  return json({ ok, settings, slides, prayers, metrics, projects, gallery }, { status: ok ? 200 : 503 });
 }

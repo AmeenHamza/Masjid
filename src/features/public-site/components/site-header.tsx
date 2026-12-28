@@ -20,7 +20,7 @@ const navItems: Array<any> = [
 ];
 
 export function SiteHeader({
-  phone = '+92 300 1234567',
+  phone,
   masjidName
 }: {
   phone?: string;
@@ -85,10 +85,12 @@ export function SiteHeader({
         <div className="hidden items-center gap-2 lg:flex">
           <LanguageSwitcher />
           <ThemeToggle />
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-900/15 bg-emerald-50/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm dark:border-white/15 dark:bg-white/5 dark:text-white/90">
-            <Phone className="h-4 w-4" />
-            <span dir="ltr" className="[unicode-bidi:isolate]">{phone}</span>
-          </div>
+          {phone ? (
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-900/15 bg-emerald-50/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm dark:border-white/15 dark:bg-white/5 dark:text-white/90">
+              <Phone className="h-4 w-4" />
+              <span dir="ltr" className="[unicode-bidi:isolate]">{phone}</span>
+            </div>
+          ) : null}
         </div>
         <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-emerald-200 hover:text-emerald-700 lg:hidden dark:border-white/10 dark:bg-white/5 dark:text-white" onClick={() => setOpen(!open)}>
           <Menu className="h-5 w-5" />

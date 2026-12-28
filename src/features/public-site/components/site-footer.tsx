@@ -37,10 +37,12 @@ export function SiteFooter({ address, phone, email, masjidName }: { address: str
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
                 <span>{address}</span>
               </div>
-              <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/85 px-3 py-2 text-sm text-slate-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-slate-200">
-                <Phone className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-                <span dir="ltr" className="[unicode-bidi:isolate]">{phone}</span>
-              </div>
+              {phone ? (
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/85 px-3 py-2 text-sm text-slate-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-slate-200">
+                  <Phone className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                  <span dir="ltr" className="[unicode-bidi:isolate]">{phone}</span>
+                </div>
+              ) : null}
               {email ? (
                 <a
                   href={`mailto:${email}`}

@@ -137,14 +137,14 @@ describe('shop rent (finding 1)', () => {
 describe('public totals', () => {
   it('include every record, not only the newest 200 (finding 2)', async () => {
     await Donation.insertMany(Array.from({ length: 450 }, () => ({ donorName: 'D', type: 'Friday', amount: 10, month: 8, year: 2026 })));
-    const records = await getDonationRecords();
+    const records = (await getDonationRecords())!;
     expect(records).toHaveLength(450);
     expect(records.reduce((sum, record) => sum + record.amount, 0)).toBe(4500);
   });
 
   it('do not send internal fields to visitors', async () => {
     await pay(5, 0, { contactNumber: '0300-0000000' });
-    const [record] = await getShopRecords();
+    const [record] = (await getShopRecords())!;
     expect(record).toMatchObject({ shopName: 'Shop 1', ownerName: 'Tenant A', debtAmount: 5000 });
     expect(record).not.toHaveProperty('contactNumber');
     expect(record).not.toHaveProperty('addedBy');

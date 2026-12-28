@@ -8,3 +8,4 @@ export * from './money';
 export * from './income';
 export * from './shop-balances';
 export * from './rent-ledger';
+export * from './projects';

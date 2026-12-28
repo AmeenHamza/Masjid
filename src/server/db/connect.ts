@@ -16,7 +16,9 @@ export async function connectToDatabase() {
 
   if (cached.conn) return cached.conn;
 
-  cached.promise ??= mongoose.connect(uri, { bufferCommands: false, dbName });
+  // The default wait of 30 seconds is longer than a visitor, or the host, allows a page to take.
+  const timeout = uri.includes('serverSelectionTimeoutMS') ? {} : { serverSelectionTimeoutMS: 8000 };
+  cached.promise ??= mongoose.connect(uri, { bufferCommands: false, dbName, ...timeout });
 
   try {
     cached.conn = await cached.promise;

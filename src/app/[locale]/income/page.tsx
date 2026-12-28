@@ -7,6 +7,7 @@ import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { SectionPage } from '@/features/public-site/components/section-page';
 import { DownloadReportButton } from '@/features/reports/components/download-report-button';
 import { getResourceConfig } from '@/features/admin/resource-config';
+import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 import { formatCurrency, formatNumber, buildPeriodLabel, getCurrentPeriod, getMonthlyIncome, getYearlyIncome, parseMonthParam, parseYearParam, sumAmounts } from '@/lib/calculations';
 
@@ -24,6 +25,7 @@ export default async function IncomePage({ params, searchParams }: { params: Pro
   const resolvedLocale = locale as 'en' | 'ur';
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const [settings, t, common, allRecords, allShopRecords, allDonationRecords] = await Promise.all([getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' }), getIncomeRecords(), getShopRecords(), getDonationRecords()]);
+  if (!allRecords || !allShopRecords || !allDonationRecords) return <UnavailablePage locale={resolvedLocale} title={t('income.title')} settings={settings} />;
 
   const { month: currentMonth, year: currentYear } = getCurrentPeriod();
 
