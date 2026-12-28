@@ -4,6 +4,7 @@ import { getGallery, getSiteSettings } from '@/features/public-site/server/publi
 import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { MasonryGallery } from '@/features/content/components/masonry-gallery';
+import { loadPublicPage } from '@/features/visibility/server/visibility';
 import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
@@ -11,7 +12,7 @@ import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
 export default async function GalleryPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const resolvedLocale = locale as 'en' | 'ur';
-  const [settings, gallery, t] = await Promise.all([getSiteSettings(), getGallery(), getTranslations({ locale: resolvedLocale, namespace: 'pages' })]);
+  const [settings, gallery, t] = await Promise.all([getSiteSettings(), loadPublicPage('gallery', getGallery), getTranslations({ locale: resolvedLocale, namespace: 'pages' })]);
   if (!gallery) return <UnavailablePage locale={resolvedLocale} title={t('gallery.title')} settings={settings} />;
 
   return (

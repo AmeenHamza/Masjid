@@ -1,1 +1,1 @@
-export { default } from '@/features/admin/components/admin-resource-page';
+export { default } from '@/app/admin/(protected)/[resource]/page';

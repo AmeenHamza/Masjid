@@ -2,8 +2,8 @@ import { parseReceiptNumber } from '@/features/shops/receipt-number';
 import { findShopRecordsByReceipt } from '@/features/shops/server/receipt-search';
 import { headers } from 'next/headers';
 import { connectToDatabase } from '@/server/db/connect';
-import { apiError, json } from '@/lib/api';
-import { getServerSession } from '@/features/auth/server/session';
+import { apiError, handleErrors, json } from '@/lib/api';
+import { assertAllowed, requirePermission } from '@/features/auth/server/authorize';
 import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-map';
 import { createRecord, updateRecord } from '@/features/admin/server/record-service';
 import { RequestError } from '@/server/request-error';
@@ -61,14 +61,13 @@ async function ensureDatabaseReady() {
   }
 }
 
-export async function GET(_request: Request, { params }: Params) {
+export const GET = handleErrors(async (_request: Request, { params }: Params) => {
   const { collection } = await params;
   const resource = resourceMap[collection as keyof typeof resourceMap];
 
   if (!resource) return apiError('Unknown collection', 404);
 
-  const session = await getServerSession();
-  if (!session) return apiError('Unauthorized', 401);
+  await requirePermission(collection as ResourceKey, 'view');
 
   if (!(await ensureDatabaseReady())) {
     return apiError('Database connection unavailable', 503);
@@ -99,9 +98,9 @@ export async function GET(_request: Request, { params }: Params) {
   } catch {
     return apiError('Database query failed', 503);
   }
-}
+});
 
-export async function POST(request: Request, { params }: Params) {
+export const POST = handleErrors(async (request: Request, { params }: Params) => {
   const headerList = await headers();
   const ip = headerList.get('x-forwarded-for') || 'unknown';
   const limit = rateLimit(`admin-post:${ip}`, 60, 60_000);
@@ -111,8 +110,9 @@ export async function POST(request: Request, { params }: Params) {
   const resource = resourceMap[collection as keyof typeof resourceMap];
   if (!resource) return apiError('Unknown collection', 404);
 
-  const session = await getServerSession();
-  if (!session) return apiError('Unauthorized', 401);
+  // Saving a day or month that is already recorded corrects it, which needs "edit" and not "add".
+  const session = await requirePermission(collection as ResourceKey, 'add', 'edit');
+  const check = (exists: boolean) => assertAllowed(session, collection as ResourceKey, exists ? 'edit' : 'add');
 
   if (!(await ensureDatabaseReady())) {
     return apiError('Database connection unavailable', 503);
@@ -195,17 +195,18 @@ export async function POST(request: Request, { params }: Params) {
 
   try {
     if (collection === 'prayer-times') {
-      const { item, created } = await savePrayerTimes(parsed.data, session);
+      const { item, created } = await savePrayerTimes(parsed.data, session, check);
       revalidatePublicData(collection);
       return json({ ok: true, item }, { status: created ? 201 : 200 });
     }
 
     if (collection === 'shop-records') {
-      const { created, ...result } = await saveRentMonth(parsed.data, session);
+      const { created, ...result } = await saveRentMonth(parsed.data, session, check);
       revalidatePublicData(collection);
       return json({ ok: true, ...result }, { status: created ? 201 : 200 });
     }
 
+    check(Boolean(existingStaffRecordId));
     if (collection === 'staff-records' && existingStaffRecordId) {
       const updated = await updateRecord(collection, String(existingStaffRecordId), parsed.data, session);
 
@@ -225,4 +226,4 @@ export async function POST(request: Request, { params }: Params) {
     const message = error instanceof Error ? error.message : 'Unable to create record';
     return apiError(message, 400);
   }
-}
+});

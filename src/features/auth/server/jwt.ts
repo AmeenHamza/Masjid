@@ -10,7 +10,10 @@ function getSecret() {
 export type JwtUser = {
   id: string;
   email: string;
-  role: 'admin';
+  /** Only super admins carry "admin": older versions of the site accept nothing else, and give it full access. */
+  role: 'admin' | 'limited';
+  /** The account's sessionVersion when it signed in. Missing in older tokens, which count as 0. */
+  version?: number;
 };
 
 export async function signAuthToken(payload: JwtUser) {

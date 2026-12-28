@@ -4,10 +4,10 @@
  *   npm run set:admin-password        test database (.env.local)
  *   npm run live:set-admin-password   LIVE database (.env.live.local, see docs/environments.md)
  */
-import bcrypt from 'bcryptjs';
 import { connectToDatabase } from '../src/server/db/connect';
 import { getRuntimeEnvironment } from '../src/server/environment';
 import { AdminUser } from '../src/features/auth/models/AdminUser';
+import { hashPassword } from '../src/features/auth/server/password';
 import { ask, askNewPassword } from './admin-prompt';
 
 async function main() {
@@ -25,7 +25,9 @@ async function main() {
     throw new Error(`No admin found with "${email}". Existing admins: ${existing.map((admin) => admin.email).join(', ') || 'none'}`);
   }
 
-  user.passwordHash = await bcrypt.hash(await askNewPassword(), 12);
+  user.passwordHash = await hashPassword(await askNewPassword(), { accessLevel: user.accessLevel ?? undefined, disabled: user.disabled ?? undefined });
+  // Signs the user out everywhere.
+  user.sessionVersion = (user.sessionVersion ?? 0) + 1;
   await user.save();
   console.log(`Password changed for ${user.email}. The old password no longer works.`);
 }

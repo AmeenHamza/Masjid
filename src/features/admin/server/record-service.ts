@@ -106,8 +106,8 @@ async function assertStaffDaysFree(records: StoredRecord[], session?: ClientSess
 
 export type DeletedGroup = { resource: ResourceKey; group: string; label: string; count: number; deletedAt: string; deletedBy: string };
 
-export async function listDeleted(): Promise<DeletedGroup[]> {
-  const lists = await Promise.all((Object.keys(resourceMap) as ResourceKey[]).map(async (resource) => {
+export async function listDeleted(sections: ResourceKey[]): Promise<DeletedGroup[]> {
+  const lists = await Promise.all(sections.map(async (resource) => {
     const records = await modelOf(resource)
       .find({ deletedAt: { $ne: null } })
       .setOptions({ withDeleted: true })
@@ -134,8 +134,11 @@ export async function listDeleted(): Promise<DeletedGroup[]> {
 
 const HISTORY_PAGE_SIZE = 50;
 
-export async function listHistory({ page, resource }: { page: number; resource?: string }) {
-  const filter = resource && resource in resourceMap ? { resource } : {};
+/** Without `sections`, everything, including changes to users and to what visitors can see. */
+export async function listHistory({ page, resource, sections }: { page: number; resource?: string; sections?: string[] }) {
+  const filter = resource
+    ? { resource: !sections || sections.includes(resource) ? resource : { $in: [] } }
+    : sections ? { resource: { $in: sections } } : {};
   const [items, total] = await Promise.all([
     AuditLog.find(filter).sort({ at: -1, _id: -1 }).skip((page - 1) * HISTORY_PAGE_SIZE).limit(HISTORY_PAGE_SIZE).lean(),
     AuditLog.countDocuments(filter)

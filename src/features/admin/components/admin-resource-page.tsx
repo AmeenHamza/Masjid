@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ColumnDef } from '@tanstack/react-table';
 import { Loader2, Eye } from 'lucide-react';
 import { toast } from 'sonner';
+import { useCan } from '@/features/auth/components/session-context';
 import { DataTable } from '@/features/admin/components/data-table';
 import { getResourceConfig } from '@/features/admin/resource-config';
 import { ResourceForm } from '@/features/admin/components/resource-form';
@@ -125,6 +126,7 @@ export default function AdminResourcePage() {
 }
 
 function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<typeof getResourceConfig>> }) {
+  const allowed = useCan(resource.key);
   const t = useTranslations('admin');
   const tToast = useTranslations('toast');
   const tCommon = useTranslations('common');
@@ -722,7 +724,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{locale === 'ur' ? tSections(resource.key) : resource.title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">{managingResourcesText}</p>
         </div>
-        {!isSettingsResource ? (
+        {!isSettingsResource && (allowed('add') || (isPrayerTimesResource && allowed('edit'))) ? (
           isPrayerTimesResource ? (
             <Button
               onClick={() => {
@@ -813,7 +815,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
               </Button>
             ) : null}
             <div className="flex flex-col gap-1">
-              <Button size="sm" onClick={downloadShopMonthlyReport} disabled={!shopReportReady} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+              <Button size="sm" hidden={!allowed('reports')} onClick={downloadShopMonthlyReport} disabled={!shopReportReady} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
                 Download Monthly Rent Report (PDF)
               </Button>
               {!shopReportReady ? (
@@ -887,8 +889,8 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
                   <span className="ms-3 text-slate-600">{tPrayers('fajr')}: <bdi>{String(item.fajr || '-')}</bdi></span>
                 </span>
                 <span className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => { setSelected(item); setPrayerTimesDialogOpen(true); }}>{tCommon('edit')}</Button>
-                  <Button variant="destructive" size="sm" onClick={() => askToDelete(item)}>{tCommon('delete')}</Button>
+                  {allowed('edit') ? <Button variant="outline" size="sm" onClick={() => { setSelected(item); setPrayerTimesDialogOpen(true); }}>{tCommon('edit')}</Button> : null}
+                  {allowed('delete') ? <Button variant="destructive" size="sm" onClick={() => askToDelete(item)}>{tCommon('delete')}</Button> : null}
                 </span>
               </li>
             ))}
@@ -896,7 +898,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
         </Card>
       ) : null}
 
-      {currentResource.key === 'shop-records' ? (
+      {currentResource.key === 'shop-records' && (allowed('add') || allowed('edit')) ? (
         <Card id="rent-payment" className="scroll-mt-20 border-emerald-900/10 bg-white/85 shadow-lg">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">{editingPaymentId ? 'Edit Shop Rent Entry' : 'Update Shop Rent Payment'}</h2>
@@ -1033,13 +1035,13 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
         </Card>
       ) : null}
 
-      {currentResource.key === 'staff-records' ? (
+      {currentResource.key === 'staff-records' ? (allowed('add') || allowed('edit')) && (
         <StaffManagePanel
           apiPath={currentResource.apiPath}
           onSaved={loadItems}
           createRequestToken={staffCreateRequestToken}
         />
-      ) : isPrayerTimesResource ? null : (
+      ) : isPrayerTimesResource || !allowed(selected?._id || isSettingsResource ? 'edit' : 'add') ? null : (
         <Card className="border-emerald-900/10 bg-white/85 shadow-lg">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">{isSettingsResource ? t('viewRecord') : (selected?._id ? t('editRecord') : t('createRecord'))}</h2>
@@ -1115,7 +1117,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
                 Clear Filter
               </Button>
             ) : null}
-            <Button size="sm" onClick={downloadResourceMonthlyReport} disabled={!filteredItems.length} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+            <Button size="sm" hidden={!allowed('reports')} onClick={downloadResourceMonthlyReport} disabled={!filteredItems.length} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
               Download Report (PDF)
             </Button>
             <span className="text-sm text-slate-500">{filteredItems.length} of {items.length} records</span>
@@ -1144,7 +1146,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
                 Clear Filter
               </Button>
             ) : null}
-            <Button size="sm" onClick={downloadResourceMonthlyReport} disabled={!filteredItems.length} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+            <Button size="sm" hidden={!allowed('reports')} onClick={downloadResourceMonthlyReport} disabled={!filteredItems.length} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
               Download Report (PDF)
             </Button>
             <span className="text-sm text-slate-500">{filteredItems.length} of {items.length} records</span>
@@ -1207,20 +1209,16 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
                         {t('viewDetails')}
                       </Button>
                     )}
-                    {resource?.key === 'staff-records' ? null : (
+                    {resource?.key === 'staff-records' || !allowed('edit') ? null : (
                       <Button variant="outline" size="sm" onClick={() => {
                         setSelected(row.original);
                         setDisabledFields([]);
                         setNewStaffMode(false);
                       }}>{tCommon('edit')}</Button>
                     )}
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => askToDelete(row.original)}
-                    >
-                      {tCommon('delete')}
-                    </Button>
+                    {allowed('delete') ? (
+                      <Button variant="destructive" size="sm" onClick={() => askToDelete(row.original)}>{tCommon('delete')}</Button>
+                    ) : null}
                   </div>
                 )
               }
@@ -1233,6 +1231,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
               )
             }
             searchKey={currentResource.searchKeys[0]}
+            canExport={allowed('reports')}
           />
           {resource?.key === 'shop-records' && (
             <ShopDetailsModal
@@ -1240,8 +1239,9 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
               onOpenChange={setShopDetailsOpen}
               shopData={selectedShopForDetails as any}
               history={items.filter((record) => getShopKey(record) === getShopKey(selectedShopForDetails as Record<string, unknown>)) as any[]}
-              onEditRecord={startEditPayment}
-              onDeleteRecord={(record) => setDeleteTarget({ id: record._id, label: getRecordLabel(record), count: 1, warning: 'rentMonth' })}
+              canReport={allowed('reports')}
+              onEditRecord={allowed('edit') ? startEditPayment : undefined}
+              onDeleteRecord={!allowed('delete') ? undefined : (record) => setDeleteTarget({ id: record._id, label: getRecordLabel(record), count: 1, warning: 'rentMonth' })}
             />
           )}
           {resource?.key !== 'shop-records' && (
@@ -1253,10 +1253,21 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
               fields={currentResource.fields}
               historyRecords={resource?.key === 'staff-records' ? detailsHistoryRecords : []}
               enableMonthFilter={resource?.key === 'staff-records'}
-              onEditRecord={undefined}
+              canReport={allowed('reports')}
             />
           )}
         </>
+      ) : isSettingsResource && !allowed('edit') && items[0] ? (
+        <Card>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {currentResource.fields.map((field) => (
+              <div key={field.name}>
+                <dt className="text-sm font-semibold text-slate-600">{tFields.has(field.name) ? tFields(field.name) : field.label}</dt>
+                <dd className="mt-1 break-words">{String(items[0][field.name] || '-')}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
       ) : !isSettingsResource ? (
         <Card className="py-10 text-center text-slate-600">{t('noRecordsFound')}</Card>
       ) : null}

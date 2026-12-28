@@ -24,12 +24,14 @@ type Props = {
   hrefs?: Record<string, string>;
   /** Lines under a figure that say what it counts. */
   notes?: Record<string, string[]>;
+  /** Pages that visitors cannot open. */
+  hidden: readonly string[];
 };
 
-export function NavGrid({ labels, counts, showMoreLabel, hrefs, notes }: Props) {
+export function NavGrid({ labels, counts, showMoreLabel, hrefs, notes, hidden }: Props) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {cards.map((card) => (
+      {cards.filter((card) => !hidden.includes(card.href.slice(1))).map((card) => (
         <Link key={card.key} href={hrefs?.[card.key] ?? card.href} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-3xl">
           <Card className={`group relative overflow-hidden border-0 p-0 text-white shadow-lg transition hover:shadow-xl hover:brightness-105 ${card.color}`}>
             <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),transparent_42%)] opacity-80 transition duration-300 group-hover:opacity-100" />

@@ -1,15 +1,15 @@
 import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/calculations';
 
-export function SummaryMetrics({ metrics, labels, locale }: { metrics: { totalIncome: number; monthlyShopIncome: number; activeProjects: number; yearlyExpense: number }; labels: { totalIncome: string; monthlyShopIncome: string; activeProjects: string; yearlyExpense: string }; locale?: 'en' | 'ur' }) {
+export function SummaryMetrics({ metrics, labels, locale, hidden }: { metrics: { totalIncome: number; monthlyShopIncome: number; activeProjects: number; yearlyExpense: number }; labels: { totalIncome: string; monthlyShopIncome: string; activeProjects: string; yearlyExpense: string }; locale?: 'en' | 'ur'; hidden: readonly string[] }) {
   const resolvedLocale = locale === 'ur' ? 'ur' : 'en';
 
   const items = [
-    { label: labels.totalIncome, value: formatCurrency(metrics.totalIncome, 'PKR', resolvedLocale) },
-    { label: labels.monthlyShopIncome, value: formatCurrency(metrics.monthlyShopIncome, 'PKR', resolvedLocale) },
-    { label: labels.activeProjects, value: String(metrics.activeProjects) },
-    { label: labels.yearlyExpense, value: formatCurrency(metrics.yearlyExpense, 'PKR', resolvedLocale) }
-  ];
+    { page: 'income', label: labels.totalIncome, value: formatCurrency(metrics.totalIncome, 'PKR', resolvedLocale) },
+    { page: 'shop', label: labels.monthlyShopIncome, value: formatCurrency(metrics.monthlyShopIncome, 'PKR', resolvedLocale) },
+    { page: 'projects', label: labels.activeProjects, value: String(metrics.activeProjects) },
+    { page: 'expense', label: labels.yearlyExpense, value: formatCurrency(metrics.yearlyExpense, 'PKR', resolvedLocale) }
+  ].filter((item) => !hidden.includes(item.page));
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

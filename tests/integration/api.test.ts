@@ -16,6 +16,8 @@ vi.mock('@/features/prayer-times/server/aladhan-maghrib', () => ({ getMaghribTim
 import { GET, POST } from '@/app/api/admin/[collection]/route';
 import { PATCH } from '@/app/api/admin/[collection]/[id]/route';
 import { signAuthToken } from '@/features/auth/server/jwt';
+import { AdminUser } from '@/features/auth/models/AdminUser';
+import { signInOldAdmin } from '../support/account';
 import { authCookieName } from '@/features/auth/server/session';
 import { Donation } from '@/features/finance/models/Donation';
 import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
@@ -34,7 +36,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  cookieJar.set(authCookieName(), await signAuthToken({ id: '507f1f77bcf86cd799439011', email: 'admin@example.test', role: 'admin' }));
+  cookieJar.set(authCookieName(), await signInOldAdmin(AdminUser));
 });
 
 afterEach(async () => {
@@ -166,7 +168,7 @@ describe('public totals', () => {
   it('gives new records the date in Karachi', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime('2026-07-31T20:00:00Z');
-    cookieJar.set(authCookieName(), await signAuthToken({ id: '507f1f77bcf86cd799439011', email: 'admin@example.test', role: 'admin' }));
+    cookieJar.set(authCookieName(), await signInOldAdmin(AdminUser));
     const saved = await send('POST', 'income-records', { title: 'I', source: 'S', amount: 5, month: 8, year: 2026 });
     expect(saved.body.item.date).toBe('2026-08-01');
   });

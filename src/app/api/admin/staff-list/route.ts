@@ -1,6 +1,6 @@
 import { connectToDatabase } from '@/server/db/connect';
-import { apiError, json } from '@/lib/api';
-import { getServerSession } from '@/features/auth/server/session';
+import { handleErrors, json } from '@/lib/api';
+import { requirePermission } from '@/features/auth/server/authorize';
 import { StaffRecord } from '@/features/staff/models/StaffRecord';
 
 export const dynamic = 'force-dynamic';
@@ -8,9 +8,8 @@ export const dynamic = 'force-dynamic';
 // Returns the distinct list of every staff member ever saved, along with
 // their most recent role. Used by the admin attendance form's searchable
 // staff dropdown so it always reflects the current database.
-export async function GET() {
-  const session = await getServerSession();
-  if (!session) return apiError('Unauthorized', 401);
+export const GET = handleErrors(async () => {
+  await requirePermission('staff-records', 'view');
 
   await connectToDatabase();
 
@@ -31,4 +30,4 @@ export async function GET() {
 
   const items = Array.from(seen.values()).sort((a, b) => a.staffName.localeCompare(b.staffName));
   return json({ ok: true, items });
-}
+});

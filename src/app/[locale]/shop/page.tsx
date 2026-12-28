@@ -5,6 +5,7 @@ import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { SectionPage } from '@/features/public-site/components/section-page';
 import { DownloadReportButton } from '@/features/reports/components/download-report-button';
+import { loadPublicPage } from '@/features/visibility/server/visibility';
 import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 import { ShopBalanceSummary } from '@/features/shops/components/shop-balance-summary';
@@ -44,7 +45,7 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
   const selectedOwnerName = normalizeShopName(resolvedSearchParams?.name, null);
   const selectedMonth = parseMonthParam(resolvedSearchParams?.month, defaultMonth);
   const selectedYear = parseYearParam(resolvedSearchParams?.year, defaultYear);
-  const [allRecords, settings, t, common] = await Promise.all([getShopRecords(), getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' })]);
+  const [allRecords, settings, t, common] = await Promise.all([loadPublicPage('shop', getShopRecords), getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' })]);
   if (!allRecords) return <UnavailablePage locale={resolvedLocale} title={t('shop.title')} settings={settings} />;
   const tBalances = await getTranslations({ locale: resolvedLocale, namespace: 'shopBalances' });
   const numberFormatter = new Intl.NumberFormat(resolvedLocale === 'ur' ? 'ur-PK' : 'en-PK');

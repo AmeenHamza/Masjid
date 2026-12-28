@@ -22,6 +22,8 @@ type SiteSettings = {
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Printing and PDFs. */
+  canReport: boolean;
   title: string;
   record: Record<string, unknown> | null;
   fields?: FieldConfig[];
@@ -247,7 +249,7 @@ function getPeriodLabel(items: DetailItem[]) {
   return [monthLabel, yearValue].filter(Boolean).join(' ') || null;
 }
 
-export function RecordDetailsModal({ open, onOpenChange, title, record, fields, historyRecords = [], enableMonthFilter = false, onEditRecord }: Props) {
+export function RecordDetailsModal({ open, onOpenChange, canReport, title, record, fields, historyRecords = [], enableMonthFilter = false, onEditRecord }: Props) {
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [current] = useState(() => getCurrentPeriod());
@@ -547,11 +549,11 @@ export function RecordDetailsModal({ open, onOpenChange, title, record, fields, 
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button variant="outline" onClick={handlePrint} className="gap-2">
+          <Button variant="outline" hidden={!canReport} onClick={handlePrint} className="gap-2">
             <Printer className="h-4 w-4" />
             Print
           </Button>
-          <Button onClick={generatePDF} disabled={isLoadingPdf} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+          <Button hidden={!canReport} onClick={generatePDF} disabled={isLoadingPdf} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
             {isLoadingPdf ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />

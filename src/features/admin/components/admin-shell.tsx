@@ -1,41 +1,25 @@
 'use client';
 
-import { LayoutDashboard, LogOut, Settings, Globe, History, Languages, Trash2 } from 'lucide-react';
+import { LogOut, Languages } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-
-const links = [
-  { href: '/admin', icon: LayoutDashboard, key: 'dashboard' },
-  { href: '/admin/prayer-times', icon: Globe, key: 'prayerTimes' },
-  { href: '/admin/income-records', icon: Globe, key: 'incomeRecords' },
-  { href: '/admin/expense-records', icon: Globe, key: 'expenseRecords' },
-  { href: '/admin/madrasa-records', icon: Globe, key: 'madrasaRecords' },
-  { href: '/admin/mosque-bedding', icon: Globe, key: 'mosqueBedding' },
-  { href: '/admin/staff-records', icon: Globe, key: 'staffRecords' },
-  { href: '/admin/shop-records', icon: Globe, key: 'shopRecords' },
-  { href: '/admin/donations', icon: Globe, key: 'donations' },
-  { href: '/admin/ramadan', icon: Globe, key: 'ramadan' },
-  { href: '/admin/projects', icon: Globe, key: 'projects' },
-  { href: '/admin/gallery', icon: Globe, key: 'gallery' },
-  { href: '/admin/hero-slides', icon: Globe, key: 'heroSlides' },
-  { href: '/admin/settings', icon: Settings, key: 'settings' },
-  { href: '/admin/deleted-records', icon: Trash2, key: 'deletedRecords' },
-  { href: '/admin/history', icon: History, key: 'history' }
-];
+import { adminLinks } from '@/features/admin/components/admin-links';
+import { useSession } from '@/features/auth/components/session-context';
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const session = useSession();
   const t = useTranslations('admin');
   const tComponents = useTranslations('components');
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-    window.location.assign('/admin/login');
+    window.location.assign(`${prefix}/admin/login`);
   }
 
   const activeClass = 'border-emerald-700 bg-emerald-700 text-white shadow-md shadow-emerald-700/20';
@@ -44,7 +28,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   // The panel exists in English at /admin and in Urdu at /ur/admin; links stay in the chosen one.
   const prefix = pathname.match(/^\/(en|ur)(?=\/admin)/)?.[0] ?? '';
   const otherLanguageHref = prefix === '/ur' ? pathname.slice(prefix.length) : `/ur${pathname.slice(prefix.length)}`;
-  const navItems = useMemo(() => links.map((link) => ({ ...link, href: prefix + link.href, label: t(link.key as any) })), [t, prefix]);
+  const navItems = useMemo(() => adminLinks.filter((link) => link.isAllowed(session)).map((link) => ({ ...link, href: prefix + link.href, label: t(link.key as any) })), [t, prefix, session]);
   const isActiveLink = (href: string) => pathname === href || (href !== `${prefix}/admin` && pathname.startsWith(`${href}/`));
 
   return (
@@ -86,7 +70,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          <div className="mt-8 flex flex-wrap gap-2">
+          <p className="mt-8 break-words text-sm text-slate-600">{t('signedInAs')} <bdi className="font-semibold">{session.name}</bdi></p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <Link href={otherLanguageHref} className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-900/15 bg-white px-4 text-sm font-semibold">
               <Languages className="h-4 w-4" /> {t('language')}
             </Link>

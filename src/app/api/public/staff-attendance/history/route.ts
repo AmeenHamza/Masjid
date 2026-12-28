@@ -1,4 +1,5 @@
 import { json, apiError } from '@/lib/api';
+import { getHiddenParts } from '@/features/visibility/server/visibility';
 import { getStaffAttendanceMonth, STAFF_ROLES, type StaffRole } from '@/features/staff/server/staff-attendance';
 import { getCurrentPeriod } from '@/lib/calculations';
 
@@ -20,6 +21,9 @@ export async function GET(request: Request) {
   }
 
   try {
+    const hidden = await getHiddenParts();
+    if (!hidden) throw new Error('Unknown what is hidden');
+    if (hidden.includes('home-staff')) return apiError('Not found', 404);
     return json({ ok: true, ...(await getStaffAttendanceMonth(role, month, year)) });
   } catch {
     return apiError('Attendance is unavailable', 503);

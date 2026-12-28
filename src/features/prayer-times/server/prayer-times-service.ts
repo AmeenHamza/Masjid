@@ -43,17 +43,20 @@ export function normalizePrayerTimes(body: Record<string, unknown>, { partial = 
 export const ACTIVE_FIRST = { updatedAt: -1, _id: -1 } as const;
 
 /** Saves the timetable for its date: updates that date if it exists, otherwise adds it. Never deletes. */
-export async function savePrayerTimes(data: Record<string, unknown>, admin: AdminActor) {
-  return await withTransaction((session) => saveForDate(data, admin, session));
+export async function savePrayerTimes(data: Record<string, unknown>, admin: AdminActor, check?: (exists: boolean) => void) {
+  return await withTransaction((session) => saveForDate(data, admin, session, check));
 }
 
-async function saveForDate(data: Record<string, unknown>, admin: AdminActor, session?: ClientSession) {
+async function saveForDate(data: Record<string, unknown>, admin: AdminActor, session?: ClientSession, check?: (exists: boolean) => void) {
   // Each date can be stored only once, so a deleted timetable for it is
   // brought back with the new times. The old times stay in the change history.
   const existing = await PrayerTimes.findOne({ dateKey: data.dateKey })
     .setOptions({ withDeleted: true })
     .session(session ?? null)
     .lean<Record<string, unknown> | null>();
+
+  // Replacing a deleted timetable is a new one to the person saving it.
+  check?.(Boolean(existing && !existing.deletedAt));
 
   if (existing) {
     const item = await PrayerTimes.findByIdAndUpdate(

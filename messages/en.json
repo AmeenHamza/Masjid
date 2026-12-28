@@ -209,7 +209,10 @@
     "shopsWithoutEntry": "Shops with no entry this month",
     "language": "اردو",
     "orPasteAddress": "Or paste the web address of a file",
-    "noReceiptNo": "No receipt number"
+    "noReceiptNo": "No receipt number",
+    "users": "Users",
+    "visibility": "What Visitors See",
+    "signedInAs": "Signed in as"
   },
   "auth": {
     "email": "Email",
@@ -221,7 +224,9 @@
     "signingIn": "Signing in...",
     "signIn": "Sign In",
     "loginFailed": "Login failed. Please check email/password.",
-    "adminLoginDescription": "Login to manage masjid data and website content."
+    "adminLoginDescription": "Login to manage masjid data and website content.",
+    "tooManyAttempts": "Too many attempts. Please wait a minute and try again.",
+    "signInUnavailable": "Sign-in is not available right now. Please try again in a few minutes."
   },
   "toast": {
     "failedToLoadData": "Failed to load data",
@@ -394,7 +399,12 @@
     "heroSubheading": "Main subheading",
     "paperSize": "Paper size",
     "paperWidth": "Paper width",
-    "paperHeight": "Paper height"
+    "paperHeight": "Paper height",
+    "accessLevel": "Access",
+    "permissions": "Permissions",
+    "disabled": "Disabled",
+    "hidden": "Hidden",
+    "password": "Password"
   },
   "sections": {
     "prayer-times": "Prayer times",
@@ -412,7 +422,10 @@
     "projects": "Projects",
     "gallery": "Gallery",
     "hero-slides": "Hero slides",
-    "settings": "Settings"
+    "settings": "Settings",
+    "admin-users": "Users",
+    "visibility": "What Visitors See",
+    "history": "Change History"
   },
   "receiptSearch": {
     "title": "Search by Receipt No.",
@@ -426,5 +439,83 @@
     "deleted": "The entry with Receipt No. {number} was deleted. You can bring it back from Deleted Records.",
     "failed": "The search is not available right now. Please try again.",
     "withoutNumber": "{count, plural, one {# entry has} other {# entries have}} no Receipt No., because {count, plural, one {it was} other {they were}} saved before receipt numbers were introduced. Find {count, plural, one {it} other {them}} by shop name instead. Editing and saving an old entry gives it a number."
+  },
+  "access": {
+    "title": "You cannot open this page",
+    "text": "Your account does not include this section. Ask a super admin if you need it."
+  },
+  "users": {
+    "title": "Users",
+    "description": "People who can sign in to this admin panel, and exactly what each of them may see and change.",
+    "add": "Add user",
+    "newTitle": "New user",
+    "editTitle": "Edit {name}",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "keepPassword": "Leave empty to keep the current one. A new password signs the user out everywhere.",
+    "passwordHelp": "At least {count} characters. Give it to the person privately.",
+    "access": "Access",
+    "super": "Super admin",
+    "superNote": "Can do everything, including managing users and what visitors see.",
+    "limited": "Limited user",
+    "limitedNote": "Can only do what you tick below.",
+    "ownAccess": "You cannot change your own access. Another super admin can.",
+    "startFrom": "Start from:",
+    "presets": {
+      "admin": "Admin",
+      "imam": "Imam / Muazzin"
+    },
+    "custom": "Custom access",
+    "clearAll": "Clear all",
+    "actions": {
+      "view": "View",
+      "add": "Add",
+      "edit": "Edit",
+      "delete": "Delete",
+      "restore": "Restore",
+      "reports": "Reports"
+    },
+    "reportsNote": "Reports covers PDFs, printing and CSV files. Anyone who can view a section can still read or copy what is on the screen.",
+    "nothingTicked": "Tick at least one permission.",
+    "saved": "User saved.",
+    "saveFailed": "The user could not be saved. Please check the details and try again.",
+    "disable": "Disable",
+    "enable": "Enable",
+    "disabled": "Disabled",
+    "disabledDone": "{name} can no longer sign in.",
+    "enabledDone": "{name} can sign in again.",
+    "you": "you"
+  },
+  "visibility": {
+    "title": "What Visitors See",
+    "description": "Untick a page or a part of Home to hide it from visitors. Nothing is deleted, and the admin panel keeps working as before.",
+    "pages": "Pages",
+    "pagesNote": "A hidden page also disappears from the menu, from Home and from search engines. The Income page lists shop rent and donations too, and the Ramadan page lists fitrah.",
+    "homeSections": "Parts of the Home page",
+    "homeNote": "These only change Home.",
+    "saved": "Saved. Visitors see the change right away.",
+    "saveFailed": "This could not be saved. Please try again.",
+    "parts": {
+      "income": "Income",
+      "expense": "Expense",
+      "shop": "Shop",
+      "donations": "Donations",
+      "ramadan": "Ramadan",
+      "fitrah": "Fitrah",
+      "projects": "Projects",
+      "gallery": "Gallery",
+      "home-pictures": "Pictures at the top",
+      "home-prayer-times": "Prayer times",
+      "home-staff": "Staff attendance",
+      "home-totals": "Totals",
+      "home-projects": "Projects",
+      "home-gallery": "Gallery"
+    }
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "home": "Go to Home"
   }
 }

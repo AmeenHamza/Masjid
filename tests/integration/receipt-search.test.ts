@@ -10,7 +10,8 @@ vi.mock('next/headers', () => ({
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load, revalidateTag: () => undefined }));
 
 import { GET } from '@/app/api/admin/[collection]/route';
-import { signAuthToken } from '@/features/auth/server/jwt';
+import { AdminUser } from '@/features/auth/models/AdminUser';
+import { signInOldAdmin } from '../support/account';
 import { authCookieName } from '@/features/auth/server/session';
 import { ShopRecord } from '@/features/shops/models/ShopRecord';
 import { connectToDatabase } from '@/server/db/connect';
@@ -23,7 +24,7 @@ beforeAll(async () => {
   process.env.TEST_MONGO_URI = database.uri;
   process.env.JWT_SECRET = 'only-for-tests-'.repeat(4);
   await connectToDatabase();
-  cookieJar.set(authCookieName(), await signAuthToken({ id: '507f1f77bcf86cd799439011', email: 'admin@example.test', role: 'admin' }));
+  cookieJar.set(authCookieName(), await signInOldAdmin(AdminUser));
   await ShopRecord.collection.insertMany([
     row('Shop A', 1, { serialNumber: 'SR-000012' }),
     row('Shop B', 9, { serialNumber: 'SR-000120' }),

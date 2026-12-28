@@ -1,1 +1,1 @@
-export { default } from '@/features/admin/components/history-page';
+export { default } from '@/app/admin/(protected)/history/page';

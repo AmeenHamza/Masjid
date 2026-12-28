@@ -1,1 +1,1 @@
-export { default } from '@/features/admin/components/deleted-records-page';
+export { default } from '@/app/admin/(protected)/deleted-records/page';

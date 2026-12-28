@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from '@/features/auth/server/session';
+import { can, type Section } from '@/features/auth/permissions';
+import { requireSession } from '@/features/auth/server/authorize';
+import { RequestError } from '@/server/request-error';
 
 export const runtime = 'nodejs';
+
+/** The sections with a picture or video field. */
+const UPLOAD_SECTIONS: Section[] = ['projects', 'gallery', 'hero-slides', 'settings'];
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // allow up to 50MB for video uploads
 
@@ -68,9 +73,9 @@ async function compressImage(buffer: Buffer, mimeType: string): Promise<{ buffer
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession();
-    if (!session) {
-      return NextResponse.json({ ok: false, message: 'Unauthorized. Please sign in again.' }, { status: 401 });
+    const session = await requireSession();
+    if (!UPLOAD_SECTIONS.some((section) => can(session, section, 'add') || can(session, section, 'edit'))) {
+      throw new RequestError('You do not have permission to do this.', 403);
     }
 
     const formData = await request.formData();
@@ -169,6 +174,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Upload failed';
-    return NextResponse.json({ ok: false, message }, { status: 500 });
+    return NextResponse.json({ ok: false, message }, { status: error instanceof RequestError ? error.status : 500 });
   }
 }

@@ -4,6 +4,7 @@ import { getFitrahRecords, getSiteSettings } from '@/features/public-site/server
 import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { SectionPage } from '@/features/public-site/components/section-page';
+import { loadPublicPage } from '@/features/visibility/server/visibility';
 import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 import { formatCurrency, formatNumber, sumAmounts, sumBy } from '@/lib/calculations';
@@ -18,7 +19,7 @@ export default async function FitrahPage({ params, searchParams }: { params: Pro
   const resolvedLocale = locale as 'en' | 'ur';
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const view = normalizeView(resolvedSearchParams?.view);
-  const [settings, t, common, allRecords] = await Promise.all([getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' }), getFitrahRecords()]);
+  const [settings, t, common, allRecords] = await Promise.all([getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' }), loadPublicPage('fitrah', getFitrahRecords)]);
   if (!allRecords) return <UnavailablePage locale={resolvedLocale} title={t('fitrah.title')} settings={settings} />;
 
   const records = allRecords.filter((item: any) => {

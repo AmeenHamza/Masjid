@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import { startMemoryDatabase } from '../support/memory-database';
 
@@ -16,7 +16,8 @@ import { GET as getDeleted, POST as restore } from '@/app/api/admin/deleted/rout
 import { GET as getHistory } from '@/app/api/admin/history/route';
 import { GET as getStaffList } from '@/app/api/admin/staff-list/route';
 import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-map';
-import { signAuthToken } from '@/features/auth/server/jwt';
+import { AdminUser } from '@/features/auth/models/AdminUser';
+import { signInOldAdmin } from '../support/account';
 import { authCookieName } from '@/features/auth/server/session';
 import { AuditLog } from '@/features/history/models/AuditLog';
 import * as publicData from '@/features/public-site/server/public-data';
@@ -26,7 +27,7 @@ import { getCurrentPeriod, getShopRentPeriod, getTodayKey } from '@/lib/calculat
 import { connectToDatabase } from '@/server/db/connect';
 
 let database: Awaited<ReturnType<typeof startMemoryDatabase>>;
-const signIn = async () => cookieJar.set(authCookieName(), await signAuthToken({ id: '507f1f77bcf86cd799439011', email: 'admin@example.test', role: 'admin' }));
+const signIn = async () => { cookieJar.set(authCookieName(), await signInOldAdmin(AdminUser)); };
 
 beforeAll(async () => {
   database = await startMemoryDatabase('masjid_test');
@@ -34,8 +35,8 @@ beforeAll(async () => {
   process.env.JWT_SECRET = 'only-for-tests-'.repeat(4);
   await connectToDatabase();
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
-  await signIn();
 });
+beforeEach(signIn);
 afterEach(async () => {
   await Promise.all(Object.values(mongoose.models).map((model) => model.collection.deleteMany({})));
 });

@@ -168,7 +168,7 @@ function withMonth(records: StoredShopRecord[], changed: StoredShopRecord) {
 }
 
 /** Adds a month of rent for a shop, or corrects it if that month is already recorded. */
-export async function saveRentMonth(data: Record<string, unknown>, admin: AdminActor): Promise<RentSaveResult> {
+export async function saveRentMonth(data: Record<string, unknown>, admin: AdminActor, check?: (exists: boolean) => void): Promise<RentSaveResult> {
   const shopName = String(data.shopName ?? '').trim();
   const ownerName = String(data.ownerName ?? '').trim();
   if (!shopName || !ownerName) throw new RequestError('Shop name and tenant name are required.');
@@ -182,6 +182,7 @@ export async function saveRentMonth(data: Record<string, unknown>, admin: AdminA
   return await withTransaction(async (session) => {
     const before = await loadAccount(shopName, ownerName, session);
     const existing = before.find((record) => getPeriodRank(record) === getPeriodRank(period));
+    check?.(Boolean(existing));
     const earlier = before.filter((record) => getPeriodRank(record) < getPeriodRank(period));
 
     const { due, ...opening } = calculateRentMonth({

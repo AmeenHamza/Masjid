@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ConfirmDeleteDialog, type DeleteTarget } from '@/features/admin/components/confirm-delete-dialog';
 import { getRecordLabel } from '@/features/admin/components/record-label';
+import { can, type Section } from '@/features/auth/permissions';
+import { useCan, useSession } from '@/features/auth/components/session-context';
 import { DataTable } from '@/features/admin/components/data-table';
 import { ResourceForm } from '@/features/admin/components/resource-form';
 import { Button } from '@/components/ui/button';
@@ -78,7 +80,9 @@ async function fetchItems(path: string): Promise<Record<string, unknown>[] | nul
   }
 }
 
-export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
+export function GroupedRecordPanel({ title, subtitle, tabs: allTabs }: Props) {
+  const session = useSession();
+  const tabs = allTabs.filter((tab) => can(session, tab.resourceKey as Section, 'view'));
   const tToast = useTranslations('toast');
   const tUnavailable = useTranslations('unavailable');
   const [activeTabKey, setActiveTabKey] = useState(tabs[0]?.key ?? '');
@@ -104,6 +108,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
   }, []);
 
   const activeTab = tabs.find((tab) => tab.key === activeTabKey) ?? tabs[0];
+  const allowed = useCan(activeTab?.resourceKey ?? '');
   const resource = activeTab ? getResourceConfig(activeTab.resourceKey) : undefined;
   const fields = useMemo(() => {
     if (!resource) return [];
@@ -267,23 +272,25 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
         ))}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{selected?._id ? `Edit ${activeTab.label}` : `New ${activeTab.label}`}</CardTitle>
-          <CardDescription>{activeTab.description}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {saveError ? <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-200">{saveError}</div> : null}
-          <ResourceForm
-            fields={fields}
-            defaultValues={defaultValues}
-            onSubmit={save}
-            resetToken={formResetToken}
-            submitLabel={selected?._id ? 'Update' : 'Save'}
-            isSubmitting={isSubmitting}
-          />
-        </CardContent>
-      </Card>
+      {allowed(selected?._id ? 'edit' : 'add') ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{selected?._id ? `Edit ${activeTab.label}` : `New ${activeTab.label}`}</CardTitle>
+            <CardDescription>{activeTab.description}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {saveError ? <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-200">{saveError}</div> : null}
+            <ResourceForm
+              fields={fields}
+              defaultValues={defaultValues}
+              onSubmit={save}
+              resetToken={formResetToken}
+              submitLabel={selected?._id ? 'Update' : 'Save'}
+              isSubmitting={isSubmitting}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card className="overflow-hidden border-slate-200/80 p-0 dark:border-white/10">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50 px-6 py-5 dark:border-white/10 dark:bg-white/5">
@@ -319,7 +326,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
                   Clear Filter
                 </Button>
               ) : null}
-              <Button size="sm" onClick={downloadReport} disabled={!filteredItems.length} className="gap-1 bg-emerald-600 hover:bg-emerald-700">
+              <Button size="sm" hidden={!allowed('reports')} onClick={downloadReport} disabled={!filteredItems.length} className="gap-1 bg-emerald-600 hover:bg-emerald-700">
                 Download Report (PDF)
               </Button>
               <span className="text-xs text-slate-500 dark:text-slate-400">{filteredItems.length} of {items.length} records</span>
@@ -348,14 +355,15 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
                         <Eye className="h-4 w-4" />
                         View Details
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => setSelected(cell.row.original)}>Edit</Button>
-                      <Button variant="destructive" size="sm" onClick={() => setDeleteTarget({ id: String(cell.row.original._id), label: getRecordLabel(cell.row.original), count: 1 })}>Delete</Button>
+                      {allowed('edit') ? <Button variant="outline" size="sm" onClick={() => setSelected(cell.row.original)}>Edit</Button> : null}
+                      {allowed('delete') ? <Button variant="destructive" size="sm" onClick={() => setDeleteTarget({ id: String(cell.row.original._id), label: getRecordLabel(cell.row.original), count: 1 })}>Delete</Button> : null}
                     </div>
                   )
                 }
               ]}
               data={filteredItems}
               searchKey={resource.searchKeys[0]}
+              canExport={allowed('reports')}
             />
           ) : (
             <div className="py-10 text-center text-slate-500 dark:text-slate-400">No records found yet.</div>
@@ -366,6 +374,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
         <RecordDetailsModal
           open={detailsOpen}
           onOpenChange={setDetailsOpen}
+          canReport={allowed('reports')}
           title={`${activeTab.label} Details`}
           record={selectedForDetails}
           fields={fields}

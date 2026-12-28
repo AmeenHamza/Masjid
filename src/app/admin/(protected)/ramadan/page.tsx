@@ -1,7 +1,9 @@
+import { can, type Section } from '@/features/auth/permissions';
+import { restrictedPage } from '@/features/admin/server/admin-page';
 import { GroupedRecordPanel } from '@/features/admin/components/grouped-record-panel';
 import { getCurrentPeriod } from '@/lib/calculations';
 
-export default function RamadanAdminPage() {
+function RamadanAdminPage() {
   return (
     <GroupedRecordPanel
       title="Ramadan"
@@ -43,3 +45,7 @@ export default function RamadanAdminPage() {
     />
   );
 }
+
+const RAMADAN_SECTIONS: Section[] = ['ramadan-donations', 'ramadan-expenses', 'fitrah-records'];
+
+export default restrictedPage((session) => RAMADAN_SECTIONS.some((section) => can(session, section, 'view')), RamadanAdminPage);

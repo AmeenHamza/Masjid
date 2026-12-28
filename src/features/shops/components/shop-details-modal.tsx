@@ -36,6 +36,8 @@ type ShopRecord = {
 interface ShopDetailsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Printing and PDFs. */
+  canReport: boolean;
   shopData: ShopRecord | null;
   history?: ShopRecord[];
   onEditRecord?: (record: ShopRecord) => void;
@@ -52,7 +54,7 @@ type SiteSettings = {
   paperHeight?: number;
 };
 
-export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], onEditRecord, onDeleteRecord }: ShopDetailsModalProps) {
+export function ShopDetailsModal({ open, onOpenChange, canReport, shopData, history = [], onEditRecord, onDeleteRecord }: ShopDetailsModalProps) {
   const common = useTranslations('common');
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -461,7 +463,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
                           Edit
                         </Button>
                       ) : null}
-                      <Button variant="outline" size="sm" onClick={() => printSlipForRecord(record)}>
+                      <Button variant="outline" size="sm" hidden={!canReport} onClick={() => printSlipForRecord(record)}>
                         Print Slip
                       </Button>
                       {onDeleteRecord ? (
@@ -489,6 +491,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
           </Button>
           <Button
             variant="outline"
+            hidden={!canReport}
             onClick={handlePrint}
             className="gap-2"
           >
@@ -496,6 +499,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
             Print
           </Button>
           <Button
+            hidden={!canReport}
             onClick={generatePDF}
             disabled={isLoadingPdf}
             className="gap-2 bg-emerald-600 hover:bg-emerald-700"

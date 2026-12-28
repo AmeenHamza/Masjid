@@ -15,6 +15,8 @@ import { SummaryMetrics } from '@/features/public-site/components/summary-metric
 import { ProjectCards } from '@/features/content/components/project-cards';
 import { MasonryGallery } from '@/features/content/components/masonry-gallery';
 import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
+import { getHiddenParts } from '@/features/visibility/server/visibility';
+import type { PublicPart } from '@/features/visibility/public-parts';
 import { UnavailableNotice } from '@/features/public-site/components/unavailable';
 import { formatCurrency, formatPeriod, getCurrentPeriod, getShopRentPeriod, MASJID_TIME_ZONE } from '@/lib/calculations';
 
@@ -22,13 +24,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const resolvedLocale: 'en' | 'ur' = locale === 'ur' ? 'ur' : 'en';
 
+  const hiddenParts = await getHiddenParts();
+  const hidden: readonly PublicPart[] = hiddenParts ?? [];
+  const shows = (...parts: PublicPart[]) => !parts.some((part) => hidden.includes(part));
+  // Until it is known what is hidden, nothing that could be is read.
+  const load = <T,>(shown: boolean, loader: () => Promise<T | null>) => (hiddenParts && shown ? loader() : null);
+
   const [settings, prayers, metrics, projects, gallery, heroSlides, tCommon, tNav, tHome, tMetrics, tBalances, tUnavailable] = await Promise.all([
     getSiteSettings(),
     getTodayPrayerTimes(),
-    getSummaryMetrics(),
-    getProjects(),
-    getGallery(),
-    getHeroSlides(),
+    load(true, getSummaryMetrics),
+    load(shows('projects'), getProjects),
+    load(shows('gallery'), getGallery),
+    load(shows('home-pictures'), getHeroSlides),
     getTranslations({ locale: resolvedLocale, namespace: 'common' }),
     getTranslations({ locale: resolvedLocale, namespace: 'nav' }),
     getTranslations({ locale: resolvedLocale, namespace: 'home' }),
@@ -126,19 +134,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <AutoRefresh />
       <SiteHeader phone={settings.phone} masjidName={settings.masjidName} />
      
-      <PrayerMarquee text={settings.prayerMarquee || tHome('marquee')} locale={resolvedLocale} items={prayerItems} />
-      <section className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1.7fr_0.95fr] lg:px-6">
-        <HeroSlider slides={slides} emptyLabel={heroSlides && gallery ? tUnavailable('noImages') : tUnavailable('title')} />
-        <PrayerBox prayers={prayers} timeZone={MASJID_TIME_ZONE} />
-      </section>
+      {shows('home-prayer-times') ? <PrayerMarquee text={settings.prayerMarquee || tHome('marquee')} locale={resolvedLocale} items={prayerItems} /> : null}
+      {shows('home-pictures') || shows('home-prayer-times') ? (
+        <section className={`mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:px-6 ${shows('home-pictures', 'home-prayer-times') ? 'lg:grid-cols-[1.7fr_0.95fr]' : ''}`}>
+          {shows('home-pictures') ? <HeroSlider slides={slides} emptyLabel={heroSlides && (gallery || !shows('gallery')) ? tUnavailable('noImages') : tUnavailable('title')} /> : null}
+          {shows('home-prayer-times') ? <PrayerBox prayers={prayers} timeZone={MASJID_TIME_ZONE} /> : null}
+        </section>
+      ) : null}
 
-      <StaffAttendanceSection locale={resolvedLocale} />
+      {hiddenParts && shows('home-staff') ? <StaffAttendanceSection locale={resolvedLocale} /> : null}
 
-      <section className="mx-auto max-w-7xl px-4 py-4 lg:px-6">
+      {shows('home-totals') ? <section className="mx-auto max-w-7xl px-4 py-4 lg:px-6">
         {metrics ? (
           <SummaryMetrics
             locale={resolvedLocale}
             metrics={metrics}
+            hidden={hidden}
             labels={{
               totalIncome: tMetrics('totalIncome'),
               monthlyShopIncome: `${tMetrics('monthlyShopIncome')} (${shopPeriodLabel})`,
@@ -147,7 +158,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             }}
           />
         ) : <UnavailableNotice locale={resolvedLocale} />}
-      </section>
+      </section> : null}
 
       <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
         <div className="mb-5 flex items-end justify-between gap-4">
@@ -156,10 +167,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <h2 className="mt-2 text-3xl font-black">{settings.masjidName}</h2>
           </div>
         </div>
-        <NavGrid labels={labels} counts={counts} showMoreLabel={tCommon('showMore')} hrefs={navHrefs} notes={navNotes} />
+        <NavGrid labels={labels} counts={counts} showMoreLabel={tCommon('showMore')} hrefs={navHrefs} notes={navNotes} hidden={hidden} />
       </section>
 
-    <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
+    {shows('projects', 'home-projects') ? <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
   <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <p className="text-sm uppercase tracking-[0.3em] text-emerald-700">{tHome('projectsHeading')}</p>
@@ -170,9 +181,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     </Link>
   </div>
   {projects ? <ProjectCards projects={projects.slice(0, 3)} locale={resolvedLocale} /> : <UnavailableNotice locale={resolvedLocale} />}
-</section>
+</section> : null}
 
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
+      {shows('gallery', 'home-gallery') ? <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm uppercase tracking-[0.3em] text-emerald-700">{tHome('galleryHeading')}</p>
@@ -183,7 +194,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </Link>
         </div>
         {gallery ? <MasonryGallery items={gallery.slice(0, 3)} emptyLabel={tUnavailable('noImages')} /> : <UnavailableNotice locale={resolvedLocale} />}
-      </section>
+      </section> : null}
 
       <SiteFooter address={settings.address} phone={settings.phone} email={settings.email} masjidName={settings.masjidName} />
     </main>

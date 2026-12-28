@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatDateTime } from '@/features/admin/components/format-date-time';
+import { useSession } from '@/features/auth/components/session-context';
+import { can, type Section } from '@/features/auth/permissions';
 import { adminResources } from '@/features/admin/resource-config';
 
 type HistoryItem = {
@@ -34,6 +36,11 @@ export default function HistoryPage() {
   const fields = useTranslations('fields');
   const unavailable = useTranslations('unavailable');
   const locale = useLocale();
+  const session = useSession();
+  const sectionKeys = [
+    ...adminResources.map(({ key }) => key).filter((key) => can(session, key as Section, 'view')),
+    ...(session.isSuper ? ['admin-users', 'visibility'] : [])
+  ];
   const [resource, setResource] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ items: HistoryItem[]; pages: number } | null>(null);
@@ -70,7 +77,7 @@ export default function HistoryPage() {
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none"
           >
             <option value="">{t('allSections')}</option>
-            {adminResources.map(({ key }) => <option key={key} value={key}>{sections(key)}</option>)}
+            {sectionKeys.map((key) => <option key={key} value={key}>{sections(key)}</option>)}
           </select>
         </label>
       </div>

@@ -15,9 +15,10 @@ type DataTableProps<TData> = {
   columns: ColumnDef<TData, unknown>[];
   data: TData[];
   searchKey?: string;
+  canExport: boolean;
 };
 
-export function DataTable<TData extends Record<string, unknown>>({ columns, data, searchKey }: DataTableProps<TData>) {
+export function DataTable<TData extends Record<string, unknown>>({ columns, data, searchKey, canExport }: DataTableProps<TData>) {
   const [globalFilter, setGlobalFilter] = useState('');
 
   const filteredData = useMemo(() => {
@@ -52,7 +53,7 @@ export function DataTable<TData extends Record<string, unknown>>({ columns, data
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <Input value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} placeholder="Search..." className="w-full" />
-        <Button variant="outline" onClick={exportCsv} className="w-full sm:w-auto">Export CSV</Button>
+        {canExport ? <Button variant="outline" onClick={exportCsv} className="w-full sm:w-auto">Export CSV</Button> : null}
       </div>
       <div className="grid gap-3 md:hidden">
         {table.getRowModel().rows.map((row) => (

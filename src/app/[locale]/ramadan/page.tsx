@@ -6,6 +6,7 @@ import { RamadanYearSelector } from '@/features/ramadan/components/ramadan-year-
 import { Link } from '@/navigation';
 import { getRamadanDonationRecords, getRamadanExpenseRecords, getFitrahRecords, getSiteSettings } from '@/features/public-site/server/public-data';
 import { formatCurrency, formatNumber, getCurrentPeriod, sumAmounts, sumBy } from '@/lib/calculations';
+import { loadPublicPage } from '@/features/visibility/server/visibility';
 import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 
@@ -69,7 +70,7 @@ export default async function RamadanPage({ params, searchParams }: { params: Pr
     getTranslations({ locale: resolvedLocale, namespace: 'pages' }),
     getTranslations({ locale: resolvedLocale, namespace: 'common' }),
     getTranslations({ locale: resolvedLocale, namespace: 'nav' }),
-    getRamadanDonationRecords(),
+    loadPublicPage('ramadan', getRamadanDonationRecords),
     getRamadanExpenseRecords(),
     getFitrahRecords()
   ]);

@@ -10,9 +10,11 @@ import { Button } from '@/components/ui/button';
 
 type AdminLoginFormProps = {
   localeAware?: boolean;
+  /** Where to go after signing in. */
+  home?: string;
 };
 
-export function AdminLoginForm({ localeAware = false }: AdminLoginFormProps) {
+export function AdminLoginForm({ localeAware = false, home = '/admin' }: AdminLoginFormProps) {
   const router = useRouter();
   const t = useTranslations('auth');
   const [loading, setLoading] = useState(false);
@@ -33,11 +35,11 @@ export function AdminLoginForm({ localeAware = false }: AdminLoginFormProps) {
       });
 
       if (!response.ok) {
-        setError(t('loginFailed'));
+        setError(t(response.status === 429 ? 'tooManyAttempts' : response.status === 503 ? 'signInUnavailable' : 'loginFailed'));
         return;
       }
 
-      router.push('/admin');
+      router.push(home);
       router.refresh();
     } catch {
       setError(t('loginFailed'));
@@ -60,7 +62,7 @@ export function AdminLoginForm({ localeAware = false }: AdminLoginFormProps) {
             <div className="mb-2 text-sm font-semibold">{t('password')}</div>
             <Input name="password" type="password" placeholder={t('enterPassword') || 'Enter your password'} className="border-white/20 bg-white/95 text-slate-900 placeholder:text-slate-400" />
           </label>
-          {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-rose-300">{error}</p> : null}
           <Button type="submit" disabled={loading} className="h-11 w-full rounded-xl bg-amber-400 text-base font-bold text-slate-950 hover:bg-amber-300">
             {loading ? t('signingIn') : t('signIn')}
           </Button>

@@ -4,6 +4,7 @@ import { getProjects, getSiteSettings } from '@/features/public-site/server/publ
 import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { ProjectCards } from '@/features/content/components/project-cards';
+import { loadPublicPage } from '@/features/visibility/server/visibility';
 import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
 import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
@@ -11,7 +12,7 @@ import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
 export default async function ProjectsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const resolvedLocale = locale as 'en' | 'ur';
-  const [settings, projects, t] = await Promise.all([getSiteSettings(), getProjects(), getTranslations({ locale: resolvedLocale, namespace: 'pages' })]);
+  const [settings, projects, t] = await Promise.all([getSiteSettings(), loadPublicPage('projects', getProjects), getTranslations({ locale: resolvedLocale, namespace: 'pages' })]);
   if (!projects) return <UnavailablePage locale={resolvedLocale} title={t('projects.title')} settings={settings} />;
 
   return (

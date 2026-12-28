@@ -1,14 +1,13 @@
-import bcrypt from 'bcryptjs';
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { connectToDatabase } from '@/server/db/connect';
-import { AdminUser } from '@/features/auth/models/AdminUser';
+import { AdminUser, type StoredAdminUser } from '@/features/auth/models/AdminUser';
 import { adminLoginSchema } from '@/features/admin/validators';
-import { apiError, json } from '@/lib/api';
-import { signAuthToken } from '@/features/auth/server/jwt';
-import { authCookieName } from '@/features/auth/server/session';
+import { apiError, handleErrors, json } from '@/lib/api';
+import { passwordMatches } from '@/features/auth/server/password';
+import { startSession } from '@/features/auth/server/session';
 import { rateLimit } from '@/lib/rate-limit';
 
-export async function POST(request: Request) {
+export const POST = handleErrors(async (request: Request) => {
   const headerList = await headers();
   const ip = headerList.get('x-forwarded-for') || 'unknown';
   const limit = rateLimit(`login:${ip}`, 8, 60_000);
@@ -22,26 +21,12 @@ export async function POST(request: Request) {
   }
 
   await connectToDatabase();
-  const user = await AdminUser.findOne({ email: parsed.data.email.toLowerCase() });
-
-  if (!user) {
+  const user = await AdminUser.findOne({ email: parsed.data.email.toLowerCase() }).lean<StoredAdminUser | null>();
+  // The same answer for every reason, so nobody can find out which accounts exist or are disabled.
+  if (!user || user.disabled || !(await passwordMatches(parsed.data.password, user.passwordHash))) {
     return apiError('Invalid credentials', 401);
   }
 
-  const passwordMatches = await bcrypt.compare(parsed.data.password, user.passwordHash);
-  if (!passwordMatches) {
-    return apiError('Invalid credentials', 401);
-  }
-
-  const token = await signAuthToken({ id: user._id.toString(), email: user.email, role: 'admin' });
-  const cookieStore = await cookies();
-  cookieStore.set(authCookieName(), token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7
-  });
-
+  await startSession(user);
   return json({ ok: true, user: { id: user._id, email: user.email, name: user.name } });
-}
+}, 'Sign-in is not available right now. Please try again.', 503);

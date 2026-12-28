@@ -2,11 +2,8 @@ import { redirect } from 'next/navigation';
 import { getServerSession } from '@/features/auth/server/session';
 import { AdminLoginForm } from '@/features/auth/components/admin-login-form';
 
-export default async function AdminLoginPage() {
-  const session = await getServerSession();
-  if (session) {
-    redirect('/admin');
-  }
-
-  return <AdminLoginForm localeAware />;
+export default async function AdminLoginPage({ params }: { params: Promise<{ locale: string }> }) {
+  const home = (await params).locale === 'ur' ? '/ur/admin' : '/admin';
+  if (await getServerSession().catch(() => null)) redirect(home);
+  return <AdminLoginForm localeAware home={home} />;
 }

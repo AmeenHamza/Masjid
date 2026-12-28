@@ -1,11 +1,6 @@
-import { json } from '@/lib/api';
-import { getServerSession } from '@/features/auth/server/session';
+import { requireSession } from '@/features/auth/server/authorize';
+import { handleErrors, json } from '@/lib/api';
 
-export async function GET() {
-  const session = await getServerSession();
-  if (!session) {
-    return json({ ok: false, session: null }, { status: 401 });
-  }
+export const dynamic = 'force-dynamic';
 
-  return json({ ok: true, session });
-}
+export const GET = handleErrors(async () => json({ ok: true, session: await requireSession() }));

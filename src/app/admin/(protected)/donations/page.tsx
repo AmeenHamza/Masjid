@@ -1,6 +1,8 @@
+import { can } from '@/features/auth/permissions';
+import { restrictedPage } from '@/features/admin/server/admin-page';
 import { GroupedRecordPanel } from '@/features/admin/components/grouped-record-panel';
 
-export default function DonationsAdminPage() {
+function DonationsAdminPage() {
   return (
     <GroupedRecordPanel
       title="Donations"
@@ -46,3 +48,5 @@ export default function DonationsAdminPage() {
     />
   );
 }
+
+export default restrictedPage((session) => can(session, 'donations', 'view'), DonationsAdminPage);
