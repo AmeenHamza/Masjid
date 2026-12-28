@@ -195,6 +195,7 @@ export function ResourceForm({ fields, defaultValues, onSubmit, submitLabel = 'S
                       playsInline
                     />
                   ) : (
+                    // eslint-disable-next-line @next/next/no-img-element -- the file was only just chosen
                     <img src={mediaUrl} alt="Uploaded media preview" className="h-48 w-full object-cover sm:h-60" />
                   )}
                   {!isDisabled ? (

@@ -9,6 +9,8 @@ import { createRecord, updateRecord } from '@/features/admin/server/record-servi
 import { RequestError } from '@/server/request-error';
 import { rateLimit } from '@/lib/rate-limit';
 import { ACTIVE_FIRST, normalizePrayerTimes, savePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
+import { changePrayerTimes, notifyAnnouncement, notifyNewProject } from '@/features/notifications/server/automatic';
+import { hasValidDays, type StoredAnnouncement } from '@/features/announcements/announcement';
 import { saveRentMonth } from '@/features/shops/server/rent-service';
 import { getPeriodOf, getTodayKey } from '@/lib/calculations';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
@@ -158,6 +160,8 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
     return apiError('Validation failed', 400, parsed.error.flatten());
   }
 
+  if (collection === 'announcements' && !hasValidDays(parsed.data)) return apiError('The last day cannot be before the first day.', 400);
+
   await connectToDatabase();
 
   let existingStaffRecordId: unknown = null;
@@ -195,7 +199,7 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
 
   try {
     if (collection === 'prayer-times') {
-      const { item, created } = await savePrayerTimes(parsed.data, session, check);
+      const { item, created } = await changePrayerTimes(session, () => savePrayerTimes(parsed.data, session, check));
       revalidatePublicData(collection);
       return json({ ok: true, item }, { status: created ? 201 : 200 });
     }
@@ -221,6 +225,8 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
     const created = await createRecord(collection as ResourceKey, parsed.data, session);
 
     revalidatePublicData(collection);
+    if (collection === 'announcements') notifyAnnouncement(created as unknown as StoredAnnouncement, session);
+    if (collection === 'projects') notifyNewProject(created as unknown as { _id: unknown; title: string }, session);
     return json({ ok: true, item: created }, { status: 201 });
   } catch (error) {
     if (error instanceof RequestError) return apiError(error.message, error.status);

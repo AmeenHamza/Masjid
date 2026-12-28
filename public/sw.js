@@ -1,6 +1,6 @@
 /*
  * Runs in the visitor's browser, also when the site is closed.
- * It keeps one page for when there is no connection, and nothing else: no
+ * It shows notifications and keeps one page for when there is no connection: no
  * admin page, no records and no API answer is ever stored here.
  * The address it is loaded from carries the version and the language.
  */
@@ -64,4 +64,57 @@ self.addEventListener('fetch', (event) => {
       throw error;
     }));
   }
+});
+
+/** Opens only pages of this site. */
+const readPage = (address) => {
+  try {
+    const url = new URL(address || '/', self.location.origin);
+    return url.origin === self.location.origin ? url.href : self.location.origin;
+  } catch {
+    return self.location.origin;
+  }
+};
+
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {
+    // Shown without details below: a browser takes the permission away if nothing appears.
+  }
+  event.waitUntil(self.registration.showNotification(message.title || 'Jamia Masjid Noorani', {
+    body: message.body || '',
+    tag: message.tag,
+    renotify: Boolean(message.tag),
+    lang: message.language || LANGUAGE,
+    dir: (message.language || LANGUAGE) === 'ur' ? 'rtl' : 'ltr',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/badge-96.png',
+    data: { url: readPage(message.url) }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = readPage(event.notification.data?.url);
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window' });
+    const open = windows.find((client) => client.url === url);
+    return open ? open.focus() : self.clients.openWindow(url);
+  })());
+});
+
+// Browsers sometimes replace the address messages are sent to.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  if (!event.oldSubscription) return;
+  event.waitUntil((async () => {
+    const renewed = event.newSubscription || await self.registration.pushManager.subscribe(event.oldSubscription.options);
+    const { endpoint, keys } = renewed.toJSON();
+    await fetch('/api/public/push', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint, keys, replaces: event.oldSubscription.endpoint })
+    });
+  })());
 });

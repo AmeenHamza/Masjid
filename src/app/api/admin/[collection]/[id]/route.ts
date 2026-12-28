@@ -6,6 +6,8 @@ import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-
 import { deleteRecords, updateRecord } from '@/features/admin/server/record-service';
 import { RequestError } from '@/server/request-error';
 import { normalizePrayerTimes, updatePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
+import { hasValidDays, type StoredAnnouncement } from '@/features/announcements/announcement';
+import { changePrayerTimes, notifyAnnouncement } from '@/features/notifications/server/automatic';
 import { updateRentMonth } from '@/features/shops/server/rent-service';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
 
@@ -34,6 +36,7 @@ export const PATCH = handleErrors(async (request: Request, { params }: Params) =
   const parsed = resource.schema.partial().safeParse(body);
   if (!parsed.success) return apiError('Validation failed', 400, parsed.error.flatten());
 
+  if (collection === 'announcements' && !hasValidDays(parsed.data)) return apiError('The last day cannot be before the first day.', 400);
   if (!isValidObjectId(id)) return apiError('Record not found', 404);
 
   await connectToDatabase();
@@ -46,11 +49,12 @@ export const PATCH = handleErrors(async (request: Request, { params }: Params) =
     }
 
     const updated = collection === 'prayer-times'
-      ? await updatePrayerTimes(id, parsed.data, session)
+      ? await changePrayerTimes(session, () => updatePrayerTimes(id, parsed.data, session))
       : await updateRecord(collection as ResourceKey, id, sentFields(parsed.data, body), session);
     if (!updated) return apiError('Record not found', 404);
 
     revalidatePublicData(collection);
+    if (collection === 'announcements') notifyAnnouncement(updated as unknown as StoredAnnouncement, session);
     return json({ ok: true, item: updated });
   } catch (error) {
     if (error instanceof RequestError) return apiError(error.message, error.status);
@@ -71,7 +75,9 @@ export const DELETE = handleErrors(async (request: Request, { params }: Params) 
   try {
     await connectToDatabase();
     const wholeAccount = new URL(request.url).searchParams.get('scope') === 'account';
-    const result = await deleteRecords(collection as ResourceKey, id, wholeAccount, session);
+    const result = await (collection === 'prayer-times'
+      ? changePrayerTimes(session, () => deleteRecords(collection, id, wholeAccount, session))
+      : deleteRecords(collection as ResourceKey, id, wholeAccount, session));
     revalidatePublicData(collection);
     return json({ ok: true, ...result });
   } catch (error) {

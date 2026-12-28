@@ -1,3 +1,4 @@
+import { Announcement } from '@/features/announcements/models/Announcement';
 import { AdminUser } from '@/features/auth/models/AdminUser';
 import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
 import { IncomeRecord } from '@/features/finance/models/IncomeRecord';
@@ -14,7 +15,7 @@ import { Project } from '@/features/content/models/Project';
 import { GalleryItem } from '@/features/content/models/GalleryItem';
 import { HeroSlide } from '@/features/content/models/HeroSlide';
 import { MasjidSettings } from '@/features/settings/models/MasjidSettings';
-import { adminLoginSchema, donationSchema, expenseRecordSchema, fitrahRecordSchema, galleryItemSchema, heroSlideSchema, incomeRecordSchema, madrasaRecordSchema, mosqueBeddingSchema, prayerTimesSchema, projectSchema, ramadanDonationSchema, ramadanExpenseSchema, settingsSchema, shopRecordSchema, staffRecordSchema } from '@/features/admin/validators';
+import { adminLoginSchema, announcementSchema, donationSchema, expenseRecordSchema, fitrahRecordSchema, galleryItemSchema, heroSlideSchema, incomeRecordSchema, madrasaRecordSchema, mosqueBeddingSchema, prayerTimesSchema, projectSchema, ramadanDonationSchema, ramadanExpenseSchema, settingsSchema, shopRecordSchema, staffRecordSchema } from '@/features/admin/validators';
 
 export const resourceMap = {
   'prayer-times': { model: PrayerTimes, schema: prayerTimesSchema, title: 'Prayer Times' },
@@ -31,6 +32,7 @@ export const resourceMap = {
   projects: { model: Project, schema: projectSchema, title: 'Projects' },
   gallery: { model: GalleryItem, schema: galleryItemSchema, title: 'Gallery' },
   'hero-slides': { model: HeroSlide, schema: heroSlideSchema, title: 'Hero Slides' },
+  announcements: { model: Announcement, schema: announcementSchema, title: 'Announcements' },
   settings: { model: MasjidSettings, schema: settingsSchema, title: 'Settings' }
 } as const;
 

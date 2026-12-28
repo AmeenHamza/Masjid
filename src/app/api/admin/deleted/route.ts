@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { apiError, handleErrors, json } from '@/lib/api';
 import { can } from '@/features/auth/permissions';
 import { assertAllowed, requireSession } from '@/features/auth/server/authorize';
+import { changePrayerTimes } from '@/features/notifications/server/automatic';
 import { listDeleted, restoreRecords } from '@/features/admin/server/record-service';
 import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-map';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
@@ -28,7 +29,9 @@ export const POST = handleErrors(async (request: Request) => {
 
   const resource = parsed.data.resource as ResourceKey;
   assertAllowed(session, resource, 'restore');
-  const result = await restoreRecords(resource, parsed.data.group, session);
+  const result = await (resource === 'prayer-times'
+    ? changePrayerTimes(session, () => restoreRecords(resource, parsed.data.group, session))
+    : restoreRecords(resource, parsed.data.group, session));
   revalidatePublicData(resource);
   return json({ ok: true, ...result });
 }, 'Unable to restore record');

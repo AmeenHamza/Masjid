@@ -166,6 +166,21 @@ export const heroSlideSchema = z.object({
   active: z.boolean().default(true)
 });
 
+export const announcementSchema = z.object({
+  style: z.enum(['Banner', 'Popup']),
+  titleEn: z.string().trim().min(1).max(120),
+  titleUr: z.string().trim().min(1).max(120),
+  textEn: z.string().trim().max(1000).optional(),
+  textUr: z.string().trim().max(1000).optional(),
+  amount: z.number().min(0).optional(),
+  buttonEn: z.string().trim().max(40).optional(),
+  buttonUr: z.string().trim().max(40).optional(),
+  buttonLink: fileAddress.optional().or(z.literal('')),
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date(),
+  active: z.boolean().default(true)
+});
+
 export const settingsSchema = z.object({
   masjidName: z.string().min(1),
   madrasaName: z.string().optional(),

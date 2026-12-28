@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import type { Model } from 'mongoose';
+import { Announcement } from '../../src/features/announcements/models/Announcement';
 import { AdminUser } from '../../src/features/auth/models/AdminUser';
 import { GalleryItem } from '../../src/features/content/models/GalleryItem';
 import { Project } from '../../src/features/content/models/Project';
@@ -16,6 +17,8 @@ import { calculateRentMonth, getCurrentPeriod, getPreviousPeriod, getTodayKey, t
 export const SAMPLE_ADMIN = { email: 'admin@example.test', password: 'local-sample-only' };
 
 const dateIn = ({ year, month }: Period, day = 5) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+const daysFromNow = (days: number) => new Date(Date.parse(getTodayKey()) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** Collections insertSampleData writes to. */
 export const SAMPLE_MODELS = [ShopRecord, Donation, IncomeRecord, ExpenseRecord, PrayerTimes];
@@ -59,6 +62,16 @@ export const SAMPLE_COLLECTIONS: Array<{ model: Model<any>; records: () => objec
       { title: 'Sample: masjid in the evening', mediaType: 'image', url: '/sample/masjid-evening.jpg', caption: 'Made-up picture', order: 2 },
       { title: 'Sample: courtyard', mediaType: 'image', url: '/sample/courtyard.jpg', caption: 'Made-up picture', order: 3 }
     ]
+  },
+  {
+    model: Announcement,
+    records: () => {
+      const shown = { startDate: getTodayKey(), endDate: daysFromNow(60), active: true };
+      return [
+        { style: 'Banner', titleEn: 'Sample banner', titleUr: 'نمونہ بینر', textEn: 'This is made-up text.', textUr: 'یہ فرضی متن ہے۔', buttonEn: 'See projects', buttonUr: 'منصوبے دیکھیں', buttonLink: '/projects', ...shown },
+        { style: 'Popup', titleEn: 'Sample announcement', titleUr: 'نمونہ اعلان', textEn: 'This is made-up text to show how an announcement looks.', textUr: 'یہ فرضی متن ہے تاکہ دیکھا جا سکے کہ اعلان کیسا نظر آتا ہے۔', amount: 25000, buttonEn: 'See donations', buttonUr: 'عطیات دیکھیں', buttonLink: '/donations', ...shown }
+      ];
+    }
   }
 ];
 

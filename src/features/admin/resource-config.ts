@@ -264,6 +264,26 @@ export const adminResources: ResourceConfig[] = [
     ]
   },
   {
+    key: 'announcements',
+    title: 'Announcements',
+    apiPath: `${apiBase}/admin/announcements`,
+    searchKeys: ['titleEn', 'titleUr'],
+    fields: [
+      { name: 'style', label: 'Shown as', type: 'select', options: [{ label: 'Banner', value: 'Banner' }, { label: 'Popup', value: 'Popup' }] },
+      { name: 'active', label: 'Switched on', type: 'checkbox' },
+      { name: 'startDate', label: 'First day', type: 'date' },
+      { name: 'endDate', label: 'Last day', type: 'date' },
+      { name: 'titleEn', label: 'Title in English', type: 'text' },
+      { name: 'titleUr', label: 'Title in Urdu', type: 'text' },
+      { name: 'textEn', label: 'Text in English', type: 'textarea' },
+      { name: 'textUr', label: 'Text in Urdu', type: 'textarea' },
+      { name: 'amount', label: 'Amount in rupees (optional)', type: 'number' },
+      { name: 'buttonLink', label: 'Button opens (optional)', type: 'text' },
+      { name: 'buttonEn', label: 'Button in English', type: 'text' },
+      { name: 'buttonUr', label: 'Button in Urdu', type: 'text' }
+    ]
+  },
+  {
     key: 'settings',
     title: 'Settings',
     apiPath: `${apiBase}/admin/settings`,

@@ -57,6 +57,7 @@ It never changes or deletes anything, and never runs in Production. The build lo
 | `MONGO_URI` | yes | Live database. In Vercel, tick **Production only** |
 | `JWT_SECRET` | yes | At least 32 random characters. Changing it logs every admin out once |
 | `NEXT_PUBLIC_APP_URL` | yes | `https://www.jamiamasjidnoorani.com` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for notifications | See [notifications.md](notifications.md) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | |
 | `TEST_MONGO_URI` | no | In Vercel, tick **Preview** and **Development** only |
 | `APP_ENV` | only outside Vercel | `production`, on the live host only |

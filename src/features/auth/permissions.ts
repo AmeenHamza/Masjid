@@ -20,6 +20,9 @@ export const SECTION_ACTIONS = {
   projects: ALL,
   gallery: ALL,
   'hero-slides': ALL,
+  announcements: ALL,
+  /** "add" sends a message to visitors. */
+  notifications: ['view', 'add'],
   settings: ['view', 'edit'],
   history: ['view']
 } as const satisfies Record<string, readonly Action[]>;

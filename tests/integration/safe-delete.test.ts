@@ -77,7 +77,8 @@ const EXAMPLES: Record<Exclude<ResourceKey, 'settings'>, object> = {
   'fitrah-records': { familyName: 'A', type: 'Fitrah', membersCount: 2, amount: 100, year: now.year },
   projects: { title: 'A', description: 'D', status: 'Incomplete', targetAmount: 100, collectedAmount: 40 },
   gallery: { title: 'A', mediaType: 'image', url: 'https://example.test/a.jpg' },
-  'hero-slides': { title: 'A', imageUrl: 'https://example.test/a.jpg', active: true }
+  'hero-slides': { title: 'A', imageUrl: 'https://example.test/a.jpg', active: true },
+  announcements: { style: 'Banner', titleEn: 'A', titleUr: 'A', startDate: getTodayKey(), endDate: getTodayKey(), active: true }
 };
 
 /** Everything a visitor can see, from the same functions the pages and PDFs use. */
@@ -114,7 +115,7 @@ describe('safe delete', () => {
     expect((await read(await getStaffList())).body.items).toEqual([]);
 
     const items = await deleted();
-    expect(items).toHaveLength(14);
+    expect(items).toHaveLength(Object.keys(EXAMPLES).length);
     expect(items[0].deletedBy).toBe('admin@example.test');
     for (const item of items) expect((await undo(item)).status, item.resource).toBe(200);
     for (const [collection, original] of originals) {

@@ -8,7 +8,7 @@ type RecordValues = Record<string, unknown>;
 export type AuditEntry = { action: AuditAction; resource: string; before?: RecordValues | null; after?: RecordValues | null };
 
 const IGNORED = new Set(['_id', 'addedBy', 'createdAt', 'updatedAt', 'rentHistory', 'deletedAt', 'deletedBy', 'deleteGroup', 'deletedOpeningBalance']);
-const LABEL_FIELDS = ['shopName', 'title', 'donorName', 'familyName', 'studentName', 'staffName', 'itemName', 'name', 'masjidName'];
+const LABEL_FIELDS = ['shopName', 'title', 'donorName', 'familyName', 'studentName', 'staffName', 'itemName', 'name', 'masjidName', 'titleEn'];
 
 /** A short name for a record that an admin will recognise. */
 export function describeRecord(record: RecordValues): string {

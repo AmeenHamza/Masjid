@@ -232,7 +232,9 @@
     "noReceiptNo": "No receipt number",
     "users": "Users",
     "visibility": "What Visitors See",
-    "signedInAs": "Signed in as"
+    "signedInAs": "Signed in as",
+    "announcements": "Announcements",
+    "notifications": "Notifications"
   },
   "auth": {
     "email": "Email",
@@ -424,7 +426,18 @@
     "permissions": "Permissions",
     "disabled": "Disabled",
     "hidden": "Hidden",
-    "password": "Password"
+    "password": "Password",
+    "style": "Shown as",
+    "titleEn": "Title in English",
+    "titleUr": "Title in Urdu",
+    "textEn": "Text in English",
+    "textUr": "Text in Urdu",
+    "bodyEn": "Text in English",
+    "bodyUr": "Text in Urdu",
+    "buttonEn": "Button in English",
+    "buttonUr": "Button in Urdu",
+    "buttonLink": "Button opens",
+    "topic": "Subject"
   },
   "sections": {
     "prayer-times": "Prayer times",
@@ -445,7 +458,9 @@
     "settings": "Settings",
     "admin-users": "Users",
     "visibility": "What Visitors See",
-    "history": "Change History"
+    "history": "Change History",
+    "announcements": "Announcements",
+    "notifications": "Notifications"
   },
   "receiptSearch": {
     "title": "Search by Receipt No.",
@@ -575,5 +590,50 @@
     "timesOld": "These are not the times of today. They may have changed since.",
     "noTimes": "No prayer times are stored on this device yet.",
     "retry": "Try again"
+  },
+  "push": {
+    "open": "Get notifications",
+    "title": "What should we tell you about?",
+    "intro": "Your browser asks for permission after you press the button below.",
+    "install": "On an iPhone, first add this site to the Home Screen: tap Share, then \"Add to Home Screen\". Then open it from there and choose again.",
+    "save": "Turn on",
+    "turnOff": "Turn off",
+    "close": "Close",
+    "saved": "Notifications are on.",
+    "stopped": "Notifications are off.",
+    "denied": "Your browser blocks notifications for this site. Allow them in the settings of the browser and try again.",
+    "failed": "That did not work. Please try again.",
+    "chooseOne": "Choose at least one.",
+    "topics": {
+      "prayer-times": "Prayer time changes",
+      "announcements": "Announcements",
+      "ramadan": "Ramadan",
+      "projects": "Projects"
+    },
+    "timesChanged": "Prayer times have changed",
+    "newProject": "New project: {title}",
+    "adminTitle": "Notifications",
+    "adminDescription": "Send a message to the phones of visitors who asked for it. New prayer times, announcements and projects are sent by themselves when they are saved.",
+    "topic": "Subject (people who chose it)",
+    "opens": "Page that opens",
+    "titleEn": "Title in English",
+    "titleUr": "Title in Urdu",
+    "bodyEn": "Text in English",
+    "bodyUr": "Text in Urdu",
+    "preview": "Preview",
+    "willReach": "{topic}: {count} people chose this subject.",
+    "send": "Send now",
+    "sending": "Sending…",
+    "backToText": "Change the text",
+    "history": "Sent messages",
+    "noHistory": "Nothing has been sent yet.",
+    "automatic": "sent by itself",
+    "result": "Received: {delivered}. Failed: {failed}. No longer there: {removed}.",
+    "sendFailed": "The message could not be sent.",
+    "notSetUp": "Notifications are not set up on the server yet. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT; docs/notifications.md explains how."
+  },
+  "announcements": {
+    "close": "Close",
+    "region": "Announcement"
   }
 }

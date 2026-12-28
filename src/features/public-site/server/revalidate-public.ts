@@ -17,6 +17,7 @@ const collectionTags: Record<string, string[]> = {
   projects: ['public-projects', 'public-summary-metrics'],
   gallery: ['public-gallery'],
   'hero-slides': ['public-hero-slides'],
+  announcements: ['public-announcements'],
   settings: ['public-site-settings'],
   'staff-records': ['public-staff-records']
 };

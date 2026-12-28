@@ -77,7 +77,7 @@ describe('preview database setup', () => {
     await collection('galleryitems').insertOne({ title: 'gone', deletedAt: new Date() });
     const { code, log } = await preview();
     expect(code).toBe(0);
-    expect(log).toContain('added to empty collections: ramadandonations, ramadanexpenses, fitrahrecords.');
+    expect(log).toContain('added to empty collections: ramadandonations, ramadanexpenses, fitrahrecords, announcements.');
     expect(await collection('ramadandonations').countDocuments()).toBe(2);
     expect(await collection('ramadanexpenses').countDocuments()).toBe(2);
     expect(await collection('fitrahrecords').countDocuments()).toBe(3);

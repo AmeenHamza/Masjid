@@ -90,6 +90,10 @@ function getNewRecordDefaults(resourceKey: string) {
     return { mediaType: 'image', order: 0 };
   }
 
+  if (resourceKey === 'announcements') {
+    return { style: 'Banner', startDate: todayKey, endDate: todayKey, active: true };
+  }
+
   if (resourceKey === 'hero-slides') {
     return { order: 0, active: true };
   }
