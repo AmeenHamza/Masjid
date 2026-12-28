@@ -71,11 +71,14 @@ export function getMonthName(month: unknown): string {
   return MONTH_NAMES[Number(month) - 1] ?? '-';
 }
 
+export function formatMonthName(month: number, locale: 'en' | 'ur' = 'en'): string {
+  if (locale === 'en') return getMonthName(month);
+  return new Intl.DateTimeFormat('ur-PK', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month - 1, 1)));
+}
+
 /** "July 2026", or the same in Urdu. */
 export function formatPeriod({ month, year }: Period, locale: 'en' | 'ur' = 'en'): string {
-  if (locale === 'en') return `${getMonthName(month)} ${year}`;
-  const monthName = new Intl.DateTimeFormat('ur-PK', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 1)));
-  return `${monthName} ${year}`;
+  return `${formatMonthName(month, locale)} ${year}`;
 }
 
 /** 0 means "all" for both month and year, as in the page filters. */

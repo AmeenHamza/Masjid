@@ -10,7 +10,7 @@
     "projects": "Projects",
     "admin": "Admin",
     "switchLanguage": "Switch language",
-    "darkMode": "Dark mode",
+    "darkMode": "Light or dark colours",
     "lightMode": "Light mode",
     "showMore": "Show More",
     "search": "Search",
@@ -78,7 +78,13 @@
     "ramadan": "Ramadan",
     "general": "General",
     "families": "Families",
-    "prayerTimes": "Prayer Times"
+    "prayerTimes": "Prayer Times",
+    "menu": "Menu",
+    "pages": "Pages",
+    "skipToContent": "Skip to the content",
+    "masjidName": "Jamia Masjid Noorani & Madrasa",
+    "address": "Korangi No. 1, Karachi, Pakistan",
+    "listedTotal": "Total of the records listed"
   },
   "nav": {
     "income": "Income",
@@ -95,18 +101,18 @@
   "pages": {
     "income": {
       "title": "Income",
-      "subtitle": "Monthly and yearly income records from the admin panel."
+      "subtitle": "Donations and shop rent received, with other income listed below."
     },
     "expense": {
       "title": "Expense",
-      "subtitle": "Monthly and yearly expense records from the admin panel."
+      "subtitle": "What the masjid and madrasa spent."
     },
     "shop": {
       "title": "Shop",
-      "subtitle": "Shop records with ownership, rent, and balance details."
+      "subtitle": "Rent received from every shop and what is still owed."
     },
     "allShops": "All Shops",
-    "allOwners": "All Owners",
+    "allOwners": "All tenants",
     "allSources": "All Sources",
     "allCategories": "All Categories",
     "allMonths": "All Months",
@@ -114,31 +120,41 @@
     "downloadReport": "Download Monthly Report (PDF)",
     "donations": {
       "title": "Donations",
-      "subtitle": "Switch between Friday and Box donation records."
+      "subtitle": "Friday, box, masjid and madrasa donations."
     },
     "ramadan": {
       "title": "Ramadan",
-      "subtitle": "Switch between Ramadan donations, Ramadan expenses, and fitrah records."
+      "subtitle": "Donations, expenses and fitrah of Ramadan."
     },
     "ramadanDonation": {
       "title": "Ramadan Donation",
-      "subtitle": "Ramadan donation records connected to the admin panel."
+      "subtitle": "Donations received for Ramadan."
     },
     "ramadanExpense": {
       "title": "Ramadan Expense",
-      "subtitle": "Ramadan expense records connected to the admin panel."
+      "subtitle": "What was spent in Ramadan."
     },
     "fitrah": {
       "title": "Fitrah",
-      "subtitle": "Fitrah records and family entries."
+      "subtitle": "Fitrah received from families."
     },
     "projects": {
       "title": "Projects",
-      "subtitle": "Active, upcoming, and completed masjid projects."
+      "subtitle": "Current, coming and finished projects of the masjid."
     },
     "gallery": {
       "title": "Gallery",
-      "subtitle": "Images and videos uploaded by the admin team."
+      "subtitle": "Pictures and videos of the masjid."
+    },
+    "zakat": {
+      "title": "Zakat",
+      "subtitle": "Zakat received from families."
+    },
+    "donationViews": {
+      "friday": "Friday donations",
+      "box": "Box donations",
+      "masjid": "Masjid donations",
+      "madrasa": "Madrasa donations"
     }
   },
   "home": {
@@ -153,7 +169,11 @@
     "galleryHeading": "Gallery",
     "recentMedia": "Recent Media",
     "defaultNotice": "Contact the masjid and madrasa administration for details.",
-    "footerAddress": "Korangi No. 1, Karachi, Pakistan"
+    "footerAddress": "Korangi No. 1, Karachi, Pakistan",
+    "previousPicture": "Previous picture",
+    "nextPicture": "Next picture",
+    "totalsHeading": "This month",
+    "pagesHeading": "All records"
   },
   "prayers": {
     "fajr": "Fajr",
@@ -517,5 +537,30 @@
   "notFound": {
     "title": "This page does not exist",
     "home": "Go to Home"
+  },
+  "recordsPage": {
+    "show": "Show",
+    "records": "Records",
+    "empty": "No records for this choice.",
+    "download": "Download PDF report",
+    "preparing": "Preparing the PDF…",
+    "downloadFailed": "The PDF could not be made. Please try again.",
+    "pages": "Pages of this list",
+    "position": "Page {page} of {count}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "staffAttendance": {
+    "heading": "Today's staff attendance",
+    "unavailable": "Attendance is not available right now.",
+    "recordsUnavailable": "The records cannot be loaded right now. Please try again in a few minutes.",
+    "details": "Whole month",
+    "present": "Present",
+    "absent": "Absent",
+    "roles": {
+      "Imam": "Imam",
+      "Muazzin": "Muazzin",
+      "Khadim": "Khadim"
+    }
   }
 }

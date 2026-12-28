@@ -1,81 +1,31 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
-import { usePathname, useSearchParams } from 'next/navigation';
+import type { Locale } from '@/i18n/config';
 
-const LOCALE_KEY = 'site-locale';
-
-function setLocaleCookie(locale: 'en' | 'ur') {
-  document.cookie = `NEXT_LOCALE=${locale}; path=/; max-age=31536000; samesite=lax`;
-}
-
-function getLocaleCookie() {
-  const pair = document.cookie
-    .split('; ')
-    .find((cookie) => cookie.startsWith('NEXT_LOCALE='));
-
-  return pair?.split('=')[1];
-}
-
-export function LanguageSwitcher() {
-  const locale = useLocale();
-  const t = useTranslations('common');
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const savedLocale = localStorage.getItem(LOCALE_KEY);
-    if (savedLocale !== 'en' && savedLocale !== 'ur') {
-      localStorage.setItem(LOCALE_KEY, locale);
-      setLocaleCookie(locale as 'en' | 'ur');
-      return;
-    }
-
-    const cookieLocale = getLocaleCookie();
-    if (cookieLocale !== savedLocale) {
-      setLocaleCookie(savedLocale);
-    }
-
-    if (savedLocale !== locale) {
-      window.location.reload();
-    }
-  }, [locale]);
-
-  function goToLocale(targetLocale: 'en' | 'ur') {
-    if (targetLocale === locale) {
-      return;
-    }
-
-    localStorage.setItem(LOCALE_KEY, targetLocale);
-    setLocaleCookie(targetLocale);
-
-    const cleanPath = pathname || '/';
-    const queryString = searchParams.toString();
-    const targetPath = queryString ? `${cleanPath}?${queryString}` : cleanPath;
-    window.location.assign(targetPath);
+/** The choice is kept for a year. The address stays the same in both languages. */
+export function LanguageSwitcher({ locale, label }: { locale: Locale; label: string }) {
+  function choose(target: Locale) {
+    document.cookie = `NEXT_LOCALE=${target}; path=/; max-age=31536000; samesite=lax`;
+    const path = window.location.pathname.replace(/^\/(en|ur)(?=\/|$)/, '') || '/';
+    window.location.assign(path + window.location.search);
   }
 
-  return (
-    <div
-      className="inline-flex h-10 items-center gap-1 rounded-full border border-emerald-900/20 bg-white/70 p-1 text-xs font-semibold text-slate-800 backdrop-blur dark:border-white/15 dark:bg-white/5 dark:text-slate-100"
-      aria-label={t('switchLanguage')}
-      role="group"
+  const option = (target: Locale, text: string) => (
+    <button
+      type="button"
+      lang={target}
+      aria-pressed={locale === target}
+      onClick={() => locale !== target && choose(target)}
+      className="min-h-11 rounded-full px-4 text-sm font-semibold aria-pressed:bg-emerald-700 aria-pressed:text-white"
     >
-      <button
-        type="button"
-        onClick={() => goToLocale('en')}
-        className={`rounded-full px-3 py-1.5 transition ${locale === 'en' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/10'}`}
-      >
-        {t('languageEnglish')}
-      </button>
-      <button
-        type="button"
-        onClick={() => goToLocale('ur')}
-        className={`rounded-full px-3 py-1.5 transition ${locale === 'ur' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/10'}`}
-      >
-        {t('languageUrdu')}
-      </button>
+      {text}
+    </button>
+  );
+
+  return (
+    <div role="group" aria-label={label} className="inline-flex items-center rounded-full border border-slate-300 dark:border-white/15">
+      {option('en', 'English')}
+      {option('ur', 'اردو')}
     </div>
   );
 }

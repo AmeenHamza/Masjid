@@ -1,9 +1,7 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2, Printer } from 'lucide-react';
-import jsPDF from 'jspdf';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -51,16 +49,17 @@ function statusBadgeClass(status: AttendanceStatus) {
   return 'bg-rose-100 text-rose-700';
 }
 
-interface StaffAttendanceModalProps {
+export interface StaffAttendanceModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   role: 'Imam' | 'Muazzin' | 'Khadim';
   staffName: string | null;
   locale?: 'en' | 'ur';
+  /** Shown when the records cannot be read. */
+  unavailable: string;
 }
 
-export function StaffAttendanceModal({ open, onOpenChange, role, staffName, locale = 'en' }: StaffAttendanceModalProps) {
-  const t = useTranslations('unavailable');
+export function StaffAttendanceModal({ open, onOpenChange, role, staffName, locale = 'en', unavailable }: StaffAttendanceModalProps) {
   const [current] = useState(() => getCurrentPeriod());
   const [month, setMonth] = useState(current.month);
   const [year, setYear] = useState(current.year);
@@ -212,8 +211,9 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
     }
   }
 
-  function downloadPdf() {
+  async function downloadPdf() {
     if (!data) return;
+    const { default: jsPDF } = await import('jspdf');
     const siteTitle = settings?.masjidName || 'Masjid';
     const monthLabel = getMonthName(month);
 
@@ -404,7 +404,7 @@ export function StaffAttendanceModal({ open, onOpenChange, role, staffName, loca
           ) : null}
 
           <div className="max-h-[45vh] space-y-2 overflow-y-auto pr-1">
-            {!loading && !data ? <p role="alert" className="py-8 text-center text-sm text-rose-700">{t('records')}</p> : null}
+            {!loading && !data ? <p role="alert" className="py-8 text-center text-sm text-rose-700">{unavailable}</p> : null}
             {!loading && data && data.days.length === 0 ? (
               <p className="py-8 text-center text-sm text-slate-500">
                 {locale === 'ur' ? 'اس مہینے کا کوئی ریکارڈ نہیں ملا۔' : 'No attendance found for this month.'}

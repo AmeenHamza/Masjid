@@ -9,12 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 type AdminLoginFormProps = {
-  localeAware?: boolean;
   /** Where to go after signing in. */
   home?: string;
 };
 
-export function AdminLoginForm({ localeAware = false, home = '/admin' }: AdminLoginFormProps) {
+export function AdminLoginForm({ home = '/admin' }: AdminLoginFormProps) {
   const router = useRouter();
   const t = useTranslations('auth');
   const [loading, setLoading] = useState(false);
@@ -49,8 +48,8 @@ export function AdminLoginForm({ localeAware = false, home = '/admin' }: AdminLo
   }
 
   return (
-    <main className={`grid min-h-screen place-items-center px-4 text-white ${localeAware ? 'bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.16),_transparent_35%),linear-gradient(180deg,#0f172a,#111827)]' : 'bg-[radial-gradient(circle_at_10%_10%,_rgba(13,148,136,0.22),_transparent_34%),radial-gradient(circle_at_90%_12%,_rgba(249,115,22,0.18),_transparent_28%),linear-gradient(180deg,#06211f,#0b2c28)]'}`}>
-      <Card className={`reveal w-full max-w-md p-6 text-white ${localeAware ? 'border-white/10 bg-white/10' : 'border-white/20 bg-white/12 shadow-[0_30px_90px_rgba(0,0,0,0.35)] backdrop-blur-xl'} sm:p-8`}>
+    <main className="grid min-h-screen place-items-center bg-slate-900 px-4 text-white">
+      <Card className="reveal w-full max-w-md border-white/20 bg-white/10 p-6 text-white sm:p-8">
         <h1 className="text-3xl font-black tracking-tight">{t('signInTitle')}</h1>
         <p className="mt-2 text-sm text-white/75">{t('adminLoginDescription')}</p>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

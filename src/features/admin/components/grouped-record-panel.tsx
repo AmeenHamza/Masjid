@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getResourceConfig, type FieldConfig } from '@/features/admin/resource-config';
 import { RecordDetailsModal } from '@/features/admin/components/record-details-modal';
-import { buildMonthlyReportPdf, type ReportColumn } from '@/features/reports/monthly-report-pdf';
+import type { ReportColumn } from '@/features/reports/monthly-report-pdf';
 import { buildPeriodLabel, getCurrentPeriod, MONTH_NAMES, sumAmounts } from '@/lib/calculations';
 
 type GroupTab = {
@@ -218,7 +218,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs: allTabs }: Props) {
     }
   }
 
-  function downloadReport() {
+  async function downloadReport() {
     if (!resource || !activeTab) return;
     const periodLabel = buildPeriodLabel(filterMonth, filterYear);
     const reportColumns: ReportColumn[] = fields.map((field) => ({
@@ -228,6 +228,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs: allTabs }: Props) {
     }));
     const hasAmountField = fields.some((field) => field.name.toLowerCase() === 'amount');
     const totalAmount = hasAmountField ? sumAmounts(filteredItems) : 0;
+    const { buildMonthlyReportPdf } = await import('@/features/reports/monthly-report-pdf');
     const pdf = buildMonthlyReportPdf({
       siteTitle: reportSettings.masjidName || 'Masjid',
       reportTitle: `${activeTab.label} Report`,

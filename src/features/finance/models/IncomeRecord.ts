@@ -20,5 +20,6 @@ const IncomeRecordSchema = new Schema(
 );
 
 IncomeRecordSchema.plugin(softDelete);
+IncomeRecordSchema.index({ year: -1, month: -1 });
 
 export const IncomeRecord = createModel('IncomeRecord', IncomeRecordSchema);

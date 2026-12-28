@@ -41,7 +41,7 @@ import { ReceiptSearch } from '@/features/shops/components/receipt-search';
 import { ShopDetailsModal } from '@/features/shops/components/shop-details-modal';
 import { RecordDetailsModal } from '@/features/admin/components/record-details-modal';
 import { StaffManagePanel } from '@/features/staff/components/staff-manage-panel';
-import { buildMonthlyReportPdf, type ReportColumn } from '@/features/reports/monthly-report-pdf';
+import type { ReportColumn } from '@/features/reports/monthly-report-pdf';
 
 const BALANCE_COLORS = { green: 'text-emerald-700', amber: 'text-amber-600', red: 'text-rose-600' };
 
@@ -568,7 +568,8 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   // "All Shops — All Records".
   const shopReportHeaderLabel = `${filterShopName || 'All Shops'} — ${buildPeriodLabel(filterMonth, filterYear)}`;
 
-  function downloadShopMonthlyReport() {
+  async function downloadShopMonthlyReport() {
+    const { buildMonthlyReportPdf } = await import('@/features/reports/monthly-report-pdf');
     const pdf = buildMonthlyReportPdf({
       siteTitle: reportSiteTitle,
       reportTitle: 'Shop Rent Report',
@@ -581,7 +582,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
     pdf.save(`shop-rent-report-${shopReportHeaderLabel.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`);
   }
 
-  function downloadResourceMonthlyReport() {
+  async function downloadResourceMonthlyReport() {
     const periodLabel = isMadrasaResource
       ? (filterClass ? `Class: ${filterClass}` : 'All Classes')
       : buildPeriodLabel(filterMonth, filterYear);
@@ -592,6 +593,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
     }));
     const hasAmountField = currentResource.fields.some((field) => field.name.toLowerCase() === 'amount');
     const totalAmount = hasAmountField ? sumAmounts(filteredItems) : 0;
+    const { buildMonthlyReportPdf } = await import('@/features/reports/monthly-report-pdf');
     const pdf = buildMonthlyReportPdf({
       siteTitle: reportSiteTitle,
       reportTitle: `${currentResource.title} Report`,

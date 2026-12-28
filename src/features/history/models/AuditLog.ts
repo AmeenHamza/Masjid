@@ -17,4 +17,6 @@ const AuditLogSchema = new Schema(
   { versionKey: false }
 );
 
+AuditLogSchema.index({ resource: 1, at: -1 });
+
 export const AuditLog = createModel('AuditLog', AuditLogSchema);

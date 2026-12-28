@@ -1,6 +1,31 @@
-import { SiteFooterBar, type SiteFooterProps } from '@/features/public-site/components/site-footer-bar';
+import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
+import { getPublicLinks } from '@/features/public-site/components/public-links';
+import type { SiteIdentity } from '@/features/public-site/server/site-identity';
 import { getHiddenParts } from '@/features/visibility/server/visibility';
+import type { Locale } from '@/i18n/config';
+import { getCurrentPeriod } from '@/lib/calculations';
 
-export async function SiteFooter(props: SiteFooterProps) {
-  return <SiteFooterBar {...props} hidden={(await getHiddenParts()) ?? []} />;
+export async function SiteFooter({ locale, site }: { locale: Locale; site: SiteIdentity }) {
+  const [t, hidden] = await Promise.all([getTranslations({ locale, namespace: 'common' }), getHiddenParts()]);
+
+  return (
+    <footer className="mt-10 border-t border-slate-200 bg-white dark:border-white/10 dark:bg-slate-950">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 md:grid-cols-2 lg:px-6">
+        <address className="grid content-start gap-1 not-italic">
+          <h2 className="text-xl font-black">{site.name}</h2>
+          <p>{site.address}</p>
+          {site.phone ? <a href={`tel:${site.phone.replace(/[^\d+]/g, '')}`} className="flex min-h-11 items-center underline"><bdi dir="ltr">{site.phone}</bdi></a> : null}
+          {site.email ? <a href={`mailto:${site.email}`} className="flex min-h-11 items-center break-all underline"><bdi dir="ltr">{site.email}</bdi></a> : null}
+        </address>
+        <nav aria-label={t('pages')} className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
+          {getPublicLinks(hidden ?? []).map((link) => <Link key={link.key} href={link.href} prefetch={false} className="flex min-h-11 items-center font-semibold hover:underline">{t(link.key)}</Link>)}
+        </nav>
+      </div>
+      <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 pb-8 text-sm text-slate-600 dark:text-slate-400 lg:px-6">
+        <p>&copy; {getCurrentPeriod().year} {site.name}</p>
+        <p dir="ltr">Made by <a href="https://brandwings.online" target="_blank" rel="noreferrer" className="font-semibold underline">Brandwings</a></p>
+      </div>
+    </footer>
+  );
 }

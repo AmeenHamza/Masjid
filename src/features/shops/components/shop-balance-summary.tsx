@@ -1,13 +1,12 @@
-'use client';
-
 import { useLocale, useTranslations } from 'next-intl';
 import type { ShopBalanceSummaryData } from '@/features/shops/shop-report';
+import type { Locale } from '@/i18n/config';
 import { formatCurrency, formatPeriod } from '@/lib/calculations';
 
 /** Says what the shops owe, what the figure counts, and which shops have no entry for the month. */
 export function ShopBalanceSummary({ summary, allShops }: { summary: ShopBalanceSummaryData; allShops: boolean }) {
   const t = useTranslations('shopBalances');
-  const locale = useLocale() as 'en' | 'ur';
+  const locale = useLocale() as Locale;
   const { period, isSingleMonth, total, vacated, withoutEntry } = summary;
   const money = (value: number) => formatCurrency(value, 'PKR', locale);
   const periodLabel = period ? formatPeriod(period, locale) : '';

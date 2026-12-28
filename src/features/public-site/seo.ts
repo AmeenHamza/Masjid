@@ -1,74 +1,23 @@
 import 'server-only';
-import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
-import { getSiteSettings } from '@/features/public-site/server/public-data';
+import type { PublicPage } from '@/features/visibility/public-parts';
+import type { Locale } from '@/i18n/config';
+import { getSiteIdentity } from '@/features/public-site/server/site-identity';
 
-type PageKey = 'income' | 'expense' | 'shop' | 'donations' | 'ramadan' | 'fitrah' | 'projects' | 'gallery';
+const openGraph = (locale: Locale, title: string, description: string, path: string, siteName: string): Metadata => ({
+  title,
+  description,
+  alternates: { canonical: locale === 'ur' ? `/ur${path === '/' ? '' : path}` : path, languages: { en: path, ur: `/ur${path === '/' ? '' : path}` } },
+  openGraph: { title, description, url: path, siteName, locale, type: 'website' }
+});
 
-const pathByPageKey: Record<PageKey, string> = {
-  income: '/income',
-  expense: '/expense',
-  shop: '/shop',
-  donations: '/donations',
-  ramadan: '/ramadan',
-  fitrah: '/fitrah',
-  projects: '/projects',
-  gallery: '/gallery'
-};
-
-async function getMetadataLocale() {
-  const localeCookie = (await cookies()).get('NEXT_LOCALE')?.value;
-  return localeCookie === 'ur' ? 'ur' : 'en';
+export async function buildPageMetadata(page: PublicPage, locale: Locale): Promise<Metadata> {
+  const [t, { name }] = await Promise.all([getTranslations({ locale, namespace: 'pages' }), getSiteIdentity(locale)]);
+  return openGraph(locale, `${t(`${page}.title`)} | ${name}`, t(`${page}.subtitle`), `/${page}`, name);
 }
 
-export async function buildPageMetadata(pageKey: PageKey): Promise<Metadata> {
-  const locale = await getMetadataLocale();
-  const [t, settings] = await Promise.all([
-    getTranslations({ locale, namespace: 'pages' }),
-    getSiteSettings()
-  ]);
-
-  const title = `${t(`${pageKey}.title`)} | ${settings.masjidName}`;
-  const description = t(`${pageKey}.subtitle`);
-  const path = pathByPageKey[pageKey];
-
-  return {
-    title,
-    description,
-    alternates: { canonical: path },
-    openGraph: {
-      title,
-      description,
-      url: path,
-      siteName: settings.masjidName,
-      locale,
-      type: 'website'
-    }
-  };
-}
-
-export async function buildHomeMetadata(): Promise<Metadata> {
-  const locale = await getMetadataLocale();
-  const [t, settings] = await Promise.all([
-    getTranslations({ locale, namespace: 'home' }),
-    getSiteSettings()
-  ]);
-
-  const title = settings.masjidName;
-  const description = t('subtitle');
-
-  return {
-    title,
-    description,
-    alternates: { canonical: '/' },
-    openGraph: {
-      title,
-      description,
-      url: '/',
-      siteName: settings.masjidName,
-      locale,
-      type: 'website'
-    }
-  };
+export async function buildHomeMetadata(locale: Locale): Promise<Metadata> {
+  const { name, address } = await getSiteIdentity(locale);
+  return openGraph(locale, name, address, '/', name);
 }

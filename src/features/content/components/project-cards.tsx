@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import Image from 'next/image';
+import { Picture } from '@/features/public-site/components/picture';
 import type { PublicProject } from '@/features/public-site/server/public-data';
 import { formatCurrency, getProjectProgress } from '@/lib/calculations';
 
@@ -22,11 +22,10 @@ export async function ProjectCards({ projects, locale }: { projects: PublicProje
       {projects.map((project) => {
         const { collected, target, remaining, percent } = getProjectProgress(project);
         return (
-          <Card key={project._id} className="group overflow-hidden p-0 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <Card key={project._id} className="group overflow-hidden p-0">
             {project.imageUrl ? (
               <div className="relative h-48 overflow-hidden rounded-none">
-                <Image src={project.imageUrl} alt={project.title} fill sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                <Picture src={project.imageUrl} alt="" sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" />
               </div>
             ) : null}
             <div className="p-6">

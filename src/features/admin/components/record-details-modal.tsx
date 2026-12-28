@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2, Printer } from 'lucide-react';
-import jsPDF from 'jspdf';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -132,8 +131,9 @@ function buildSections(items: DetailItem[]): DetailSection[] {
   ].filter((section) => section.items.length > 0);
 }
 
-function buildPdf(title: string, items: DetailItem[], historyRecords: Record<string, unknown>[], settings: SiteSettings | null) {
+async function buildPdf(title: string, items: DetailItem[], historyRecords: Record<string, unknown>[], settings: SiteSettings | null) {
   const { format, orientation } = resolvePdfFormat(settings, 'portrait');
+  const { default: jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ orientation, unit: 'mm', format });
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
@@ -429,7 +429,7 @@ export function RecordDetailsModal({ open, onOpenChange, canReport, title, recor
     setIsLoadingPdf(true);
     try {
       const finalSettings = settings ?? (await fetchSettingsAsync());
-      const pdf = buildPdf(title, items, filteredHistoryRecords, finalSettings);
+      const pdf = await buildPdf(title, items, filteredHistoryRecords, finalSettings);
       pdf.save(`${title.replace(/\s+/g, '-').toLowerCase()}.pdf`);
     } finally {
       setIsLoadingPdf(false);

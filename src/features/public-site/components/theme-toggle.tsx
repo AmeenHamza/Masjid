@@ -1,29 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { MoonStar, SunMedium } from 'lucide-react';
-import { useTheme } from 'next-themes';
-
-export function ThemeToggle() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const currentTheme = resolvedTheme || theme;
-  const isDark = currentTheme === 'dark';
+/** Light or dark is only a class on the page, set before it is painted (see `THEME_SCRIPT`). */
+export function ThemeToggle({ label }: { label: string }) {
+  function toggle() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    try {
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Private windows may refuse to store it.
+    }
+  }
 
   return (
-    <button
-      type="button"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      disabled={!mounted}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-emerald-900/20 bg-white/75 text-slate-800 backdrop-blur transition hover:scale-105 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-white"
-    >
-      {isDark ? <SunMedium className="h-4 w-4" /> : <MoonStar className="h-4 w-4" />}
+    <button type="button" onClick={toggle} aria-label={label} title={label} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 dark:border-white/15">
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" /></svg>
     </button>
   );
 }

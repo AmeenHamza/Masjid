@@ -214,6 +214,7 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
         return apiError('Unable to update attendance record', 400);
       }
 
+      revalidatePublicData(collection);
       return json({ ok: true, item: updated });
     }
 

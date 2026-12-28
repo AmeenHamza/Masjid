@@ -17,7 +17,8 @@ const collectionTags: Record<string, string[]> = {
   projects: ['public-projects', 'public-summary-metrics'],
   gallery: ['public-gallery'],
   'hero-slides': ['public-hero-slides'],
-  settings: ['public-site-settings']
+  settings: ['public-site-settings'],
+  'staff-records': ['public-staff-records']
 };
 
 export function revalidatePublicData(collection: string) {

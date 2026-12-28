@@ -32,6 +32,7 @@ const StaffRecordSchema = new Schema(
 );
 
 StaffRecordSchema.index({ staffName: 1, role: 1, dateKey: 1 });
+StaffRecordSchema.index({ role: 1, dateKey: -1 });
 
 StaffRecordSchema.plugin(softDelete);
 

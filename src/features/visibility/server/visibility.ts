@@ -4,8 +4,8 @@ import { notFound } from 'next/navigation';
 import { recordHistory, type AdminActor } from '@/features/history/server/audit';
 import { SiteVisibility } from '@/features/visibility/models/SiteVisibility';
 import { PUBLIC_PARTS, type PublicPage, type PublicPart } from '@/features/visibility/public-parts';
+import { loadOrNull, PUBLIC_CACHE_SECONDS } from '@/features/public-site/server/load-or-null';
 import { connectToDatabase, withTransaction } from '@/server/db/connect';
-import { isDatabaseConfigured } from '@/server/environment';
 
 const TAG = 'public-visibility';
 
@@ -15,18 +15,10 @@ export async function readHiddenParts(): Promise<PublicPart[]> {
   return PUBLIC_PARTS.filter((part) => saved?.hidden?.includes(part));
 }
 
-const readHiddenPartsCached = unstable_cache(readHiddenParts, [TAG], { revalidate: 60, tags: [TAG] });
+const readHiddenPartsCached = unstable_cache(readHiddenParts, [TAG], { revalidate: PUBLIC_CACHE_SECONDS, tags: [TAG] });
 
 /** Null when it cannot be read. Then nothing that could be hidden may be shown. */
-export async function getHiddenParts(): Promise<PublicPart[] | null> {
-  if (!isDatabaseConfigured()) return null;
-  try {
-    return await readHiddenPartsCached();
-  } catch (error) {
-    console.error('[visibility] could not be loaded:', error instanceof Error ? error.message : error);
-    return null;
-  }
-}
+export const getHiddenParts = () => loadOrNull('What is hidden', readHiddenPartsCached);
 
 /** The records of a public page. A hidden page does not exist for visitors; null means unavailable. */
 export async function loadPublicPage<T>(page: PublicPage, load: () => Promise<T | null>): Promise<T | null> {

@@ -1,111 +1,38 @@
 'use client';
 
-import Image from 'next/image';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
-type Slide = {
-  title: string;
-  subtitle?: string;
-  imageUrl: string;
-  linkUrl?: string;
-};
+const SLIDE_MS = 6_000;
 
-export function HeroSlider({ slides, emptyLabel }: { slides: Slide[]; emptyLabel: string }) {
+/** Shows one of the slides, which come ready from the server, and moves on by itself until somebody touches it. */
+export function HeroSlider({ slides, texts }: { slides: ReactNode[]; texts: { previous: string; next: string } }) {
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  // A slide can be removed while the page is open.
+  const current = index % slides.length;
 
-  // ✅ Auto slide (pause supported)
   useEffect(() => {
-    if (slides.length <= 1 || isPaused) return;
-
-    const timer = setInterval(() => {
-      setIndex((prev) => (prev + 1) % slides.length);
-    }, 3000);
-
-    return () => clearInterval(timer);
+    if (slides.length < 2 || isPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setIndex((value) => value + 1), SLIDE_MS);
+    return () => window.clearInterval(timer);
   }, [slides.length, isPaused]);
 
-  if (!slides.length) {
-    return (
-      <section className="relative grid h-[280px] place-items-center overflow-hidden rounded-[2rem] border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-emerald-50 shadow-soft sm:h-[360px] lg:h-[480px] dark:border-white/10 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/30">
-        <p className="text-lg font-bold text-slate-600 dark:text-slate-300">
-          {emptyLabel}
-        </p>
-      </section>
-    );
-  }
-
-  // A slide can be removed while the page is open.
-  const current = slides[index % slides.length];
-  // Only ordinary web addresses: the address is typed in by hand.
-  const link = /^(https?:\/\/|\/(?![\/\\]))/i.test(current.linkUrl ?? '') ? current.linkUrl : undefined;
+  const move = (step: number) => {
+    setIsPaused(true);
+    setIndex((value) => (value + step + slides.length) % slides.length);
+  };
+  const arrow = (step: number, label: string) => (
+    <button type="button" aria-label={label} onClick={() => move(step)} className="grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white">
+      <span aria-hidden="true" className="rtl:-scale-x-100">{step < 0 ? '←' : '→'}</span>
+    </button>
+  );
 
   return (
-    <section
-      className="relative overflow-hidden rounded-[2rem] border border-white/20 shadow-soft ring-1 ring-black/5 dark:border-white/10"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-    >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={current.imageUrl + index}
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.4 }}
-          className="relative h-[280px] sm:h-[360px] lg:h-[480px]"
-        >
-          <Image
-            src={current.imageUrl}
-            alt={current.title}
-            fill
-            sizes="(min-width: 1024px) 65vw, 100vw"
-            className="object-cover"
-            priority
-          />
-
-          {/* overlay */}
-          <div className="absolute inset-0 bg-black/40" />
-
-          {/* content */}
-          <div className="absolute bottom-0 p-6 sm:p-10 text-white">
-            <h1 className="text-3xl sm:text-5xl font-black">
-              {link ? <a href={link} className="underline-offset-8 hover:underline focus-visible:underline">{current.title}</a> : current.title}
-            </h1>
-            {current.subtitle && (
-              <p className="mt-2 text-sm sm:text-lg">
-                {current.subtitle}
-              </p>
-            )}
-          </div>
-        </motion.div>
-      </AnimatePresence>
-
-      {slides.length > 1 ? (
-        <>
-      {/* LEFT BUTTON */}
-      <div className="absolute inset-y-0 left-0 flex items-center p-4">
-        <button
-          onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
-          className="grid h-11 w-11 place-items-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30"
-        >
-          <ChevronLeft />
-        </button>
-      </div>
-
-      {/* RIGHT BUTTON */}
-      <div className="absolute inset-y-0 right-0 flex items-center p-4">
-        <button
-          onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
-          className="grid h-11 w-11 place-items-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30"
-        >
-          <ChevronRight />
-        </button>
-      </div>
-        </>
-      ) : null}
-    </section>
+    <div onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)} onFocus={() => setIsPaused(true)} className="relative h-[280px] overflow-hidden rounded-2xl sm:h-[360px] lg:h-full lg:min-h-[420px]">
+      {slides.map((slide, position) => (
+        <div key={position} inert={position !== current} className={`absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${position === current ? '' : 'opacity-0'}`}>{slide}</div>
+      ))}
+      {slides.length > 1 ? <div className="absolute end-4 top-4 flex gap-2">{arrow(-1, texts.previous)}{arrow(1, texts.next)}</div> : null}
+    </div>
   );
 }

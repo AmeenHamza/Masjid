@@ -20,5 +20,6 @@ const ExpenseRecordSchema = new Schema(
 );
 
 ExpenseRecordSchema.plugin(softDelete);
+ExpenseRecordSchema.index({ year: -1, month: -1 });
 
 export const ExpenseRecord = createModel('ExpenseRecord', ExpenseRecordSchema);

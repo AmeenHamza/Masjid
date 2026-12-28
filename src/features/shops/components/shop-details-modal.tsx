@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatCurrency, formatReportDate, getMonthName, sortRentMonths } from '@/lib/calculations';
-import jsPDF from 'jspdf';
 import { toast } from 'sonner';
 import { buildPrintFooterHtml, drawPdfFooter, drawPdfHeader, PRINT_FONT_STACK, PRINT_FOOTER_STYLES, PRINT_GREEN_HEX, PRINT_GREEN_RGB, PRINT_HEADER_ADDRESS_LINE, PRINT_HEADER_WEBSITE_EMAIL_LINE, resolvePageSizeCss, resolvePdfFormat } from '@/features/reports/print-footer';
 import { drawWrappedPdfText } from '@/features/reports/pdf-urdu-text';
@@ -94,6 +93,7 @@ export function ShopDetailsModal({ open, onOpenChange, canReport, shopData, hist
     try {
       const finalSettings = settings ?? (await fetchSettingsAsync());
       const { format, orientation } = resolvePdfFormat(finalSettings, 'portrait');
+      const { default: jsPDF } = await import('jspdf');
       const pdf = new jsPDF({
         orientation,
         unit: 'mm',

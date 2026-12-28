@@ -2,7 +2,7 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 
 import { connectToDatabase } from '@/server/db/connect';
-import { isDatabaseConfigured } from '@/server/environment';
+import { loadOrNull, PUBLIC_CACHE_SECONDS } from '@/features/public-site/server/load-or-null';
 import { ACTIVE_FIRST } from '@/features/prayer-times/server/prayer-times-service';
 import { getCurrentPeriod, getShopBalances, getShopRentPeriod, isInPeriod, sumBy } from '@/lib/calculations';
 import { HeroSlide } from '@/features/content/models/HeroSlide';
@@ -42,7 +42,7 @@ export type SiteSettings = {
 };
 
 /** Used while the settings cannot be read. Contact details are left out rather than guessed. */
-const fallbackSettings: SiteSettings = {
+export const fallbackSettings: SiteSettings = {
   masjidName: 'Jamia Masjid Noorani & Madrasa',
   madrasaName: 'Noorani Madrasa',
   address: 'Korangi No. 1, Karachi, Pakistan',
@@ -51,30 +51,11 @@ const fallbackSettings: SiteSettings = {
   notice: 'Please give donation according to your ability and support the masjid and madrasa activities.'
 };
 
-/** Visitors only see that something is unavailable; the cause goes to the server log. */
-function reportFailure(what: string, error: unknown) {
-  console.error(`[public-data] ${what} could not be loaded:`, error instanceof Error ? error.message : error);
-}
-
-/**
- * Null means "cannot be read right now", which pages must show as unavailable.
- * It is never replaced by zeros or examples: a visitor would take them as real.
- */
-async function loadOrNull<T>(what: string, load: () => Promise<T>): Promise<T | null> {
-  if (!isDatabaseConfigured()) return null;
-  try {
-    return await load();
-  } catch (error) {
-    reportFailure(what, error);
-    return null;
-  }
-}
-
 const getSiteSettingsCached = unstable_cache(async (): Promise<SiteSettings> => {
   await connectToDatabase();
   const settings = await MasjidSettings.findOne().sort({ updatedAt: -1 }).lean<SiteSettings | null>();
   return settings ? serialize(settings) : fallbackSettings;
-}, ['public-site-settings'], { revalidate: 60, tags: ['public-site-settings'] });
+}, ['public-site-settings'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-site-settings'] });
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   return (await loadOrNull('Site settings', getSiteSettingsCached)) ?? fallbackSettings;
@@ -84,7 +65,7 @@ const getHeroSlidesCached = unstable_cache(async () => {
   await connectToDatabase();
   const slides = await HeroSlide.find({ active: { $ne: false } }).sort({ order: 1, createdAt: -1 }).select('title subtitle imageUrl linkUrl order').lean();
   return serialize(slides) as unknown as Array<{ title: string; subtitle?: string; imageUrl: string; linkUrl?: string }>;
-}, ['public-hero-slides'], { revalidate: 60, tags: ['public-hero-slides'] });
+}, ['public-hero-slides'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-hero-slides'] });
 
 export const getHeroSlides = () => loadOrNull('Hero slides', getHeroSlidesCached);
 
@@ -92,7 +73,7 @@ const getActivePrayerTimesCached = unstable_cache(async () => {
   await connectToDatabase();
   const active = await PrayerTimes.findOne().sort(ACTIVE_FIRST).select('fajr zohar asr maghrib isha juma').lean();
   return active ? (serialize(active) as unknown as Record<string, string>) : {};
-}, ['public-prayer-times'], { revalidate: 60, tags: ['public-prayer-times'] });
+}, ['public-prayer-times'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-prayer-times'] });
 
 export type PublicPrayerTimes = Record<PrayerKey, string>;
 
@@ -107,18 +88,19 @@ export async function getTodayPrayerTimes(): Promise<PublicPrayerTimes> {
     zohar: known(stored.zohar),
     asr: known(stored.asr),
     // Maghrib always comes from the Aladhan API (Karachi). The stored value is only used while that is down.
-    maghrib: known((await getMaghribTime(known(stored.maghrib))) ?? undefined),
+    maghrib: known((await getMaghribTime()) ?? stored.maghrib),
     isha: known(stored.isha),
     juma: known(stored.juma)
   };
 }
 
-const getSummaryMetricsCached = unstable_cache(async () => {
+// The month is part of the key, so the figures of last month are never shown as this month's.
+const getSummaryMetricsCached = unstable_cache(async (month: number, year: number) => {
   await connectToDatabase();
 
   // Everything is for the current month, except shops: rent for a month is
   // collected during the next one, so shop figures are one month behind.
-  const current = getCurrentPeriod();
+  const current = { month, year };
   const settled = getShopRentPeriod(current);
 
   const [expenseAgg, donationAgg, projectCount, shopRecords, fitrahAgg] = await Promise.all([
@@ -149,16 +131,19 @@ const getSummaryMetricsCached = unstable_cache(async () => {
     shopPeriod: settled,
     totalFitrah: fitrahAgg[0]?.total ?? 0
   };
-}, ['public-summary-metrics'], { revalidate: 60, tags: ['public-summary-metrics'] });
+}, ['public-summary-metrics'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-summary-metrics'] });
 
 export type SummaryMetricsData = Awaited<ReturnType<typeof getSummaryMetricsCached>>;
 
-export const getSummaryMetrics = () => loadOrNull('Home page figures', getSummaryMetricsCached);
+export const getSummaryMetrics = () => loadOrNull('Home page figures', () => {
+  const { month, year } = getCurrentPeriod();
+  return getSummaryMetricsCached(month, year);
+});
 
 const getProjectsCached = unstable_cache(async () => {
   await connectToDatabase();
   return serialize(await Project.find().sort({ createdAt: -1 }).lean()) as unknown as PublicProject[];
-}, ['public-projects'], { revalidate: 90, tags: ['public-projects'] });
+}, ['public-projects'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-projects'] });
 
 export type PublicProject = { _id: string; title: string; description: string; status: string; imageUrl?: string; collectedAmount?: number; targetAmount?: number };
 
@@ -167,7 +152,7 @@ export const getProjects = () => loadOrNull('Projects', getProjectsCached);
 const getGalleryCached = unstable_cache(async () => {
   await connectToDatabase();
   return serialize(await GalleryItem.find().sort({ order: 1, createdAt: -1 }).lean()) as unknown as PublicGalleryItem[];
-}, ['public-gallery'], { revalidate: 90, tags: ['public-gallery'] });
+}, ['public-gallery'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-gallery'] });
 
 export type PublicGalleryItem = { _id: string; mediaType: 'image' | 'video'; url: string; thumbnailUrl?: string; title: string; caption?: string; order?: number };
 
@@ -184,7 +169,7 @@ function createRecordLoader(name: string, model: { find: () => any }, fields: st
   const load = unstable_cache(async () => {
     await connectToDatabase();
     return serialize(await model.find().sort(sort).select(fields).lean()) as Array<Record<string, any>>;
-  }, [tag, 'all'], { revalidate: 60, tags: [tag] });
+  }, [tag, 'all'], { revalidate: PUBLIC_CACHE_SECONDS, tags: [tag] });
 
   return () => loadOrNull(`${name} records`, load);
 }

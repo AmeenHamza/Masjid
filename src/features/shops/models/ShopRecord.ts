@@ -31,5 +31,7 @@ const ShopRecordSchema = new Schema(
 );
 
 ShopRecordSchema.plugin(softDelete);
+ShopRecordSchema.index({ year: -1, month: -1 });
+ShopRecordSchema.index({ shopName: 1, ownerName: 1, year: 1, month: 1 });
 
 export const ShopRecord = createModel('ShopRecord', ShopRecordSchema);

@@ -11,8 +11,15 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true
   },
   images: {
-    remotePatterns: [{ protocol: 'https', hostname: '**' }]
-  }
+    remotePatterns: [{ protocol: 'https', hostname: '**' }],
+    formats: ['image/avif', 'image/webp'],
+    // Pictures get a new address when they are replaced, so a resized copy can be kept for a month.
+    minimumCacheTTL: 2_592_000
+  },
+  // Pages that were opened are shown again at once; the page itself checks for newer figures.
+  // Vercel keeps stored pages itself. Elsewhere browsers would be told that an old copy is fine for a year.
+  ...(process.env.VERCEL ? {} : { expireTime: 300 }),
+  experimental: { staleTimes: { static: 30, dynamic: 0 } }
 };
 
 export default withNextIntl(nextConfig);
