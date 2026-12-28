@@ -90,8 +90,8 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
   const clearShops = records.filter((item: any) => Number(item.debtAmount || 0) === 0).length;
   const totalPaymentReceived = sumBy(records, 'paymentAmount');
 
-  const rows = records.map((item: any, index: number) => ({
-    [common('serial')]: numberFormatter.format(index + 1),
+  const rows = records.map((item: any) => ({
+    [common('receiptNo')]: String(item.serialNumber || '-'),
     [common('date')]: formatDate(item.date || item.buyDate, { locale: resolvedLocale === 'ur' ? 'ur-PK' : 'en-PK' }),
     [common('month')]: String(getShopRecordPeriod(item).month || selectedMonth),
     [common('year')]: String(getShopRecordPeriod(item).year || selectedYear),
@@ -102,7 +102,7 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
     [common('shopBalance')]: formatCurrency(Number(item.debtAmount || 0), 'PKR', resolvedLocale)
   }));
 
-  const columns = [common('serial'), common('date'), common('month'), common('year'), common('shopName'), common('ownerName'), common('status'), common('paymentReceived'), common('shopBalance')];
+  const columns = [common('receiptNo'), common('date'), common('month'), common('year'), common('shopName'), common('ownerName'), common('status'), common('paymentReceived'), common('shopBalance')];
 
   // Balance color: red if more than one month's rent is owed, green if
   // fully clear, amber for anything owed in between.

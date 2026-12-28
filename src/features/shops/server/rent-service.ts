@@ -229,6 +229,9 @@ export async function updateRentMonth(id: string, patch: Record<string, unknown>
     const existing = await ShopRecord.findById(id).session(session ?? null).lean() as StoredShopRecord | null;
     if (!existing) throw new RequestError('Record not found', 404);
 
+    // Entries saved before receipt numbers existed get one the first time they are edited.
+    if (!existing.serialNumber) changes.serialNumber = await generateSerialNumber(session);
+
     const affectsBalance = BALANCE_FIELDS.some((field) => field in changes && toAmount(changes[field]) !== toAmount(existing[field]));
     if (!affectsBalance) {
       const item = await ShopRecord.findByIdAndUpdate(id, { ...changes, addedBy: admin.id }, { new: true, session });

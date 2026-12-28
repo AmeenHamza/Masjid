@@ -36,6 +36,7 @@ import { getRecordLabel } from '@/features/admin/components/record-label';
 import { showRecalculatedMonths, type RentChangeResponse } from '@/features/shops/components/recalculated-toast';
 import { ShopBalanceSummary } from '@/features/shops/components/shop-balance-summary';
 import { buildShopReportTotals, SHOP_REPORT_COLUMNS, summarizeShopBalances } from '@/features/shops/shop-report';
+import { ReceiptSearch } from '@/features/shops/components/receipt-search';
 import { ShopDetailsModal } from '@/features/shops/components/shop-details-modal';
 import { RecordDetailsModal } from '@/features/admin/components/record-details-modal';
 import { StaffManagePanel } from '@/features/staff/components/staff-manage-panel';
@@ -128,6 +129,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   const tToast = useTranslations('toast');
   const tCommon = useTranslations('common');
   const tSections = useTranslations('sections');
+  const tFields = useTranslations('fields');
   const locale = useLocale();
   const tPrayers = useTranslations('prayers');
   const tUnavailable = useTranslations('unavailable');
@@ -161,9 +163,6 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   const [paymentNote, setPaymentNote] = useState('');
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [isPaymentSubmitting, setIsPaymentSubmitting] = useState(false);
-  const [serialSearchInput, setSerialSearchInput] = useState('');
-  const [isSerialSearching, setIsSerialSearching] = useState(false);
-  const [serialSearchError, setSerialSearchError] = useState<string | null>(null);
   const [staffCreateRequestToken, setStaffCreateRequestToken] = useState(0);
   const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   const [reportSiteTitle, setReportSiteTitle] = useState('Masjid');
@@ -317,39 +316,6 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
     }
   }
 
-  async function searchShopBySerial(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSerialSearchError(null);
-
-    const trimmed = serialSearchInput.trim();
-    if (!trimmed) {
-      setSerialSearchError('Please enter a serial number.');
-      return;
-    }
-
-    setIsSerialSearching(true);
-    try {
-      const response = await fetch(`${currentResource.apiPath}?serial=${encodeURIComponent(trimmed)}`, {
-        credentials: 'include'
-      });
-      const data = await response.json().catch(() => null) as { ok?: boolean; item?: Record<string, unknown> | null; found?: boolean; message?: string } | null;
-
-      if (!response.ok || !data?.ok || !data.found || !data.item) {
-        setSerialSearchError('This record does not exist in the system. Please check the serial number and try again.');
-        return;
-      }
-
-      const foundRecord = data.item;
-      setSelectedShopForDetails(foundRecord);
-      setShopDetailsOpen(true);
-      toast.success('Record found.');
-    } catch {
-      setSerialSearchError('Unable to search right now. Please try again.');
-    } finally {
-      setIsSerialSearching(false);
-    }
-  }
-
   useEffect(() => {
     void loadItems();
     setFilterMonth(0);
@@ -373,9 +339,9 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
         },
         {
           accessorKey: 'serialNumber',
-          header: 'Serial No.',
+          header: tFields('serialNumber'),
           cell: ({ getValue }: { getValue: () => unknown }) => (
-            <span className="block max-w-[160px] break-words font-medium text-amber-700">{String(getValue() ?? '-')}</span>
+            <span className="block max-w-[160px] break-words font-medium text-amber-700">{String(getValue() || t('noReceiptNo'))}</span>
           )
         },
         {
@@ -463,7 +429,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
         return <span className="block max-w-[260px] break-words">{value}</span>;
       }
     }));
-  }, [items, resource]);
+  }, [t, tFields, items, resource]);
 
   const currentResource = resource;
   const isSettingsResource = currentResource.key === 'settings';
@@ -868,30 +834,13 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
       ) : null}
 
       {currentResource.key === 'shop-records' ? (
-        <Card className="border-amber-900/10 bg-white/85 shadow-lg">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Search by Serial Number</h2>
-            {isSerialSearching ? (
-              <span className="inline-flex items-center gap-2 text-sm text-amber-700">
-                <Loader2 className="h-4 w-4 animate-spin" /> Searching...
-              </span>
-            ) : null}
-          </div>
-          {serialSearchError ? (
-            <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{serialSearchError}</div>
-          ) : null}
-          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={searchShopBySerial}>
-            <input
-              value={serialSearchInput}
-              onChange={(event) => setSerialSearchInput(event.target.value)}
-              placeholder="e.g. SR-000123"
-              className="w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-amber-500 focus:outline-none"
-            />
-            <Button type="submit" disabled={isSerialSearching} className="sm:w-auto">
-              {isSerialSearching ? 'Searching...' : 'Search'}
-            </Button>
-          </form>
-        </Card>
+        <ReceiptSearch
+          withoutNumber={items.filter((record) => !record.serialNumber).length}
+          onSelect={(record) => {
+            setSelectedShopForDetails(record);
+            setShopDetailsOpen(true);
+          }}
+        />
       ) : null}
 
       {isPrayerTimesResource ? (

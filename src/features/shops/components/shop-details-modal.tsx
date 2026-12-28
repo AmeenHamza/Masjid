@@ -120,7 +120,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
 
       pdf.setFontSize(11);
       pdf.setFont('helvetica', 'bold');
-      pdf.text(`Shop: ${shopData!.shopName} (No. ${shopData!.serialNumber || '-'})`, pageCenter, yPosition, { align: 'center' });
+      pdf.text(`Shop: ${shopData!.shopName} (Receipt No. ${shopData!.serialNumber || '-'})`, pageCenter, yPosition, { align: 'center' });
       yPosition += 9;
 
       // Divider
@@ -133,7 +133,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
       pdf.setFont('helvetica', 'normal');
 
       const details = [
-        { label: 'Serial Number:', value: shopData!.serialNumber || '-' },
+        { label: 'Receipt No.:', value: shopData!.serialNumber || '-' },
         { label: 'Shop Name:', value: shopData!.shopName },
         { label: 'Rental Name:', value: shopData!.ownerName },
         { label: 'Month:', value: getMonthName(shopData!.month) },
@@ -224,9 +224,9 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
           <div class="subtitle">${PRINT_HEADER_ADDRESS_LINE}</div>
           <div class="subtitle">${PRINT_HEADER_WEBSITE_EMAIL_LINE}</div>
           <div class="subtitle" style="font-weight:600;color:#0f172a;">Shop Receipt</div>
-          <div class="subtitle" style="font-weight:600;">Shop: ${record.shopName} (No. ${record.serialNumber || '-'})</div>
+          <div class="subtitle" style="font-weight:600;">Shop: ${record.shopName} (Receipt No. ${record.serialNumber || '-'})</div>
           <div class="subtitle">Month: ${recordMonth} ${recordYear}</div>
-          <div class="row"><span class="label">Serial Number</span><span class="value">${record.serialNumber || '-'}</span></div>
+          <div class="row"><span class="label">Receipt No.</span><span class="value">${record.serialNumber || '-'}</span></div>
           <div class="row"><span class="label">Shop Name</span><span class="value">${record.shopName}</span></div>
           <div class="row"><span class="label">Rental Name</span><span class="value">${record.ownerName}</span></div>
           <div class="row"><span class="label">Month</span><span class="value">${recordMonth} ${recordYear}</span></div>
@@ -326,12 +326,12 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
             <div class="site-address">${PRINT_HEADER_ADDRESS_LINE}</div>
             <div class="site-address">${PRINT_HEADER_WEBSITE_EMAIL_LINE}</div>
             <h1>Shop Receipt</h1>
-            <div class="site-address" style="font-weight:600;">Shop: ${shopData!.shopName} (No. ${shopData!.serialNumber || '-'})</div>
+            <div class="site-address" style="font-weight:600;">Shop: ${shopData!.shopName} (Receipt No. ${shopData!.serialNumber || '-'})</div>
             <div class="site-address">Month: ${recordMonth} ${recordYear}</div>
           </div>
           <div class="details-grid">
             <div>
-              <div class="detail-label">Serial Number</div>
+              <div class="detail-label">Receipt No.</div>
               <div class="detail-value">${shopData!.serialNumber || '-'}</div>
             </div>
             <div>
@@ -412,7 +412,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
           <Card className="p-6 border-blue-200 bg-blue-50">
             <h3 className="text-lg font-semibold text-blue-900 mb-4">Financial Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <DetailField label="Serial Number" value={shopData.serialNumber || '-'} />
+              <DetailField label="Receipt No." value={shopData.serialNumber || '-'} />
               <DetailField label="Previous Balance" value={formatCurrency(shopData.previousBalance || 0)} />
               <DetailField label="Payment Date" value={formatReportDate(shopData.date || shopData.buyDate)} />
               <DetailField label="Monthly Rent" value={formatCurrency(shopData.monthlyRent)} />
@@ -445,7 +445,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
                       <div>
                         <div className="font-semibold text-slate-900">{getMonthName(record.month)} {record.year || '-'}</div>
                         <div className="text-sm text-slate-500">Payment Date: {formatReportDate(record.date || record.buyDate)}</div>
-                        <div className="text-sm font-medium text-amber-700">Serial No: {record.serialNumber || '-'}</div>
+                        <div className="text-sm font-medium text-amber-700">Receipt No.: {record.serialNumber || '-'}</div>
                       </div>
                     </div>
                     <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">

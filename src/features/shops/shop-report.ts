@@ -5,7 +5,7 @@ type ShopRow = Record<string, unknown>;
 
 /** Shared by the Shop page and the admin panel, so both PDFs always say the same. */
 export const SHOP_REPORT_COLUMNS: ReportColumn[] = [
-  { key: 'serialNumber', label: 'Serial No.' },
+  { key: 'serialNumber', label: 'Receipt No.' },
   { key: 'shopName', label: 'Shop Name' },
   { key: 'ownerName', label: 'Rental Name' },
   { key: 'previousBalance', label: 'Previous Balance', type: 'amount' },

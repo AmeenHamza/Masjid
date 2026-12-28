@@ -108,7 +108,7 @@ export function SectionPage({ brandLabel, title, subtitle, summary, rows, column
                         return (
                           <TableCell
                             key={column}
-                            className={`px-6 py-4 text-sm font-medium text-slate-900 dark:text-slate-100 ${column.toLowerCase().includes('serial') ? 'w-12 text-center text-slate-600 dark:text-slate-400' : ''}`}
+                            className={`px-6 py-4 text-sm font-medium text-slate-900 dark:text-slate-100 `}
                           >
                             {badgeClass ? (
                               <span className={badgeClass}>{cellValue}</span>

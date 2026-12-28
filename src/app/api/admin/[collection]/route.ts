@@ -1,3 +1,5 @@
+import { parseReceiptNumber } from '@/features/shops/receipt-number';
+import { findShopRecordsByReceipt } from '@/features/shops/server/receipt-search';
 import { headers } from 'next/headers';
 import { connectToDatabase } from '@/server/db/connect';
 import { apiError, json } from '@/lib/api';
@@ -77,17 +79,9 @@ export async function GET(_request: Request, { params }: Params) {
       const url = new URL(_request.url);
       const serialQuery = url.searchParams.get('serial');
       if (serialQuery !== null) {
-        const trimmedSerial = serialQuery.trim();
-        if (!trimmedSerial) {
-          return apiError('Serial number is required', 400);
-        }
-
-        const found = await resource.model.findOne({ serialNumber: trimmedSerial }).lean();
-        if (!found) {
-          return json({ ok: true, item: null, found: false, message: 'No shop record found for this serial number.' });
-        }
-
-        return json({ ok: true, item: found, found: true });
+        const searched = parseReceiptNumber(serialQuery);
+        if (!searched) return apiError('Please enter a Receipt No.', 400);
+        return json({ ok: true, ...(await findShopRecordsByReceipt(searched)) });
       }
     }
 

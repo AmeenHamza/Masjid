@@ -37,7 +37,7 @@
     "total": "Total",
     "shopReceived": "Shop Received",
     "donationsReceived": "Donations Received",
-    "serial": "Serial",
+    "receiptNo": "Receipt No.",
     "date": "Date",
     "title": "Title",
     "source": "Source",
@@ -208,7 +208,8 @@
     "savedTimetablesNote": "The site shows the first one. The others are kept as history.",
     "shopsWithoutEntry": "Shops with no entry this month",
     "language": "اردو",
-    "orPasteAddress": "Or paste the web address of a file"
+    "orPasteAddress": "Or paste the web address of a file",
+    "noReceiptNo": "No receipt number"
   },
   "auth": {
     "email": "Email",
@@ -360,7 +361,7 @@
     "paymentStatus": "Payment status",
     "paymentAmount": "Payment received",
     "previousBalance": "Previous balance",
-    "serialNumber": "Serial number",
+    "serialNumber": "Receipt No.",
     "vacated": "Vacated",
     "donorName": "Donor name",
     "type": "Type",
@@ -412,5 +413,18 @@
     "gallery": "Gallery",
     "hero-slides": "Hero slides",
     "settings": "Settings"
+  },
+  "receiptSearch": {
+    "title": "Search by Receipt No.",
+    "label": "Receipt No.",
+    "help": "Type it any way you like: SR-000123, sr 123 or just 123. All months are searched.",
+    "search": "Search",
+    "searching": "Searching...",
+    "empty": "Please enter a Receipt No.",
+    "choose": "{count} entries match. Choose one:",
+    "notFound": "No entry has Receipt No. {number}. Please check the number on the receipt.",
+    "deleted": "The entry with Receipt No. {number} was deleted. You can bring it back from Deleted Records.",
+    "failed": "The search is not available right now. Please try again.",
+    "withoutNumber": "{count, plural, one {# entry has} other {# entries have}} no Receipt No., because {count, plural, one {it was} other {they were}} saved before receipt numbers were introduced. Find {count, plural, one {it} other {them}} by shop name instead. Editing and saving an old entry gives it a number."
   }
 }
