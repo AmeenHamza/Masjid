@@ -31,6 +31,11 @@ import {
   sumLatestBalances,
   toDateKey
 } from '@/lib/calculations';
+import { ConfirmDeleteDialog, type DeleteTarget } from '@/features/admin/components/confirm-delete-dialog';
+import { getRecordLabel } from '@/features/admin/components/record-label';
+import { showRecalculatedMonths, type RentChangeResponse } from '@/features/shops/components/recalculated-toast';
+import { ShopBalanceSummary } from '@/features/shops/components/shop-balance-summary';
+import { buildShopReportTotals, SHOP_REPORT_COLUMNS, summarizeShopBalances } from '@/features/shops/shop-report';
 import { ShopDetailsModal } from '@/features/shops/components/shop-details-modal';
 import { RecordDetailsModal } from '@/features/admin/components/record-details-modal';
 import { StaffManagePanel } from '@/features/staff/components/staff-manage-panel';
@@ -48,28 +53,7 @@ function getRentRecordForMonth(records: Record<string, unknown>[], shopKey: stri
   return getLatestShopRecord(upToMonth, shopKey) ?? getLatestShopRecord(records, shopKey);
 }
 
-type ShopSaveResponse = {
-  ok?: boolean;
-  item?: Record<string, unknown>;
-  message?: string;
-  recalculated?: Array<{ month: number; year: number; oldBalance: number; newBalance: number }>;
-  notices?: string[];
-} | null;
-
-/** Tells the admin which later months changed because of what they just saved. */
-function showRecalculatedMonths(result: ShopSaveResponse) {
-  const changed = result?.recalculated ?? [];
-  if (changed.length > 0) {
-    toast.info(`Balance updated for ${changed.length} later month(s)`, {
-      description: changed
-        .map((entry) => `${buildPeriodLabel(entry.month, entry.year)}: ${formatCurrency(entry.oldBalance)} → ${formatCurrency(entry.newBalance)}`)
-        .join('\n'),
-      descriptionClassName: 'whitespace-pre-line',
-      duration: 15000
-    });
-  }
-  result?.notices?.forEach((notice) => toast.warning(notice, { duration: 15000 }));
-}
+type ShopSaveResponse = (NonNullable<RentChangeResponse> & { ok?: boolean; item?: Record<string, unknown>; message?: string }) | null;
 
 /** Newest first; staff records carry a date, older ones may only have createdAt. */
 function getRecordDateRank(record: Record<string, unknown>) {
@@ -143,6 +127,8 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   const t = useTranslations('admin');
   const tToast = useTranslations('toast');
   const tCommon = useTranslations('common');
+  const tPrayers = useTranslations('prayers');
+  const tUnavailable = useTranslations('unavailable');
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [filterMonth, setFilterMonth] = useState<number>(0);
   const [filterYear, setFilterYear] = useState<number>(0);
@@ -152,7 +138,9 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   const [selected, setSelected] = useState<Record<string, unknown> | undefined>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [formResetToken, setFormResetToken] = useState(0);
   const [prayerTimesDialogOpen, setPrayerTimesDialogOpen] = useState(false);
   const [shopDetailsOpen, setShopDetailsOpen] = useState(false);
@@ -189,20 +177,24 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
       .catch(() => {});
   }, []);
 
-  async function loadItems() {
-    if (!resource) return;
-
+  async function loadItems(): Promise<Record<string, unknown>[]> {
     setLoading(true);
     try {
       const response = await fetch(resource.apiPath, { credentials: 'include' });
       const data = await response.json();
+      // An empty list here would look as if every record were gone.
+      if (!response.ok) throw new Error();
       const nextItems = data.items || [];
       setItems(nextItems);
+      setLoadFailed(false);
       if (resource.key === 'settings') {
         setSelected(nextItems[0] || {});
       }
+      return nextItems;
     } catch {
+      setLoadFailed(true);
       toast.error(tToast('failedToLoadData'));
+      return [];
     } finally {
       setLoading(false);
     }
@@ -368,7 +360,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
 
   const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(() => {
     if (!resource || !items[0]) return [];
-    const hiddenKeys = new Set(['_id', '__v', 'addedBy', 'createdAt', 'updatedAt']);
+    const hiddenKeys = new Set(['_id', '__v', 'addedBy', 'createdAt', 'updatedAt', 'deletedAt', 'deletedBy', 'deleteGroup', 'deletedOpeningBalance']);
 
     if (resource.key === 'shop-records') {
       return [
@@ -596,34 +588,24 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
   // "All") covers that shop's whole history, and Month/Year alone with both
   // left on "All" gives a bulk report across every shop for that period.
   const shopReportReady = shopReportItems.length > 0;
-  const shopReportTotalReceived = sumBy(shopReportItems, 'paymentAmount');
-  const shopReportTotalBalance = sumLatestBalances(shopReportItems);
+  const shopReportChosen = items.filter((item) =>
+    (!filterShopName || String(item.shopName ?? '').trim() === filterShopName) &&
+    (!filterOwnerName || String(item.ownerName ?? '').trim() === filterOwnerName)
+  );
+  const isAllShops = !filterShopName && !filterOwnerName;
   // Header reflects the filter exactly: which shop(s) and which period,
   // e.g. "SHOP-01 — August 2026" or "SHOP-01 — All Records" or
   // "All Shops — All Records".
   const shopReportHeaderLabel = `${filterShopName || 'All Shops'} — ${buildPeriodLabel(filterMonth, filterYear)}`;
 
   function downloadShopMonthlyReport() {
-    const columns: ReportColumn[] = [
-      { key: 'serialNumber', label: 'Serial No.' },
-      { key: 'shopName', label: 'Shop Name' },
-      { key: 'ownerName', label: 'Rental Name' },
-      { key: 'previousBalance', label: 'Previous Balance', type: 'amount' },
-      { key: 'date', label: 'Payment Date', type: 'date' },
-      { key: 'paymentAmount', label: 'Payment Received', type: 'amount' },
-      { key: 'debtAmount', label: 'Shop Balance', type: 'amount' },
-      { key: 'note', label: 'Note' }
-    ];
     const pdf = buildMonthlyReportPdf({
       siteTitle: reportSiteTitle,
       reportTitle: 'Shop Rent Report',
       periodLabel: shopReportHeaderLabel,
-      columns,
+      columns: SHOP_REPORT_COLUMNS,
       rows: shopReportItems.map((item) => ({ ...item, date: item.date || item.buyDate })),
-      totals: [
-        { label: 'Total Received Amount', value: shopReportTotalReceived },
-        { label: 'Total Balance', value: shopReportTotalBalance }
-      ],
+      totals: buildShopReportTotals({ listed: shopReportItems, chosen: shopReportChosen, month: filterMonth, year: filterYear, allShops: isAllShops }),
       paperSettings: reportPaperSettings
     });
     pdf.save(`shop-rent-report-${shopReportHeaderLabel.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`);
@@ -718,62 +700,50 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
     }
   }
 
-  async function remove(id: string) {
-    setDeletingId(id);
+  /** Asks first. A shop or staff member goes as a whole, as the table shows one row for each. */
+  function askToDelete(record: Record<string, unknown>) {
+    const target = { id: String(record._id), label: getRecordLabel(record), count: 1 };
+    if (currentResource.key === 'shop-records') {
+      const count = items.filter((item) => getShopKey(item) === getShopKey(record)).length;
+      setDeleteTarget({ ...target, label: getRecordLabel(record, { withPeriod: false }), count, scope: 'account', warning: 'shop' });
+    } else if (currentResource.key === 'staff-records') {
+      const count = items.filter((item) => item.staffName === record.staffName && item.role === record.role).length;
+      setDeleteTarget({ ...target, label: getRecordLabel(record, { withPeriod: false }), count, scope: 'account', warning: 'staff' });
+    } else {
+      setDeleteTarget(target);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    const { id, scope } = deleteTarget;
+    setDeleting(true);
 
     try {
-      if (currentResource.key === 'shop-records') {
-        const shopRecord = items.find((item) => String(item._id ?? '') === id);
-        const shopKey = getShopKey(shopRecord);
-        const shopIds = shopKey
-          ? items
-              .filter((item) => getShopKey(item) === shopKey)
-              .map((item) => String(item._id ?? ''))
-              .filter(Boolean)
-          : [id];
+      const response = await fetch(`${currentResource.apiPath}/${id}${scope ? `?scope=${scope}` : ''}`, { method: 'DELETE', credentials: 'include' });
+      const result = await response.json().catch(() => null) as ShopSaveResponse;
+      if (!response.ok) throw new Error(result?.message);
 
-        const deleteResponses = await Promise.all(
-          shopIds.map((shopId) =>
-            fetch(`${currentResource.apiPath}/${shopId}`, { method: 'DELETE', credentials: 'include' })
-          )
-        );
-
-        if (deleteResponses.some((response) => !response.ok)) {
-          throw new Error('Delete failed');
-        }
-      } else if (currentResource.key === 'staff-records') {
-        const staffRecord = items.find((item) => String(item._id ?? '') === id);
-        const staffName = String(staffRecord?.staffName ?? '').trim();
-        const role = String(staffRecord?.role ?? '').trim();
-        const staffIds = staffName
-          ? items
-              .filter((item) => String(item.staffName ?? '').trim() === staffName && String(item.role ?? '').trim() === role)
-              .map((item) => String(item._id ?? ''))
-              .filter(Boolean)
-          : [id];
-
-        const deleteResponses = await Promise.all(
-          staffIds.map((staffId) =>
-            fetch(`${currentResource.apiPath}/${staffId}`, { method: 'DELETE', credentials: 'include' })
-          )
-        );
-
-        if (deleteResponses.some((response) => !response.ok)) {
-          throw new Error('Delete failed');
-        }
-      } else {
-        const response = await fetch(`${currentResource.apiPath}/${id}`, { method: 'DELETE', credentials: 'include' });
-        if (!response.ok) {
-          throw new Error('Delete failed');
-        }
+      // Nothing on screen may still offer to edit what is gone.
+      if (selected?._id === id) {
+        setSelected(undefined);
+        setFormResetToken((current) => current + 1);
       }
-
-      await loadItems();
+      if (currentResource.key === 'shop-records') {
+        cancelEditPayment();
+        const rest = (await loadItems()).filter((item) => getShopKey(item) === getShopKey(selectedShopForDetails ?? undefined));
+        setSelectedShopForDetails(getLatestRecordPerShop(rest)[0] ?? null);
+        if (!rest.length) setShopDetailsOpen(false);
+      } else {
+        await loadItems();
+      }
+      setDeleteTarget(null);
       toast.success(tToast('deletedSuccessfully'));
-    } catch {
-      toast.error(tToast('unableToDeleteRecord'));
+      showRecalculatedMonths(result);
+    } catch (error) {
+      toast.error((error instanceof Error && error.message) || tToast('unableToDeleteRecord'));
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -884,11 +854,15 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
               <span>{shopReportItems.length} payment record(s) for this period</span>
-              <span className="font-semibold text-emerald-700">Total Received: {formatCurrency(shopReportTotalReceived)}</span>
-              <span className="font-semibold text-amber-700">Total Balance: {formatCurrency(shopReportTotalBalance)}</span>
+              <span className="font-semibold text-emerald-700">Total Received: {formatCurrency(sumBy(shopReportItems, 'paymentAmount'))}</span>
+              <span className="font-semibold text-amber-700">Balance of these records: {formatCurrency(sumLatestBalances(shopReportItems))}</span>
             </div>
           </div>
         </Card>
+      ) : null}
+
+      {currentResource.key === 'shop-records' && items.length ? (
+        <ShopBalanceSummary summary={summarizeShopBalances(shopReportChosen, filterMonth, filterYear)} allShops={isAllShops} />
       ) : null}
 
       {currentResource.key === 'shop-records' ? (
@@ -932,7 +906,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
               {(['fajr', 'zohar', 'asr', 'maghrib', 'isha', 'juma'] as const).map((key) => (
                 <div key={key} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{key.toUpperCase()}</div>
-                  <div className="mt-2 text-xl font-black text-slate-900">{String(latestPrayerTimesRecord[key] ?? '-')}</div>
+                  <div className="mt-2 text-xl font-black text-slate-900">{String(latestPrayerTimesRecord[key] || '-')}</div>
                 </div>
               ))}
               {latestPrayerTimesRecord.notes ? (
@@ -950,8 +924,29 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
         </Card>
       ) : null}
 
-      {currentResource.key === 'shop-records' ? (
+      {isPrayerTimesResource && items.length ? (
         <Card className="border-emerald-900/10 bg-white/85 shadow-lg">
+          <h2 className="text-lg font-bold">{t('savedTimetables')}</h2>
+          <p className="mt-1 text-sm text-slate-600">{t('savedTimetablesNote')}</p>
+          <ul className="mt-4 max-h-96 divide-y divide-slate-200 overflow-y-auto">
+            {items.map((item) => (
+              <li key={String(item._id)} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <span>
+                  <span className="font-bold">{formatDate(item.dateKey)}</span>
+                  <span className="ms-3 text-slate-600">{tPrayers('fajr')}: <bdi>{String(item.fajr || '-')}</bdi></span>
+                </span>
+                <span className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => { setSelected(item); setPrayerTimesDialogOpen(true); }}>{tCommon('edit')}</Button>
+                  <Button variant="destructive" size="sm" onClick={() => askToDelete(item)}>{tCommon('delete')}</Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {currentResource.key === 'shop-records' ? (
+        <Card id="rent-payment" className="scroll-mt-20 border-emerald-900/10 bg-white/85 shadow-lg">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">{editingPaymentId ? 'Edit Shop Rent Entry' : 'Update Shop Rent Payment'}</h2>
             {isPaymentSubmitting ? (
@@ -1212,6 +1207,8 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
             <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingRecords')}
           </div>
         </Card>
+      ) : loadFailed ? (
+        <Card role="alert" className="text-rose-700">{tUnavailable('records')}</Card>
       ) : !isSettingsResource && !isPrayerTimesResource && columns.length ? (
         <>
           <DataTable
@@ -1221,7 +1218,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
                 id: 'actions',
                 header: t('actions'),
                 cell: ({ row }) => (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2 md:flex-nowrap">
                     {resource?.key === 'shop-records' ? (
                       <Button
                         variant="outline"
@@ -1269,10 +1266,9 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
                     <Button
                       variant="destructive"
                       size="sm"
-                      disabled={deletingId === String(row.original._id)}
-                      onClick={() => remove(String(row.original._id))}
+                      onClick={() => askToDelete(row.original)}
                     >
-                      {deletingId === String(row.original._id) ? t('deleting') : tCommon('delete')}
+                      {tCommon('delete')}
                     </Button>
                   </div>
                 )
@@ -1294,6 +1290,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
               shopData={selectedShopForDetails as any}
               history={items.filter((record) => getShopKey(record) === getShopKey(selectedShopForDetails as Record<string, unknown>)) as any[]}
               onEditRecord={startEditPayment}
+              onDeleteRecord={(record) => setDeleteTarget({ id: record._id, label: getRecordLabel(record), count: 1, warning: 'rentMonth' })}
             />
           )}
           {resource?.key !== 'shop-records' && (
@@ -1312,6 +1309,7 @@ function AdminResourceManager({ resource }: { resource: NonNullable<ReturnType<t
       ) : !isSettingsResource ? (
         <Card className="py-10 text-center text-slate-600">{t('noRecordsFound')}</Card>
       ) : null}
+      <ConfirmDeleteDialog target={deleteTarget} busy={deleting} onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />
     </div>
   );
 }

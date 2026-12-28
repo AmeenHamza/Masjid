@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutDashboard, LogOut, Settings, Globe } from 'lucide-react';
+import { LayoutDashboard, LogOut, Settings, Globe, History, Languages, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
@@ -21,7 +21,10 @@ const links = [
   { href: '/admin/ramadan', icon: Globe, key: 'ramadan' },
   { href: '/admin/projects', icon: Globe, key: 'projects' },
   { href: '/admin/gallery', icon: Globe, key: 'gallery' },
-  { href: '/admin/settings', icon: Settings, key: 'settings' }
+  { href: '/admin/hero-slides', icon: Globe, key: 'heroSlides' },
+  { href: '/admin/settings', icon: Settings, key: 'settings' },
+  { href: '/admin/deleted-records', icon: Trash2, key: 'deletedRecords' },
+  { href: '/admin/history', icon: History, key: 'history' }
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -38,7 +41,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const activeClass = 'border-emerald-700 bg-emerald-700 text-white shadow-md shadow-emerald-700/20';
   const inactiveClass = 'border-transparent bg-white/70 text-slate-700 hover:border-emerald-700/20 hover:bg-emerald-50';
 
-  const navItems = useMemo(() => links.map((link) => ({ ...link, label: t(link.key as any) })), [t]);
+  // The panel exists in English at /admin and in Urdu at /ur/admin; links stay in the chosen one.
+  const prefix = pathname.match(/^\/(en|ur)(?=\/admin)/)?.[0] ?? '';
+  const otherLanguageHref = prefix === '/ur' ? pathname.slice(prefix.length) : `/ur${pathname.slice(prefix.length)}`;
+  const navItems = useMemo(() => links.map((link) => ({ ...link, href: prefix + link.href, label: t(link.key as any) })), [t, prefix]);
+  const isActiveLink = (href: string) => pathname === href || (href !== `${prefix}/admin` && pathname.startsWith(`${href}/`));
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -69,7 +76,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
           <nav className="mt-8 space-y-2">
             {navItems.map((link) => {
-              const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+              const isActive = isActiveLink(link.href);
 
               return (
                 <Link key={link.href} href={link.href} className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold transition ${isActive ? activeClass : inactiveClass}`}>
@@ -79,7 +86,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap gap-2">
+            <Link href={otherLanguageHref} className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-900/15 bg-white px-4 text-sm font-semibold">
+              <Languages className="h-4 w-4" /> {t('language')}
+            </Link>
             <button onClick={logout} className="inline-flex h-10 items-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white">
               <LogOut className="h-4 w-4" /> {tComponents('logout')}
             </button>
@@ -107,7 +117,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
             <nav className="mt-6 grid gap-2">
               {navItems.map((link) => {
-                const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+                const isActive = isActiveLink(link.href);
 
                 return (
                   <Link
@@ -123,7 +133,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
               })}
             </nav>
 
-            <div className="mt-8">
+            <div className="mt-8 flex flex-wrap gap-2">
+              <Link href={otherLanguageHref} className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-900/15 bg-white px-4 text-sm font-semibold">
+                <Languages className="h-4 w-4" /> {t('language')}
+              </Link>
               <button onClick={logout} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-semibold text-white">
                 <LogOut className="h-4 w-4" /> {tComponents('logout')}
               </button>

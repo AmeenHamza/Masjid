@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { Eye } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { ConfirmDeleteDialog, type DeleteTarget } from '@/features/admin/components/confirm-delete-dialog';
+import { getRecordLabel } from '@/features/admin/components/record-label';
 import { DataTable } from '@/features/admin/components/data-table';
 import { ResourceForm } from '@/features/admin/components/resource-form';
 import { Button } from '@/components/ui/button';
@@ -40,7 +44,7 @@ function buildColumns(items: Record<string, unknown>[]) {
   const firstItem = items[0];
   if (!firstItem) return [] as ColumnDef<Record<string, unknown>>[];
 
-  const hiddenKeys = new Set(['_id', '__v', 'addedBy', 'createdAt', 'updatedAt']);
+  const hiddenKeys = new Set(['_id', '__v', 'addedBy', 'createdAt', 'updatedAt', 'deletedAt', 'deletedBy', 'deleteGroup', 'deletedOpeningBalance']);
 
   return Object.keys(firstItem)
     .filter((key) => !hiddenKeys.has(key))
@@ -64,7 +68,19 @@ function buildColumns(items: Record<string, unknown>[]) {
     }));
 }
 
+/** Null when the records cannot be read, which is not the same as having none. */
+async function fetchItems(path: string): Promise<Record<string, unknown>[] | null> {
+  try {
+    const response = await fetch(path, { credentials: 'include' });
+    return response.ok ? (await response.json()).items ?? [] : null;
+  } catch {
+    return null;
+  }
+}
+
 export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
+  const tToast = useTranslations('toast');
+  const tUnavailable = useTranslations('unavailable');
   const [activeTabKey, setActiveTabKey] = useState(tabs[0]?.key ?? '');
   const [items, setItems] = useState<Record<string, unknown>[]>([]);
   const [selected, setSelected] = useState<Record<string, unknown> | undefined>();
@@ -72,6 +88,9 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
   const [selectedForDetails, setSelectedForDetails] = useState<Record<string, unknown> | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [filterMonth, setFilterMonth] = useState(0);
   const [filterYear, setFilterYear] = useState(0);
@@ -119,14 +138,10 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
 
     async function load() {
       setSaveError(null);
-      const response = await fetch(currentResource.apiPath, { credentials: 'include' });
-      const payload = (await response.json()) as { items?: Record<string, unknown>[] };
-
-      if (cancelled) {
-        return;
-      }
-
-      setItems(payload.items || []);
+      const loaded = await fetchItems(currentResource.apiPath);
+      if (cancelled) return;
+      setItems(loaded ?? []);
+      setLoadFailed(!loaded);
       setSelected(undefined);
     }
 
@@ -166,20 +181,38 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
       return;
     }
 
-    const refreshed = await fetch(currentResource.apiPath, { credentials: 'include' }).then((response) => response.json()) as { items?: Record<string, unknown>[] };
-    setItems(refreshed.items || []);
+    toast.success(tToast(method === 'PATCH' ? 'updatedSuccessfully' : 'savedSuccessfully'));
+    await refresh();
     setSelected(undefined);
     setFormResetToken((current) => current + 1);
     setIsSubmitting(false);
   }
 
-  async function remove(id: string) {
+  async function refresh() {
     if (!resource) return;
-    const currentResource = resource;
+    const loaded = await fetchItems(resource.apiPath);
+    if (loaded) setItems(loaded);
+    setLoadFailed(!loaded);
+  }
 
-    await fetch(`${currentResource.apiPath}/${id}`, { method: 'DELETE', credentials: 'include' });
-    const refreshed = await fetch(currentResource.apiPath, { credentials: 'include' }).then((response) => response.json()) as { items?: Record<string, unknown>[] };
-    setItems(refreshed.items || []);
+  async function confirmDelete() {
+    if (!resource || !deleteTarget) return;
+    setDeleting(true);
+    try {
+      const response = await fetch(`${resource.apiPath}/${deleteTarget.id}`, { method: 'DELETE', credentials: 'include' });
+      if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message);
+      if (selected?._id === deleteTarget.id) {
+        setSelected(undefined);
+        setFormResetToken((current) => current + 1);
+      }
+      setDeleteTarget(null);
+      toast.success(tToast('deletedSuccessfully'));
+      await refresh();
+    } catch (error) {
+      toast.error((error instanceof Error && error.message) || tToast('unableToDeleteRecord'));
+    } finally {
+      setDeleting(false);
+    }
   }
 
   function downloadReport() {
@@ -296,7 +329,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
           ) : null}
         </div>
         <div className="p-4">
-          {columns.length ? (
+          {loadFailed ? <p role="alert" className="py-6 text-rose-700">{tUnavailable('records')}</p> : columns.length ? (
             <DataTable
               columns={[
                 ...columns,
@@ -304,7 +337,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
                   id: 'actions',
                   header: 'Actions',
                   cell: (cell: CellContext<Record<string, unknown>, unknown>) => (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2 md:flex-nowrap">
                       <Button
                         variant="outline"
                         size="sm"
@@ -318,7 +351,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
                         View Details
                       </Button>
                       <Button variant="outline" size="sm" onClick={() => setSelected(cell.row.original)}>Edit</Button>
-                      <Button variant="destructive" size="sm" onClick={() => remove(String(cell.row.original._id))}>Delete</Button>
+                      <Button variant="destructive" size="sm" onClick={() => setDeleteTarget({ id: String(cell.row.original._id), label: getRecordLabel(cell.row.original), count: 1 })}>Delete</Button>
                     </div>
                   )
                 }
@@ -339,6 +372,7 @@ export function GroupedRecordPanel({ title, subtitle, tabs }: Props) {
           record={selectedForDetails}
           fields={fields}
         />
+        <ConfirmDeleteDialog target={deleteTarget} busy={deleting} onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Download, Printer, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Download, Printer, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -38,6 +39,7 @@ interface ShopDetailsModalProps {
   shopData: ShopRecord | null;
   history?: ShopRecord[];
   onEditRecord?: (record: ShopRecord) => void;
+  onDeleteRecord?: (record: ShopRecord) => void;
 }
 
 type SiteSettings = {
@@ -50,7 +52,8 @@ type SiteSettings = {
   paperHeight?: number;
 };
 
-export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], onEditRecord }: ShopDetailsModalProps) {
+export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], onEditRecord, onDeleteRecord }: ShopDetailsModalProps) {
+  const common = useTranslations('common');
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
 
@@ -383,12 +386,12 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="sticky top-0 bg-white z-10 pb-4">
           <DialogTitle className="text-2xl font-bold text-emerald-900">Shop Details</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 pr-6">
+        <div className="min-w-0 space-y-6 sm:pr-6">
           {/* Shop Information */}
           <Card className="p-6 border-emerald-200 bg-emerald-50">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -452,7 +455,7 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
                       <div><span className="font-medium text-slate-700">Remaining Balance:</span> {formatCurrency(record.debtAmount || 0)}</div>
                       <div className="sm:col-span-2"><span className="font-medium text-slate-700">Note:</span> {record.note || '-'}</div>
                     </div>
-                    <div className="mt-3 flex justify-end gap-2">
+                    <div className="mt-3 flex flex-wrap justify-end gap-2">
                       {onEditRecord ? (
                         <Button variant="outline" size="sm" onClick={() => onEditRecord(record)}>
                           Edit
@@ -461,6 +464,9 @@ export function ShopDetailsModal({ open, onOpenChange, shopData, history = [], o
                       <Button variant="outline" size="sm" onClick={() => printSlipForRecord(record)}>
                         Print Slip
                       </Button>
+                      {onDeleteRecord ? (
+                        <Button variant="destructive" size="sm" onClick={() => onDeleteRecord(record)}>{common('delete')}</Button>
+                      ) : null}
                     </div>
                   </div>
                 ))}

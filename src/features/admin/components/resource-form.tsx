@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { ImagePlus, Loader2, Trash2, UploadCloud } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,7 @@ function normalizeDefaultValues(fields: FieldConfig[], defaultValues?: Record<st
 
 export function ResourceForm({ fields, defaultValues, onSubmit, submitLabel = 'Save', isSubmitting = false, resetToken = 0, disabledFields = [] }: Props) {
   const { register, handleSubmit, reset, setValue, watch } = useForm<Record<string, unknown>>({ defaultValues });
+  const t = useTranslations('admin');
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   const [dragOverField, setDragOverField] = useState<string | null>(null);
@@ -180,7 +182,6 @@ export function ResourceForm({ fields, defaultValues, onSubmit, submitLabel = 'S
                 className="hidden"
                 disabled={isDisabled}
               />
-              <input type="hidden" {...register(field.name)} />
 
               {mediaUrl && !isUploading ? (
                 <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-slate-900/40">
@@ -197,7 +198,7 @@ export function ResourceForm({ fields, defaultValues, onSubmit, submitLabel = 'S
                     <img src={mediaUrl} alt="Uploaded media preview" className="h-48 w-full object-cover sm:h-60" />
                   )}
                   {!isDisabled ? (
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-slate-950/80 to-transparent p-3 opacity-0 transition group-hover:opacity-100">
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-slate-950/80 to-transparent p-3 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
                       <button
                         type="button"
                         onClick={() => fileInputRefs.current[field.name]?.click()}
@@ -266,6 +267,11 @@ export function ResourceForm({ fields, defaultValues, onSubmit, submitLabel = 'S
                   )}
                 </div>
               )}
+
+              <label className="mt-3 block">
+                <span className="mb-1 block text-xs text-slate-600 dark:text-slate-400">{t('orPasteAddress')}</span>
+                <Input dir="ltr" {...register(field.name)} placeholder="https://" className="w-full" disabled={isDisabled} />
+              </label>
 
               {uploadErrors[field.name] ? (
                 <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-300">{uploadErrors[field.name]}</p>
