@@ -13,8 +13,8 @@ export function LanguageSwitcher({ target, label, children }: { target: Locale; 
   }
 
   return (
-    <button type="button" onClick={choose} className="inline-flex min-h-12 min-w-16 shrink-0 items-center justify-center border-2 border-current px-3 font-semibold">
-      <span className="sr-only">{label}: {target === 'ur' ? 'اردو' : ''}</span>
+    // The name is an attribute and not hidden text: Urdu letters on an English page would load the large Urdu font.
+    <button type="button" onClick={choose} aria-label={`${label}: ${target === 'ur' ? 'اردو' : 'English'}`} className="inline-flex min-h-12 min-w-16 shrink-0 items-center justify-center border-2 border-current px-3 font-semibold">
       <span lang={target}>{children}</span>
     </button>
   );
