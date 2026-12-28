@@ -1,0 +1,36 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { formatPrayerTime, type PrayerKey } from '@/features/prayer-times/prayer-activity';
+import { readPrayers, type StoredPrayers } from '@/features/pwa/prayer-store';
+import type { Locale } from '@/i18n/config';
+import { formatDate, getTodayKey } from '@/lib/calculations';
+
+type Props = { locale: Locale; names: Record<PrayerKey, string>; texts: { heading: string; from: string; old: string; none: string; retry: string } };
+
+/** The prayer times this visitor saw last, always with the day they are from. */
+export function OfflinePrayers({ locale, names, texts }: Props) {
+  const [stored, setStored] = useState<StoredPrayers | null>(null);
+  useEffect(() => setStored(readPrayers()), []);
+
+  return (
+    <section className="mt-8">
+      {stored ? (
+        <>
+          <h2 className="text-2xl font-black">{texts.heading}</h2>
+          <p className="mt-1 font-semibold">{texts.from} <time dateTime={stored.day}>{formatDate(stored.day, { locale: locale === 'ur' ? 'ur-PK' : 'en-PK' })}</time></p>
+          {stored.day !== getTodayKey() ? <p className="mt-1">{texts.old}</p> : null}
+          <dl className="mt-4 grid gap-2">
+            {(Object.keys(names) as PrayerKey[]).filter((key) => stored.prayers[key]).map((key) => (
+              <div key={key} className="flex justify-between border-b border-current/20 py-3">
+                <dt className="font-bold">{names[key]}</dt>
+                <dd className="font-semibold tabular-nums"><bdi dir="ltr">{formatPrayerTime(stored.prayers[key], locale)}</bdi></dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : <p>{texts.none}</p>}
+      <button type="button" onClick={() => window.location.reload()} className="mt-6 min-h-11 rounded-full bg-emerald-700 px-6 font-bold text-white">{texts.retry}</button>
+    </section>
+  );
+}

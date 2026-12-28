@@ -7,6 +7,8 @@ if (process.env.NODE_ENV === 'production') assertBuildEnvironment();
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  // Changes with every deployment, so visitors get the new offline page.
+  env: { NEXT_PUBLIC_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? String(Date.now()) },
   eslint: {
     ignoreDuringBuilds: true
   },

@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { formatPrayerTimeParts, getActivePrayerKey, type PrayerKey } from '@/features/prayer-times/prayer-activity';
+import { rememberPrayers } from '@/features/pwa/prayer-store';
 import { MASJID_TIME_ZONE } from '@/lib/calculations';
 
 type Props = {
+  /** The day these times were put on the page. */
+  day: string;
   prayers: Record<PrayerKey, string>;
   names: Record<PrayerKey, string>;
   texts: { heading: string; missing: string; missingNote: string };
@@ -12,9 +15,11 @@ type Props = {
 
 const PRAYERS: PrayerKey[] = ['fajr', 'zohar', 'asr', 'maghrib', 'isha', 'juma'];
 
-export function PrayerBox({ prayers, names, texts }: Props) {
+export function PrayerBox({ day, prayers, names, texts }: Props) {
   // The page is stored, so only the visitor's browser knows what time it is.
   const [active, setActive] = useState<PrayerKey | null>(null);
+
+  useEffect(() => rememberPrayers({ prayers, day }), [prayers, day]);
 
   useEffect(() => {
     const update = () => setActive(getActivePrayerKey(prayers, new Date(), MASJID_TIME_ZONE));

@@ -12,6 +12,7 @@ import { UnavailableNotice } from '@/features/public-site/components/unavailable
 import { getSiteIdentity } from '@/features/public-site/server/site-identity';
 import { StaffAttendanceSection } from '@/features/staff/components/staff-attendance-section';
 import type { Locale } from '@/i18n/config';
+import { getTodayKey } from '@/lib/calculations';
 
 const PREVIEW_ITEMS = 3;
 
@@ -38,6 +39,7 @@ export async function HomePage({ locale }: { locale: Locale }) {
         {shows('home-prayer-times') ? (
           <div className="lg:order-last">
             <PrayerBox
+              day={getTodayKey()}
               prayers={data.prayers}
               names={{ fajr: prayers('fajr'), zohar: prayers('zohar'), asr: prayers('asr'), maghrib: prayers('maghrib'), isha: prayers('isha'), juma: prayers('juma') }}
               texts={{ heading: common('prayerTimes'), missing: unavailable('short'), missingNote: unavailable('prayerTimes') }}

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { InstallButton } from '@/features/pwa/components/install-button';
 import { getPublicLinks } from '@/features/public-site/components/public-links';
 import type { SiteIdentity } from '@/features/public-site/server/site-identity';
 import { getHiddenParts } from '@/features/visibility/server/visibility';
@@ -7,7 +8,7 @@ import type { Locale } from '@/i18n/config';
 import { getCurrentPeriod } from '@/lib/calculations';
 
 export async function SiteFooter({ locale, site }: { locale: Locale; site: SiteIdentity }) {
-  const [t, hidden] = await Promise.all([getTranslations({ locale, namespace: 'common' }), getHiddenParts()]);
+  const [t, app, hidden] = await Promise.all([getTranslations({ locale, namespace: 'common' }), getTranslations({ locale, namespace: 'app' }), getHiddenParts()]);
 
   return (
     <footer className="mt-10 border-t border-slate-200 bg-white dark:border-white/10 dark:bg-slate-950">
@@ -17,6 +18,7 @@ export async function SiteFooter({ locale, site }: { locale: Locale; site: SiteI
           <p>{site.address}</p>
           {site.phone ? <a href={`tel:${site.phone.replace(/[^\d+]/g, '')}`} className="flex min-h-11 items-center underline"><bdi dir="ltr">{site.phone}</bdi></a> : null}
           {site.email ? <a href={`mailto:${site.email}`} className="flex min-h-11 items-center break-all underline"><bdi dir="ltr">{site.email}</bdi></a> : null}
+          <InstallButton texts={{ install: app('install'), iphone: app('installOnIphone') }} />
         </address>
         <nav aria-label={t('pages')} className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
           {getPublicLinks(hidden ?? []).map((link) => <Link key={link.key} href={link.href} prefetch={false} className="flex min-h-11 items-center font-semibold hover:underline">{t(link.key)}</Link>)}

@@ -1,0 +1,6 @@
+# Install as an app, and use without a connection
+
+- Phones and computers can install the site. Android and Windows show a button "Install the app" at the bottom of every public page; on an iPhone the button explains the steps in Safari.
+- Without a connection every public page shows "You are offline" with the last prayer times this visitor saw and the day they are from.
+- Only that one page is stored on the visitor's device. Admin pages, records and API answers never are (`public/sw.js`).
+- The icons are drawn by `scripts/make-icons.ts`.

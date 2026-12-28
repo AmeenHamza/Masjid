@@ -562,5 +562,18 @@
       "Muazzin": "Muazzin",
       "Khadim": "Khadim"
     }
+  },
+  "app": {
+    "shortName": "Noorani Masjid",
+    "description": "Prayer times, accounts and projects of the masjid.",
+    "install": "Install the app",
+    "installOnIphone": "Tap the Share button of Safari, then \"Add to Home Screen\".",
+    "offlineTitle": "You are offline",
+    "offlineText": "There is no internet connection. The rest of the site comes back when you are connected.",
+    "lastPrayerTimes": "Last known prayer times",
+    "timesFrom": "Times from",
+    "timesOld": "These are not the times of today. They may have changed since.",
+    "noTimes": "No prayer times are stored on this device yet.",
+    "retry": "Try again"
   }
 }

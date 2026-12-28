@@ -1,6 +1,6 @@
 'use client';
 
-/** Light or dark is only a class on the page, set before it is painted (see `THEME_SCRIPT`). */
+/** Light or dark is only a class on the page, set before it is painted (see `START_SCRIPT`). */
 export function ThemeToggle({ label }: { label: string }) {
   function toggle() {
     const isDark = document.documentElement.classList.toggle('dark');
