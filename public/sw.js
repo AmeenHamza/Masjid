@@ -25,7 +25,9 @@ async function storeOfflinePage() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(storeOfflinePage().then(() => self.skipWaiting()));
+  // No skipWaiting: replacing a running copy at once (new version, other language) could leave a page
+  // that was just being opened without any answer. The new copy starts when the site is opened next time.
+  event.waitUntil(storeOfflinePage());
 });
 
 self.addEventListener('activate', (event) => {
