@@ -257,8 +257,8 @@ export const adminResources: ResourceConfig[] = [
     fields: [
       { name: 'title', label: 'Title', type: 'text' },
       { name: 'subtitle', label: 'Subtitle', type: 'textarea' },
-      { name: 'imageUrl', label: 'Image URL', type: 'url' },
-      { name: 'linkUrl', label: 'Link URL', type: 'url' },
+      { name: 'imageUrl', label: 'Image', type: 'media-upload', accept: 'image/*' },
+      { name: 'linkUrl', label: 'Link URL (opens when the title is clicked, optional)', type: 'url' },
       { name: 'order', label: 'Order', type: 'number' },
       { name: 'active', label: 'Active', type: 'checkbox' }
     ]

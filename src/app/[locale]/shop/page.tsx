@@ -5,7 +5,10 @@ import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { SectionPage } from '@/features/public-site/components/section-page';
 import { DownloadReportButton } from '@/features/reports/components/download-report-button';
+import { UnavailablePage } from '@/features/public-site/components/unavailable';
 import { getTranslations } from 'next-intl/server';
+import { ShopBalanceSummary } from '@/features/shops/components/shop-balance-summary';
+import { buildShopReportTotals, SHOP_REPORT_COLUMNS, summarizeShopBalances } from '@/features/shops/shop-report';
 import { formatCurrency, buildPeriodLabel, formatDate, getBalanceLevel, getCurrentPeriod, getMonthName, getPeriodOf, getShopRentPeriod, parseMonthParam, parseYearParam, sumBy, sumLatestBalances } from '@/lib/calculations';
 
 function normalizeShopName(value: unknown, fallback: string | null) {
@@ -32,7 +35,6 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
   const { locale } = await params;
   const resolvedLocale = locale as 'en' | 'ur';
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
-  const allRecords = await getShopRecords();
   // Rent for a given month is only ever collected the following month (e.g.
   // July's rent comes in during August), so the current calendar month never
   // has any payments recorded against it yet. Default the view to last
@@ -42,7 +44,9 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
   const selectedOwnerName = normalizeShopName(resolvedSearchParams?.name, null);
   const selectedMonth = parseMonthParam(resolvedSearchParams?.month, defaultMonth);
   const selectedYear = parseYearParam(resolvedSearchParams?.year, defaultYear);
-  const [settings, t, common] = await Promise.all([getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' })]);
+  const [allRecords, settings, t, common] = await Promise.all([getShopRecords(), getSiteSettings(), getTranslations({ locale: resolvedLocale, namespace: 'pages' }), getTranslations({ locale: resolvedLocale, namespace: 'common' })]);
+  if (!allRecords) return <UnavailablePage locale={resolvedLocale} title={t('shop.title')} settings={settings} />;
+  const tBalances = await getTranslations({ locale: resolvedLocale, namespace: 'shopBalances' });
   const numberFormatter = new Intl.NumberFormat(resolvedLocale === 'ur' ? 'ur-PK' : 'en-PK');
 
   const shopNames = Array.from(new Set(allRecords.map((item: any) => String(item.shopName || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
@@ -61,9 +65,12 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
     years.push(selectedYear);
     years.sort((a, b) => b - a);
   }
-  const records = allRecords.filter((item: any) =>
+  const chosenRecords = allRecords.filter((item: any) =>
     (!selectedShopName || String(item.shopName || '').trim() === selectedShopName) &&
-    (!selectedOwnerName || String(item.ownerName || '').trim() === selectedOwnerName) &&
+    (!selectedOwnerName || String(item.ownerName || '').trim() === selectedOwnerName)
+  );
+  const isAllShops = !selectedShopName && !selectedOwnerName;
+  const records = chosenRecords.filter((item: any) =>
     (!selectedMonth || getShopRecordPeriod(item).month === selectedMonth) &&
     (!selectedYear || getShopRecordPeriod(item).year === selectedYear)
   );
@@ -151,27 +158,16 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
             siteTitle={settings.masjidName}
             reportTitle="Shop Rent Report"
             periodLabel={shopReportPeriodLabel}
-            columns={[
-              { key: 'serialNumber', label: 'Serial No.' },
-              { key: 'shopName', label: 'Shop Name' },
-              { key: 'ownerName', label: 'Rental Name' },
-              { key: 'previousBalance', label: 'Previous Balance', type: 'amount' },
-              { key: 'date', label: 'Payment Date', type: 'date' },
-              { key: 'paymentAmount', label: 'Payment Received', type: 'amount' },
-              { key: 'debtAmount', label: 'Shop Balance', type: 'amount' },
-              { key: 'note', label: 'Note' }
-            ]}
+            columns={SHOP_REPORT_COLUMNS}
             rows={records.map((item: any) => ({ ...item, date: item.date || item.buyDate }))}
-            totals={[
-              { label: 'Total Received Amount', value: totalPaymentReceived },
-              { label: 'Total Balance', value: shopReportTotalBalance }
-            ]}
+            totals={buildShopReportTotals({ listed: records, chosen: chosenRecords, month: selectedMonth, year: selectedYear, allShops: isAllShops })}
             paperSettings={settings}
             fileName={`shop-rent-report-${shopReportPeriodLabel.replace(/[^a-z0-9]+/gi, '-')}.pdf`.toLowerCase()}
             label={t('downloadReport')}
             disabledReason={shopReportReady ? null : 'No records match the current filter.'}
           />
         </div>
+        <ShopBalanceSummary summary={summarizeShopBalances(chosenRecords, selectedMonth, selectedYear)} allShops={isAllShops} />
       </main>
       <SectionPage
         brandLabel={`${common('brandTop')} ${common('brandBottom')}`}
@@ -188,7 +184,7 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
         noRecordsLabel={common('noRecordsYet')}
         columnColorOverrides={{ column: common('shopBalance'), colors: balanceColors }}
         totalRow={{
-          label: common('total'),
+          label: tBalances('listedTotal'),
           valuesByColumn: {
             [common('paymentReceived')]: formatCurrency(totalPaymentReceived, 'PKR', resolvedLocale),
             [common('shopBalance')]: formatCurrency(shopReportTotalBalance, 'PKR', resolvedLocale)

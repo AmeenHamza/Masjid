@@ -12,7 +12,7 @@ type Slide = {
   linkUrl?: string;
 };
 
-export function HeroSlider({ slides }: { slides: Slide[] }) {
+export function HeroSlider({ slides, emptyLabel }: { slides: Slide[]; emptyLabel: string }) {
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -31,13 +31,16 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
     return (
       <section className="relative grid h-[280px] place-items-center overflow-hidden rounded-[2rem] border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-emerald-50 shadow-soft sm:h-[360px] lg:h-[480px] dark:border-white/10 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/30">
         <p className="text-lg font-bold text-slate-600 dark:text-slate-300">
-          No Image Found
+          {emptyLabel}
         </p>
       </section>
     );
   }
 
-  const current = slides[index];
+  // A slide can be removed while the page is open.
+  const current = slides[index % slides.length];
+  // Only ordinary web addresses: the address is typed in by hand.
+  const link = /^(https?:\/\/|\/(?![\/\\]))/i.test(current.linkUrl ?? '') ? current.linkUrl : undefined;
 
   return (
     <section
@@ -58,6 +61,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
             src={current.imageUrl}
             alt={current.title}
             fill
+            sizes="(min-width: 1024px) 65vw, 100vw"
             className="object-cover"
             priority
           />
@@ -68,7 +72,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
           {/* content */}
           <div className="absolute bottom-0 p-6 sm:p-10 text-white">
             <h1 className="text-3xl sm:text-5xl font-black">
-              {current.title}
+              {link ? <a href={link} className="underline-offset-8 hover:underline focus-visible:underline">{current.title}</a> : current.title}
             </h1>
             {current.subtitle && (
               <p className="mt-2 text-sm sm:text-lg">
@@ -79,6 +83,8 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
         </motion.div>
       </AnimatePresence>
 
+      {slides.length > 1 ? (
+        <>
       {/* LEFT BUTTON */}
       <div className="absolute inset-y-0 left-0 flex items-center p-4">
         <button
@@ -98,6 +104,8 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
           <ChevronRight />
         </button>
       </div>
+        </>
+      ) : null}
     </section>
   );
 }

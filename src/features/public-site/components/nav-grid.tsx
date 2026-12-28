@@ -22,9 +22,11 @@ type Props = {
   counts: Record<string, string>;
   showMoreLabel: string;
   hrefs?: Record<string, string>;
+  /** Lines under a figure that say what it counts. */
+  notes?: Record<string, string[]>;
 };
 
-export function NavGrid({ labels, counts, showMoreLabel, hrefs }: Props) {
+export function NavGrid({ labels, counts, showMoreLabel, hrefs, notes }: Props) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map((card) => (
@@ -35,8 +37,9 @@ export function NavGrid({ labels, counts, showMoreLabel, hrefs }: Props) {
               <div>
                 <p className="text-xs uppercase tracking-[0.28em] text-white/70">{labels[card.key]}</p>
                 <div className="mt-4 flex items-end justify-between gap-3">
-                  <div className="text-3xl font-black tabular-nums">{counts[card.key] || '0'}</div>
+                  <div className="text-3xl font-black tabular-nums">{counts[card.key]}</div>
                 </div>
+                {notes?.[card.key]?.map((note) => <p key={note} className="mt-2 text-sm leading-6 text-white">{note}</p>)}
               </div>
               <span className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-white/95 px-5 text-sm font-bold text-slate-950 transition group-hover:bg-white">
                 {showMoreLabel}

@@ -1,7 +1,9 @@
+export const dynamic = 'force-dynamic';
+
 import { getTranslations } from 'next-intl/server';
-import { getGallery, getProjects, getSiteSettings, getSummaryMetrics, getTodayPrayerTimes } from '@/features/public-site/server/public-data';
+import { getGallery, getHeroSlides, getProjects, getSiteSettings, getSummaryMetrics, getTodayPrayerTimes } from '@/features/public-site/server/public-data';
 import { Link } from '@/navigation';
-import { formatPrayerTimeParts } from '@/features/prayer-times/prayer-activity';
+import { formatPrayerTimeParts, type PrayerKey } from '@/features/prayer-times/prayer-activity';
 import { SiteHeader } from '@/features/public-site/components/site-header';
 import { SiteFooter } from '@/features/public-site/components/site-footer';
 import { PrayerMarquee } from '@/features/prayer-times/components/prayer-marquee';
@@ -13,34 +15,26 @@ import { SummaryMetrics } from '@/features/public-site/components/summary-metric
 import { ProjectCards } from '@/features/content/components/project-cards';
 import { MasonryGallery } from '@/features/content/components/masonry-gallery';
 import { AutoRefresh } from '@/features/public-site/components/auto-refresh';
-import { getCurrentPeriod, getShopRentPeriod, MASJID_TIME_ZONE } from '@/lib/calculations';
-
-type SummaryMetricsData = {
-  totalIncome: number;
-  yearlyExpense: number;
-  totalDonation: number;
-  activeProjects: number;
-  totalShop?: number;
-  totalShopRentReceived?: number;
-  monthlyShopIncome?: number;
-  totalShopBalance?: number;
-  totalFitrah?: number;
-};
+import { UnavailableNotice } from '@/features/public-site/components/unavailable';
+import { formatCurrency, formatPeriod, getCurrentPeriod, getShopRentPeriod, MASJID_TIME_ZONE } from '@/lib/calculations';
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const resolvedLocale: 'en' | 'ur' = locale === 'ur' ? 'ur' : 'en';
 
-  const [settings, prayers, metrics, projects, gallery, tCommon, tNav, tHome, tMetrics] = await Promise.all([
+  const [settings, prayers, metrics, projects, gallery, heroSlides, tCommon, tNav, tHome, tMetrics, tBalances, tUnavailable] = await Promise.all([
     getSiteSettings(),
     getTodayPrayerTimes(),
     getSummaryMetrics(),
     getProjects(),
     getGallery(),
+    getHeroSlides(),
     getTranslations({ locale: resolvedLocale, namespace: 'common' }),
     getTranslations({ locale: resolvedLocale, namespace: 'nav' }),
     getTranslations({ locale: resolvedLocale, namespace: 'home' }),
-    getTranslations({ locale: resolvedLocale, namespace: 'metrics' })
+    getTranslations({ locale: resolvedLocale, namespace: 'metrics' }),
+    getTranslations({ locale: resolvedLocale, namespace: 'shopBalances' }),
+    getTranslations({ locale: resolvedLocale, namespace: 'unavailable' })
   ]);
 
   const prayerLabels = resolvedLocale === 'ur'
@@ -61,8 +55,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       juma: 'Juma'
     };
 
-  const prayerValues = prayers as Record<string, unknown>;
-  const getPrayerTime = (key: string) => formatPrayerTimeParts(String(prayerValues[key] ?? ''));
+  const getPrayerTime = (key: PrayerKey) => formatPrayerTimeParts(prayers[key]);
 
   const prayerItems = [
     { key: 'fajr', label: prayerLabels.fajr, time: getPrayerTime('fajr').time, period: getPrayerTime('fajr').period },
@@ -84,17 +77,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     gallery: tNav('gallery')
   };
 
+  const showCount = (value: number | undefined) => (value === undefined ? tUnavailable('short') : String(value));
   const counts = {
-    income: String((metrics as SummaryMetricsData).totalIncome),
-    expense: String((metrics as SummaryMetricsData).yearlyExpense),
-    // "Shop" now shows total rent actually received (not an entry count) -
-    // the entry count wasn't a meaningful figure to lead with here.
-    shop: String((metrics as SummaryMetricsData).totalShopRentReceived ?? 0),
-    shopBalance: String((metrics as SummaryMetricsData).totalShopBalance ?? 0),
-    donation: String((metrics as SummaryMetricsData).totalDonation),
-    fitrah: String((metrics as SummaryMetricsData).totalFitrah ?? 0),
-    project: String(projects.length),
-    gallery: String(gallery.length)
+    income: showCount(metrics?.totalIncome),
+    expense: showCount(metrics?.yearlyExpense),
+    // Rent actually received, not the number of entries.
+    shop: showCount(metrics?.totalShopRentReceived),
+    shopBalance: showCount(metrics?.totalShopBalance),
+    donation: showCount(metrics?.totalDonation),
+    fitrah: showCount(metrics?.totalFitrah),
+    project: showCount(projects?.length),
+    gallery: showCount(gallery?.length)
   };
 
   // The nav cards above show the current month's figures for everything
@@ -112,18 +105,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     donation: `/donations?month=${current.month}&year=${current.year}`
   };
 
-  const projectPreview = (projects as unknown as Array<{ title: string; description: string; status: string; imageUrl?: string; collectedAmount?: number; targetAmount?: number }>).slice(0, 3);
-  const galleryPreview = (gallery as unknown as Array<{ mediaType: 'image' | 'video'; url: string; thumbnailUrl?: string; title: string; caption?: string }>).slice(0, 3);
+  const shopPeriodLabel = formatPeriod(metrics?.shopPeriod ?? settled, resolvedLocale);
+  const navNotes: Record<string, string[]> = metrics ? {
+    shop: [tBalances('homeReceived', { period: shopPeriodLabel })],
+    shopBalance: [
+      tBalances('owedByAll', { period: shopPeriodLabel }),
+      ...(metrics.vacatedShopBalance > 0 ? [tBalances('homeVacated', { amount: formatCurrency(metrics.vacatedShopBalance, 'PKR', resolvedLocale) })] : []),
+      ...(metrics.shopsWithoutEntry > 0 ? [tBalances('homeWithoutEntry', { count: metrics.shopsWithoutEntry, period: shopPeriodLabel })] : [])
+    ]
+  } : {};
 
-  const galleryHeroSlides = (gallery as Array<{ mediaType?: string; url?: string; title?: string; caption?: string; order?: number }>)
-    .filter((item) => item.mediaType === 'image' && Boolean(item.url))
-    .sort((a, b) => Number(a.order || 0) - Number(b.order || 0))
-    .map((item) => ({
-      title: item.title || tHome('recentMedia'),
-      subtitle: item.caption || settings.madrasaName,
-      imageUrl: String(item.url),
-      linkUrl: '/gallery'
-    }));
+  // The slider shows the Hero Slides from the admin panel, or the gallery pictures while there are none.
+  const gallerySlides = (gallery ?? [])
+    .filter((item) => item.mediaType === 'image' && item.url)
+    .map((item) => ({ title: item.title, subtitle: item.caption || settings.madrasaName, imageUrl: item.url }));
+  const slides = heroSlides?.length ? heroSlides : gallerySlides;
 
   return (
     <main>
@@ -132,22 +128,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
      
       <PrayerMarquee text={settings.prayerMarquee || tHome('marquee')} locale={resolvedLocale} items={prayerItems} />
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1.7fr_0.95fr] lg:px-6">
-        <HeroSlider slides={galleryHeroSlides as never} />
-        <PrayerBox prayers={prayers as Record<string, string>} timeZone={MASJID_TIME_ZONE} />
+        <HeroSlider slides={slides} emptyLabel={heroSlides && gallery ? tUnavailable('noImages') : tUnavailable('title')} />
+        <PrayerBox prayers={prayers} timeZone={MASJID_TIME_ZONE} />
       </section>
 
       <StaffAttendanceSection locale={resolvedLocale} />
 
       <section className="mx-auto max-w-7xl px-4 py-4 lg:px-6">
-        <SummaryMetrics
-          metrics={{ ...metrics, monthlyShopIncome: (metrics as SummaryMetricsData).monthlyShopIncome ?? 0 }}
-          labels={{
-            totalIncome: tMetrics('totalIncome'),
-            monthlyShopIncome: tMetrics('monthlyShopIncome'),
-            activeProjects: tMetrics('activeProjects'),
-            yearlyExpense: tMetrics('yearlyExpense')
-          }}
-        />
+        {metrics ? (
+          <SummaryMetrics
+            locale={resolvedLocale}
+            metrics={metrics}
+            labels={{
+              totalIncome: tMetrics('totalIncome'),
+              monthlyShopIncome: `${tMetrics('monthlyShopIncome')} (${shopPeriodLabel})`,
+              activeProjects: tMetrics('activeProjects'),
+              yearlyExpense: tMetrics('yearlyExpense')
+            }}
+          />
+        ) : <UnavailableNotice locale={resolvedLocale} />}
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
@@ -157,7 +156,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <h2 className="mt-2 text-3xl font-black">{settings.masjidName}</h2>
           </div>
         </div>
-        <NavGrid labels={labels} counts={counts} showMoreLabel={tCommon('showMore')} hrefs={navHrefs} />
+        <NavGrid labels={labels} counts={counts} showMoreLabel={tCommon('showMore')} hrefs={navHrefs} notes={navNotes} />
       </section>
 
     <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
@@ -170,7 +169,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {tHome('viewAll')}
     </Link>
   </div>
-  <ProjectCards projects={projectPreview as never} />
+  {projects ? <ProjectCards projects={projects.slice(0, 3)} locale={resolvedLocale} /> : <UnavailableNotice locale={resolvedLocale} />}
 </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
@@ -183,7 +182,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {tHome('viewAll')}
           </Link>
         </div>
-        <MasonryGallery items={galleryPreview as never} />
+        {gallery ? <MasonryGallery items={gallery.slice(0, 3)} emptyLabel={tUnavailable('noImages')} /> : <UnavailableNotice locale={resolvedLocale} />}
       </section>
 
       <SiteFooter address={settings.address} phone={settings.phone} email={settings.email} masjidName={settings.masjidName} />

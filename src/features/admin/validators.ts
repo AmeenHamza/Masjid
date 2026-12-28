@@ -127,13 +127,19 @@ export const fitrahRecordSchema = z.object({
   note: z.string().optional()
 });
 
+/** A web address, or a file of this site such as /sample/courtyard.jpg. Nothing else can be opened safely. */
+const fileAddress = z.string().trim().refine(
+  (value) => /^\/(?![\/\\])/.test(value) || (/^https?:\/\//i.test(value) && URL.canParse(value)),
+  'Enter a full web address that starts with https://'
+);
+
 export const projectSchema = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   status: z.enum(['Complete', 'Incomplete', 'Upcoming']),
   targetAmount: z.number().min(0).default(0),
   collectedAmount: z.number().min(0).default(0),
-  imageUrl: z.string().optional(),
+  imageUrl: fileAddress.optional().or(z.literal('')),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional()
 });
@@ -141,10 +147,10 @@ export const projectSchema = z.object({
 export const galleryItemSchema = z.object({
   title: z.string().min(1),
   mediaType: z.enum(['image', 'video']),
-  url: z.string().url(),
-  // .url().optional() only allows undefined, not an empty string, so a form
+  url: fileAddress,
+  // .optional() only allows undefined, not an empty string, so a form
   // field left blank (submitted as '') would fail validation - allow '' too.
-  thumbnailUrl: z.string().url().optional().or(z.literal('')),
+  thumbnailUrl: fileAddress.optional().or(z.literal('')),
   caption: z.string().optional(),
   order: z.number().int().default(0)
 });
@@ -152,10 +158,10 @@ export const galleryItemSchema = z.object({
 export const heroSlideSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().optional(),
-  imageUrl: z.string().url(),
+  imageUrl: fileAddress,
   // Same as thumbnailUrl above: leaving "Link URL" blank in the admin form
-  // submits '', which .url().optional() alone would reject.
-  linkUrl: z.string().url().optional().or(z.literal('')),
+  // submits '', which .optional() alone would reject.
+  linkUrl: fileAddress.optional().or(z.literal('')),
   order: z.number().int().default(0),
   active: z.boolean().default(true)
 });
