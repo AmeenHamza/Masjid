@@ -7,6 +7,8 @@
 
 The check runs before every connection, in `src/server/environment.ts`. Having the live address in `MONGO_URI` on a developer's computer is harmless: it is never used there. A test address that is the same database as `MONGO_URI` is refused.
 
+If `TEST_MONGO_URI` names no database, `masjid_test` is used, never MongoDB's own default called `test`. A name that is given must still pass the check.
+
 ## Work without any database
 
 ```bash

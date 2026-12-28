@@ -22,6 +22,9 @@ export class DatabaseSafetyError extends Error {
   }
 }
 
+/** Used when TEST_MONGO_URI names no database; MongoDB itself would silently use one called "test". */
+export const DEFAULT_TEST_DATABASE = 'masjid_test';
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const SAFE_DATABASE_NAME = /^[a-z0-9][a-z0-9_-]*[_-](test|testing|dev|development|staging)$/i;
 
@@ -50,35 +53,41 @@ function isLocalHost(host: string) {
   return LOCAL_HOSTS.has(host.replace(/:\d+$/, ''));
 }
 
-/** Throws unless the URI clearly names a test database. Never echoes the URI, which holds a password. */
-export function assertTestDatabase(uri: string, liveUri?: string) {
+/**
+ * Returns the test database to use, or throws if the URI names one that is not
+ * clearly for testing. Never echoes the URI, which holds a password.
+ */
+function getTestDatabaseName(uri: string, liveUri?: string): string {
   const target = parseTarget(uri);
   if (!target) throw new DatabaseSafetyError('TEST_MONGO_URI is not a valid MongoDB connection string.');
+  const database = target.database || DEFAULT_TEST_DATABASE;
 
   const live = liveUri ? parseTarget(liveUri) : null;
   const sameHost = live?.hosts.some((host) => target.hosts.includes(host));
-  if (live && sameHost && live.database.toLowerCase() === target.database.toLowerCase()) {
+  if (live && sameHost && live.database.toLowerCase() === database.toLowerCase()) {
     throw new DatabaseSafetyError('TEST_MONGO_URI points at the same database as MONGO_URI. Use a separate test database.');
   }
 
-  if (target.hosts.every(isLocalHost)) return;
+  if (target.hosts.every(isLocalHost)) return database;
 
-  if (!target.database) {
-    // MongoDB silently uses a database called "test" here, which may well be the live one.
-    throw new DatabaseSafetyError('TEST_MONGO_URI has no database name. Add one that ends in _test, for example /masjid_test.');
+  if (!SAFE_DATABASE_NAME.test(database)) {
+    throw new DatabaseSafetyError(`Refusing to use the database "${database}": outside the live site the name must end in _test, _dev or _staging.`);
   }
-  if (!SAFE_DATABASE_NAME.test(target.database)) {
-    throw new DatabaseSafetyError(`Refusing to use the database "${target.database}": outside the live site the name must end in _test, _dev or _staging.`);
-  }
+  return database;
 }
 
-/** The connection string this process may use. Throws rather than fall back to the live one. */
-export function resolveDatabaseUri(env: Env = process.env): string {
+/**
+ * The database this process may use. Throws rather than fall back to the live one.
+ *
+ * `dbName` goes to the driver as an option and is not written into the URI,
+ * because a name in the URI can also change where the login is checked.
+ */
+export function resolveDatabase(env: Env = process.env): { uri: string; dbName?: string } {
   const environment = getRuntimeEnvironment(env);
 
   if (environment === 'live') {
     if (!env.MONGO_URI) throw new DatabaseSafetyError('MONGO_URI is not set for the live site.');
-    return env.MONGO_URI;
+    return { uri: env.MONGO_URI };
   }
 
   if (!env.TEST_MONGO_URI) {
@@ -89,8 +98,7 @@ export function resolveDatabaseUri(env: Env = process.env): string {
     );
   }
 
-  assertTestDatabase(env.TEST_MONGO_URI, env.MONGO_URI);
-  return env.TEST_MONGO_URI;
+  return { uri: env.TEST_MONGO_URI, dbName: getTestDatabaseName(env.TEST_MONGO_URI, env.MONGO_URI) };
 }
 
 export function isDatabaseConfigured(env: Env = process.env) {
@@ -115,9 +123,9 @@ export function resolveJwtSecret(env: Env = process.env): string {
  */
 export function assertBuildEnvironment(env: Env = process.env) {
   const environment = getRuntimeEnvironment(env);
-  if (environment === 'unknown' && env.MONGO_URI) resolveDatabaseUri(env);
+  if (environment === 'unknown' && env.MONGO_URI) resolveDatabase(env);
   if (environment === 'live') {
-    resolveDatabaseUri(env);
+    resolveDatabase(env);
     resolveJwtSecret(env);
   }
 }

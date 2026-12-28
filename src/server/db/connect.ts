@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { resolveDatabaseUri } from '@/server/environment';
+import { resolveDatabase } from '@/server/environment';
 
 declare global {
   var mongooseConnection: {
@@ -12,11 +12,11 @@ const cached = (global.mongooseConnection ??= { conn: null, promise: null });
 
 export async function connectToDatabase() {
   // Checked on every call, before any network traffic.
-  const uri = resolveDatabaseUri();
+  const { uri, dbName } = resolveDatabase();
 
   if (cached.conn) return cached.conn;
 
-  cached.promise ??= mongoose.connect(uri, { bufferCommands: false });
+  cached.promise ??= mongoose.connect(uri, { bufferCommands: false, dbName });
 
   try {
     cached.conn = await cached.promise;
