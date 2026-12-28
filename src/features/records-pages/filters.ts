@@ -1,7 +1,7 @@
 /**
  * The choices a visitor can make on each public records page, as they appear
  * in its address. Addresses without any of them are cached pages; the others
- * are put together on request. Also used by the middleware, so no imports here.
+ * are put together on request. Also used by next.config.ts, so no imports here.
  */
 export const RECORDS_PAGE_FILTERS = {
   income: ['source', 'month', 'year', 'page'],

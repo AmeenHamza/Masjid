@@ -1,18 +1,19 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { LANGUAGE_COOKIE } from '@/i18n/address-rules';
 import type { Locale } from '@/i18n/config';
 
 /** The choice is kept for a year. The address stays the same in both languages. */
 export function LanguageSwitcher({ target, label, children }: { target: Locale; label: string; children: ReactNode }) {
   function choose() {
-    document.cookie = `NEXT_LOCALE=${target}; path=/; max-age=31536000; samesite=lax`;
+    document.cookie = `${LANGUAGE_COOKIE}=${target}; path=/; max-age=31536000; samesite=lax`;
     const path = window.location.pathname.replace(/^\/(en|ur)(?=\/|$)/, '') || '/';
     window.location.assign(path + window.location.search);
   }
 
   return (
-    <button type="button" onClick={choose} className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium">
+    <button type="button" onClick={choose} className="inline-flex min-h-12 min-w-16 shrink-0 items-center justify-center border-2 border-current px-3 font-semibold">
       <span className="sr-only">{label}: {target === 'ur' ? 'اردو' : ''}</span>
       <span lang={target}>{children}</span>
     </button>

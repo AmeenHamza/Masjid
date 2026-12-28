@@ -7,5 +7,6 @@ export * from './dates';
 export * from './money';
 export * from './income';
 export * from './shop-balances';
+export * from './families';
 export * from './rent-ledger';
 export * from './projects';

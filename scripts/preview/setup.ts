@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { AdminUser } from '../../src/features/auth/models/AdminUser';
 import { connectToDatabase } from '../../src/server/db/connect';
+import { measureDatabaseDistance } from '../../src/server/db/distance';
 import { resolveDatabase } from '../../src/server/environment';
 import { insertSampleData, REPLACED_SAMPLES, SAMPLE_COLLECTIONS, SAMPLE_MODELS } from '../../tests/support/sample-data';
 import { PreviewSetupError } from './failure';
@@ -21,10 +22,15 @@ export async function setUpPreviewDatabase(): Promise<string[]> {
   mongoose.set('transactionAsyncLocalStorage', true);
   await connectToDatabase();
   try {
-    return [await addSampleData(), await fillEmptyCollections(), await renewSamplePictures(), await addFirstAdmin(firstAdmin)];
+    return [await addSampleData(), await fillEmptyCollections(), await renewSamplePictures(), await addFirstAdmin(firstAdmin), await describeDistance()];
   } finally {
     await mongoose.disconnect();
   }
+}
+
+async function describeDistance() {
+  const { databaseRegion, medianMs } = await measureDatabaseDistance();
+  return `The test database is in ${databaseRegion ?? 'an unknown region'}. One question from this build computer (${process.env.VERCEL_REGION ?? 'region unknown'}) takes ${medianMs} ms.`;
 }
 
 async function addSampleData() {

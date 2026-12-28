@@ -1,4 +1,4 @@
-import { cpSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { getRuntimeEnvironment } from '../src/server/environment';
 
 const PUBLIC_COPY = 'public/sample';
@@ -9,6 +9,10 @@ export function prepareSampleImages(env: Record<string, string | undefined> = pr
     rmSync(target, { recursive: true, force: true, maxRetries: 3 });
     return false;
   }
-  cpSync('sample-images', target, { recursive: true, filter: (file) => !file.endsWith('.md') });
+  // One file at a time: copying the whole folder fails when two setups run at once.
+  mkdirSync(target, { recursive: true });
+  for (const file of readdirSync('sample-images')) {
+    if (!file.endsWith('.md')) copyFileSync(`sample-images/${file}`, `${target}/${file}`);
+  }
   return true;
 }

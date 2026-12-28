@@ -16,7 +16,7 @@ export const SHOP_REPORT_COLUMNS: ReportColumn[] = [
 ];
 
 /** The month a balance is counted up to. 0 means "all"; undefined means up to now. */
-function getBalancePeriod(month: number, year: number): Period | undefined {
+export function getBalancePeriod(month: number, year: number): Period | undefined {
   return year ? { month: month || 12, year } : undefined;
 }
 

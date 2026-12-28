@@ -5,16 +5,17 @@ import { getPageTexts, type StoredRow } from '@/features/records-pages/server/he
 import type { RecordsPage } from '@/features/records-pages/types';
 import { loadPublicPage } from '@/features/visibility/server/visibility';
 import type { Locale } from '@/i18n/config';
-import { getCurrentPeriod, parseYearParam, sumAmounts, sumBy } from '@/lib/calculations';
+import { countFamilies, getCurrentPeriod, parseYearParam, sumAmounts } from '@/lib/calculations';
 
 type Texts = Awaited<ReturnType<typeof getPageTexts>>;
 
 /** The same table for fitrah on its own page and on the Ramadan page. */
 function buildFitrahTable(records: StoredRow[], { common, money, count, text }: Texts): Pick<RecordsPage, 'figures' | 'columns' | 'rows' | 'total'> {
+  const { families, members } = countFamilies(records);
   return {
     figures: [
-      { label: common('families'), value: count(records.length) },
-      { label: common('members'), value: count(sumBy(records, 'membersCount')) },
+      { label: common('families'), value: count(families) },
+      { label: common('members'), value: count(members) },
       { label: common('amount'), value: money(sumAmounts(records)) }
     ],
     columns: [{ key: 'year', label: common('year') }, { key: 'family', label: common('family') }, { key: 'members', label: common('members') }, { key: 'amount', label: common('amount'), isAmount: true }],

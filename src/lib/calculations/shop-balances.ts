@@ -61,3 +61,22 @@ export function getBalanceLevel(balance: unknown, monthlyRent: unknown): 'green'
   if (owed <= 0) return 'green';
   return rent > 0 && owed > rent ? 'red' : 'amber';
 }
+
+/**
+ * Shops that owe nothing, by the newest entry of each shop up to the month.
+ * Every shop counts once, however many months or tenants it has had.
+ */
+export function countClearShops(records: readonly (ShopMonth & { debtAmount?: unknown })[], period?: { month: number; year: number }): number {
+  const newest = new Map<string, { rank: number; isClear: boolean }>();
+  for (const record of records) {
+    const shop = String(record.shopName ?? '').trim();
+    const rank = getPeriodRank(record);
+    if (!shop || (period && rank > getPeriodRank(period))) continue;
+    const isClear = toAmount(record.debtAmount) <= 0;
+    const known = newest.get(shop);
+    if (!known || rank > known.rank) newest.set(shop, { rank, isClear });
+    // Two tenants in the same month: clear only when neither owes anything.
+    else if (rank === known.rank) known.isClear &&= isClear;
+  }
+  return Array.from(newest.values()).filter((shop) => shop.isClear).length;
+}

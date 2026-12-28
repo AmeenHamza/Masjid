@@ -12,33 +12,28 @@ import type { Locale } from '@/i18n/config';
 export async function SiteHeader({ locale, site, isOnSky }: { locale: Locale; site: SiteIdentity; isOnSky: boolean }) {
   const [t, hidden] = await Promise.all([getTranslations({ locale, namespace: 'common' }), getHiddenParts()]);
   const links = getPublicLinks(hidden ?? []);
-  const controls = (
-    <div className="flex items-center gap-1">
-      <LanguageSwitcher target={locale === 'ur' ? 'en' : 'ur'} label={t('switchLanguage')}>{locale === 'ur' ? 'English' : <UrduWord word="urdu" />}</LanguageSwitcher>
-      <ThemeToggle label={t('darkMode')} />
-    </div>
-  );
 
   return (
-    <header className={`gutter z-40 flex items-center justify-between gap-x-8 gap-y-1 py-3 ${isOnSky ? 'sky-text absolute inset-x-0 top-0 text-scene' : 'relative text-ink'}`}>
+    <header className={`gutter z-40 flex items-center justify-between gap-x-3 py-3 sm:gap-x-6 ${isOnSky ? 'sky-text absolute inset-x-0 top-0 text-scene' : 'relative text-ink'}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3 focus:text-ink">{t('skipToContent')}</a>
-      <Link href="/" className="flex min-h-11 min-w-0 items-center text-lg font-semibold xl:max-w-64">{site.name}</Link>
+      <Link href="/" className="flex min-h-11 min-w-0 flex-1 items-center text-base sm:text-lg font-semibold xl:max-w-64">{site.name}</Link>
       <div className="hidden items-center gap-x-6 xl:flex">
         <nav aria-label={t('menu')} className="flex items-center gap-x-6">
           {links.map((link) => <Link key={link.key} href={link.href} className="flex min-h-11 min-w-11 items-center justify-center underline-offset-8 hover:underline">{t(link.key)}</Link>)}
         </nav>
-        {controls}
+        <ThemeToggle label={t('darkMode')} />
       </div>
+      <LanguageSwitcher target={locale === 'ur' ? 'en' : 'ur'} label={t('switchLanguage')}>{locale === 'ur' ? 'English' : <UrduWord word="urdu" className="h-8" />}</LanguageSwitcher>
       <details className="shrink-0 xl:hidden">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 font-medium [&::-webkit-details-marker]:hidden">
-          {t('menu')}
+        <summary className="flex min-h-12 min-w-11 cursor-pointer list-none items-center justify-end gap-3 font-medium [&::-webkit-details-marker]:hidden">
+          <span className="max-sm:sr-only">{t('menu')}</span>
           <svg aria-hidden="true" viewBox="0 0 24 14" className="h-3.5 w-6" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M0 2H24M0 12H24" /></svg>
         </summary>
         <div className="absolute inset-x-0 top-full border-y-[3px] border-line-strong bg-surface text-ink motion-safe:animate-fade">
           <nav aria-label={t('menu')} className="gutter grid max-h-[70dvh] grid-cols-2 gap-x-6 overflow-y-auto py-4 sm:grid-cols-3">
             {links.map((link) => <Link key={link.key} href={link.href} prefetch={false} className="flex min-h-12 items-center border-b border-line text-lg">{t(link.key)}</Link>)}
           </nav>
-          <div className="gutter pb-4">{controls}</div>
+          <div className="gutter pb-4"><ThemeToggle label={t('darkMode')} /></div>
         </div>
       </details>
     </header>

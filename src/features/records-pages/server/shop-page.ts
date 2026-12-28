@@ -3,10 +3,10 @@ import { getShopRecords } from '@/features/public-site/server/public-data';
 import type { Filters } from '@/features/records-pages/filters';
 import { distinct, getPageTexts, isInFilter, matches, toFileName, type StoredRow } from '@/features/records-pages/server/helpers';
 import type { RecordsPage, Tone } from '@/features/records-pages/types';
-import { buildShopReportTotals, SHOP_REPORT_COLUMNS, summarizeShopBalances } from '@/features/shops/shop-report';
+import { buildShopReportTotals, getBalancePeriod, SHOP_REPORT_COLUMNS, summarizeShopBalances } from '@/features/shops/shop-report';
 import { loadPublicPage } from '@/features/visibility/server/visibility';
 import type { Locale } from '@/i18n/config';
-import { buildPeriodLabel, formatDate, formatPeriod, getBalanceLevel, getPeriodOf, getShopRentPeriod, parseMonthParam, parseYearParam, sumBy, sumLatestBalances } from '@/lib/calculations';
+import { buildPeriodLabel, countClearShops, formatDate, formatPeriod, getBalanceLevel, getPeriodOf, getShopRentPeriod, parseMonthParam, parseYearParam, sumBy, sumLatestBalances } from '@/lib/calculations';
 
 const BALANCE_TONES: Record<ReturnType<typeof getBalanceLevel>, Tone> = { green: 'good', amber: 'warning', red: 'bad' };
 
@@ -50,7 +50,7 @@ export async function loadShopPage(locale: Locale, filters: Filters): Promise<Re
     figures: [
       { label: `${common('paymentReceivedTotal')}${month && year ? ` (${formatPeriod({ month, year }, locale)})` : ''}`, value: money(received) },
       { label: common('entries'), value: count(records.length) },
-      { label: common('clearShops'), value: count(records.filter((row) => !Number(row.debtAmount || 0)).length) }
+      { label: common('clearShops'), value: count(countClearShops(chosen, getBalancePeriod(month, year))) }
     ],
     shopBalances: { summary: summarizeShopBalances(chosen, month, year), allShops },
     columns: [
