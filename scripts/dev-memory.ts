@@ -6,7 +6,7 @@
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { startMemoryDatabase } from '../tests/support/memory-database';
-import { insertSampleData, SAMPLE_ADMIN } from '../tests/support/sample-data';
+import { insertSampleAdmin, insertSampleData, SAMPLE_ADMIN } from '../tests/support/sample-data';
 
 async function main() {
   const command = process.argv[2] === 'start' ? 'start' : 'dev';
@@ -20,6 +20,7 @@ async function main() {
   const { connectToDatabase } = await import('../src/server/db/connect');
   const connection = await connectToDatabase();
   await insertSampleData();
+  await insertSampleAdmin();
   await connection.disconnect();
 
   console.log(`\nMade-up data loaded. Admin login: ${SAMPLE_ADMIN.email} / ${SAMPLE_ADMIN.password}\n`);

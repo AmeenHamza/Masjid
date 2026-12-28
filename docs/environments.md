@@ -23,6 +23,12 @@ Copy `.env.example` to `.env.local`, set `TEST_MONGO_URI` and `JWT_SECRET`, then
 npm run seed:admin
 ```
 
+To add made-up records to an empty test database (it creates no login):
+
+```bash
+npm run seed:sample
+```
+
 ```bash
 npm run dev
 ```

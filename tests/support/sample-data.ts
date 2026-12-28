@@ -11,7 +11,10 @@ export const SAMPLE_ADMIN = { email: 'admin@example.test', password: 'local-samp
 
 const dateIn = ({ year, month }: Period, day = 5) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-/** Made-up data only. Three shops over the last four months, plus some income and expenses. */
+/** Collections the sample data writes to. */
+export const SAMPLE_MODELS = [ShopRecord, Donation, IncomeRecord, ExpenseRecord, PrayerTimes];
+
+/** Made-up data only, without a login. Three shops over the last four months, plus some income and expenses. */
 export async function insertSampleData() {
   const current = getCurrentPeriod();
   const months: Period[] = [];
@@ -50,5 +53,9 @@ export async function insertSampleData() {
   await IncomeRecord.create({ title: 'Sample Income', source: 'Hall', date: getTodayKey(), amount: 1000, ...current });
   await ExpenseRecord.create({ title: 'Sample Expense', category: 'Electricity', date: getTodayKey(), amount: 3500, ...current });
   await PrayerTimes.create({ dateKey: getTodayKey(), fajr: '05:15', zohar: '13:30', asr: '17:00', maghrib: '18:45', isha: '20:30', juma: '13:45' });
+}
+
+/** Only for the temporary database on this computer: the password is public. */
+export async function insertSampleAdmin() {
   await AdminUser.create({ name: 'Sample Admin', email: SAMPLE_ADMIN.email, passwordHash: await bcrypt.hash(SAMPLE_ADMIN.password, 10), role: 'admin' });
 }
