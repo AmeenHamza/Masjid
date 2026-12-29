@@ -29,7 +29,7 @@ export async function HomePage({ locale }: { locale: Locale }) {
   const showsVisit = data.isKnown && shows('home-visit');
 
   const sections: Record<MovableSection, (band: Band) => ReactNode> = {
-    'home-today': (band) => <HomeToday band={band} locale={locale} hijri={data.hijri} sunrise={data.sun?.sunrise} juma={showsTimes ? prayers.juma : ''} announcement={data.announcement} />,
+    'home-today': (band) => <HomeToday band={band} locale={locale} hijri={data.hijri} sunrise={data.sun.sunriseTime} juma={showsTimes ? prayers.juma : ''} maghrib={showsTimes ? prayers.maghrib : ''} announcement={data.announcement} />,
     'home-staff': (band) => <StaffAttendanceSection band={band} staff={data.staff} due={getDueTimes(prayers, getTodayKey())} locale={locale} />,
     'home-totals': (band) => <HomeAccounts band={band} data={data} locale={locale} />,
     'home-madrasa': (band) => madrasa && <HomeMadrasa band={band} content={madrasa} locale={locale} visitHref={showsVisit ? `#${VISIT_ID}` : undefined} />,

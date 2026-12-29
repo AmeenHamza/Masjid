@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { SmallArch } from '@/features/home/components/drawings';
-import { PRAYER_ORDER, type AttendanceStatus, type PrayerKey } from '@/features/staff/attendance';
+import { PRAYER_ORDER, type MarkedStatus, type PrayerKey } from '@/features/staff/attendance';
 import { hideComingPrayers, type DueTimes, type ShownStatus } from '@/features/staff/prayer-due';
 
-type Props = { prayers: Record<PrayerKey, AttendanceStatus>; dateKey: string; due: DueTimes; /** When the page was made. */ renderedAt: number; names: Record<PrayerKey, string>; words: Record<ShownStatus, string> };
+type Props = { prayers: Record<PrayerKey, MarkedStatus>; dateKey: string; due: DueTimes; /** When the page was made. */ renderedAt: number; names: Record<PrayerKey, string>; words: Record<ShownStatus, string> };
 
-const MARKS = { Present: 'M22 54L32 64L51 42', Absent: 'M25 44L47 66M47 44L25 66' };
-const COLORS: Record<ShownStatus, string> = { Present: 'text-brand', Absent: 'text-danger', Later: 'text-soft' };
+const MARKS = { Present: 'M22 54L32 64L51 42', Absent: 'M25 44L47 66M47 44L25 66', NotMarked: 'M26 55H46' };
+const COLORS: Record<ShownStatus, string> = { Present: 'text-brand', Absent: 'text-danger', NotMarked: 'text-soft', Later: 'text-soft' };
 const MINUTE_MS = 60_000;
 
-/** The five prayers of today as five doorways: filled with a tick when present, open with a cross when absent, and with the word "later" until its time has come. */
+/** The five prayers of today as five doorways: filled with a tick when present, open with a cross when absent, with a dash when nobody marked it, and with the word "later" until its time has come. */
 export function AttendanceArcade({ prayers, dateKey, due, renderedAt, names, words }: Props) {
   // The page is stored, so the browser looks at the clock itself.
   const [now, setNow] = useState(renderedAt);

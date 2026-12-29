@@ -36,7 +36,7 @@ describe('what shops owe', () => {
     expect(balances.withoutEntry.map((record) => record.shopName)).toEqual(['Skipped']);
   });
   it('counts what is owed now without a month', () => {
-    expect(getShopBalances(records)).toEqual({ total: 9200, vacated: 6000, withoutEntry: [] });
+    expect(getShopBalances(records)).toEqual({ total: 9200, vacated: 6000, credit: 0, withoutEntry: [] });
   });
   it('treats a shop as vacated in earlier months too, so its debt is not mistaken for current rent', () => {
     expect(getShopBalances(records, { month: 5, year: 2026 })).toMatchObject({ total: 5700, vacated: 5000 });

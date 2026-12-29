@@ -19,13 +19,18 @@ const getRows = (record: AdminRecord): Array<[string, string]> => [
   ['Month', `${getMonthName(record.month)} ${record.year || '-'}`],
   ['Payment Date', formatReportDate(record.date || record.buyDate)],
   ['Previous Balance', money(record.previousBalance)],
+  ...(record.previousCredit ? [['Credit Brought In', money(record.previousCredit)] as [string, string]] : []),
   ['Monthly Rent', money(record.monthlyRent)],
   ['Paid Amount', money(record.paymentAmount)],
   ['Notes', String(record.note || '-')]
 ];
 
+/** What is still owed, or what stays as credit for the next month. */
+const getBalance = (record: AdminRecord) => (record.creditAmount ? ['Credit For Next Month', money(record.creditAmount)] : ['Shop Balance', money(record.debtAmount)]);
+
 export function printReceipt(settings: ReportSettings, record: AdminRecord) {
-  const balance = `<div class="row total"><span>Shop Balance</span><span>${escapeHtml(money(record.debtAmount))}</span></div>`;
+  const [balanceLabel, amount] = getBalance(record);
+  const balance = `<div class="row total"><span>${balanceLabel}</span><span>${escapeHtml(amount)}</span></div>`;
   printPage({ settings, title: TITLE, lines: [getShopLine(record)], body: printRows(getRows(record)) + balance });
 }
 
@@ -50,7 +55,8 @@ export async function downloadReceiptPdf(settings: ReportSettings, record: Admin
   pdf.setFillColor(236, 253, 245);
   pdf.rect(left, page.y - 6, width, 11, 'F');
   pdf.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...PRINT_GREEN_RGB);
-  pdf.text('Shop Balance', left + 4, page.y + 1);
-  pdf.text(money(record.debtAmount), right - 4, page.y + 1, { align: 'right' });
+  const [balanceLabel, amount] = getBalance(record);
+  pdf.text(balanceLabel, left + 4, page.y + 1);
+  pdf.text(amount, right - 4, page.y + 1, { align: 'right' });
   page.save(`shop-record-${record.shopName}`);
 }

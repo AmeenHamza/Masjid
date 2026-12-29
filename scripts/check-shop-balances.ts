@@ -21,7 +21,9 @@ async function main() {
       monthlyRent: Number(record.monthlyRent ?? 0),
       paymentAmount: Number(record.paymentAmount ?? 0),
       debtAmount: Number(record.debtAmount ?? 0),
-      previousBalance: record.previousBalance == null ? undefined : Number(record.previousBalance)
+      previousBalance: record.previousBalance == null ? undefined : Number(record.previousBalance),
+      previousCredit: Number(record.previousCredit ?? 0),
+      creditAmount: Number(record.creditAmount ?? 0)
     };
     accounts.set(key, [...(accounts.get(key) ?? []), month]);
   }
@@ -30,7 +32,7 @@ async function main() {
   for (const [shop, months] of accounts) {
     for (const problem of findLedgerProblems(months)) {
       total += 1;
-      const what = problem.kind === 'balance' ? 'balance' : 'balance brought forward';
+      const what = { balance: 'balance', 'carry-forward': 'balance brought forward', credit: 'credit' }[problem.kind];
       console.log(`${shop} | ${buildPeriodLabel(problem.month, problem.year)} | ${what} is ${formatCurrency(problem.stored)}, expected ${formatCurrency(problem.expected)}`);
     }
   }

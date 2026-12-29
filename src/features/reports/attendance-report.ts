@@ -2,30 +2,31 @@ import { startPdf, type PdfPage } from '@/features/reports/pdf-page';
 import { escapeHtml, printPage } from '@/features/reports/print-page';
 import type { ReportSettings } from '@/features/reports/use-report-settings';
 import { PRAYER_ORDER } from '@/features/staff/attendance';
-import { countAbsent, type ShownMonth, type ShownStatus } from '@/features/staff/prayer-due';
+import { countStatus, type ShownMonth, type ShownStatus } from '@/features/staff/prayer-due';
 import { formatDate, getMonthName } from '@/lib/calculations';
 
 const PRAYER_NAMES = ['Fajr', 'Zohar', 'Asr', 'Maghrib', 'Isha'];
-const COLORS: Record<ShownStatus, [number, number, number]> = { Present: [4, 120, 87], Absent: [190, 18, 60], Later: [80, 90, 92] };
+const COLORS: Record<ShownStatus, [number, number, number]> = { Present: [4, 120, 87], Absent: [190, 18, 60], NotMarked: [80, 90, 92], Later: [80, 90, 92] };
 const BLACK: [number, number, number] = [0, 0, 0];
 const NOTHING = 'No attendance found for this month.';
 const LINE = 6;
 
 type Cell = { text: string; status?: ShownStatus };
 
+const getName = (status: ShownStatus) => (status === 'NotMarked' ? 'Not marked' : status);
 const getTitle = (month: ShownMonth) => `${month.role} Monthly Attendance${month.staffName ? ` - ${month.staffName}` : ''}`;
 const getPeriod = (month: ShownMonth) => `${getMonthName(month.month)} ${month.year}`;
 const getSummaryTitle = (month: ShownMonth) => `Monthly Summary (Total Days: ${month.summary.daysCounted})`;
 
 function getSummaryRows(month: ShownMonth): Cell[][] {
-  return (['Present', 'Absent'] as const).map((status) => [
-    { text: status },
-    ...PRAYER_ORDER.map((prayer) => ({ text: String(status === 'Present' ? month.summary[prayer] : countAbsent(month, prayer)), status }))
+  return (['Present', 'Absent', 'NotMarked'] as const).filter((status) => status !== 'NotMarked' || PRAYER_ORDER.some((prayer) => countStatus(month, prayer, status))).map((status) => [
+    { text: getName(status) },
+    ...PRAYER_ORDER.map((prayer) => ({ text: String(countStatus(month, prayer, status)), status }))
   ]);
 }
 
 const getDayRows = ({ days }: ShownMonth): Cell[][] =>
-  days.map((day) => [{ text: formatDate(day.dateKey) }, ...PRAYER_ORDER.map((prayer) => ({ text: day.prayers[prayer], status: day.prayers[prayer] }))]);
+  days.map((day) => [{ text: formatDate(day.dateKey) }, ...PRAYER_ORDER.map((prayer) => ({ text: getName(day.prayers[prayer]), status: day.prayers[prayer] }))]);
 
 function buildHtmlTable(rows: Cell[][]) {
   const cells = (row: Cell[]) => row.map((cell) => `<td class="${cell.status?.toLowerCase() ?? ''}">${escapeHtml(cell.text)}</td>`).join('');

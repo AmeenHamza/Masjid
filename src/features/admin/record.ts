@@ -60,7 +60,7 @@ export function toPayload(fields: FieldConfig[], values: AdminRecord): AdminReco
     }));
 }
 
-export const isMoneyField = (name: string) => /amount$/i.test(name) || ['monthlyRent', 'previousBalance', 'buyRate'].includes(name);
+export const isMoneyField = (name: string) => /amount$/i.test(name) || ['monthlyRent', 'previousBalance', 'previousCredit', 'buyRate'].includes(name);
 
 /** Newest first; staff records carry a date, older ones may only have createdAt. */
 export function getRecordDate(record: AdminRecord): string {

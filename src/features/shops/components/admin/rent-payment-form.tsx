@@ -11,8 +11,8 @@ import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import type { AdminRecord } from '@/features/admin/record';
 import { send } from '@/features/admin/send';
 import { showRecalculatedMonths, type RentChangeResponse } from '@/features/shops/components/recalculated-toast';
-import { correctPayment, getBalanceBroughtIn, getRentRecord, startPayment, toRentRequest } from '@/features/shops/rent-payment';
-import { getLatestRecordPerShop, getShopKey } from '@/lib/calculations';
+import { correctPayment, getBalanceBroughtIn, getCreditBroughtIn, getRentRecord, startPayment, toRentRequest } from '@/features/shops/rent-payment';
+import { calculateRentMonth, getLatestRecordPerShop, getShopKey } from '@/lib/calculations';
 
 type Props = {
   apiPath: string;
@@ -42,6 +42,8 @@ export function RentPaymentForm({ apiPath, records, correcting, onSaved, onDone 
   const newest = shops.find((shop) => getShopKey(shop) === payment.shopKey);
   const rentRecord = getRentRecord(records, payment.shopKey, payment);
   const monthlyRent = Number(rentRecord?.monthlyRent ?? 0);
+  const previousCredit = payment.shopKey ? getCreditBroughtIn(records, payment.shopKey, payment) : 0;
+  const { due, creditAmount } = calculateRentMonth({ ...payment, previousCredit, monthlyRent });
   const set = (name: 'date' | 'previousBalance' | 'paymentAmount' | 'note') => (event: { target: { value: string } }) => setPayment({ ...payment, [name]: event.target.value });
 
   function setPeriod(period: { month?: number; year?: number }) {
@@ -92,11 +94,13 @@ export function RentPaymentForm({ apiPath, records, correcting, onSaved, onDone 
           className="self-end sm:grid-cols-1"
           items={[
             { label: common('monthlyRent'), value: text.money(monthlyRent) },
-            { label: t('dueBefore'), value: text.money(Number(payment.previousBalance || 0) + monthlyRent) },
+            ...(previousCredit ? [{ label: t('creditBefore'), value: text.money(previousCredit) }] : []),
+            { label: t('dueBefore'), value: text.money(due) },
             { label: t('lastRecorded'), value: newest ? `${text.month(newest.month)} ${newest.year ?? ''}` : '-' }
           ]}
         />
         <Field label={common('note')} className="sm:col-span-2"><Textarea name="note" value={payment.note} onChange={set('note')} /></Field>
+        {payment.shopKey && creditAmount ? <Notice tone="good" role="status" className="sm:col-span-2">{t('creditAfter', { amount: text.money(creditAmount) })}</Notice> : null}
         {problem ? <Notice tone="danger" className="sm:col-span-2">{problem}</Notice> : null}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Button type="submit" busy={busy}>{t(correcting ? 'saveCorrection' : 'savePayment')}</Button>

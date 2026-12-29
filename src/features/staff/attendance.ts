@@ -7,9 +7,10 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 export const PRAYER_ORDER = ['fajr', 'zohar', 'asr', 'maghrib', 'isha'] as const;
 export type PrayerKey = (typeof PRAYER_ORDER)[number];
 
-// Attendance is fully manual. Only Present / Absent are ever produced or
-// stored. Days without a saved record are simply treated as Absent.
+// Only Present and Absent are ever stored. How a prayer without either is shown,
+// a super admin decides (see site-options).
 export type AttendanceStatus = 'Present' | 'Absent';
+export type MarkedStatus = AttendanceStatus | 'NotMarked';
 
 /** Where the attendance of each prayer is stored. */
 export const ATTENDANCE_FIELDS = {
@@ -24,13 +25,13 @@ export type RoleTodayStatus = {
   role: StaffRole;
   staffName: string | null;
   dateKey: string;
-  prayers: Record<PrayerKey, AttendanceStatus>;
+  prayers: Record<PrayerKey, MarkedStatus>;
 };
 
 export type StaffAttendanceDay = {
   dateKey: string;
   recordId: string | null;
-  prayers: Record<PrayerKey, AttendanceStatus>;
+  prayers: Record<PrayerKey, MarkedStatus>;
   note: string;
 };
 

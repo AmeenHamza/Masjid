@@ -49,7 +49,8 @@ export const mosqueBeddingSchema = z.object({
   note: z.string().optional()
 });
 
-const staffAttendanceStatus = z.enum(['Present', 'Absent']).default('Absent');
+/** Null: nobody marked this prayer. */
+const staffAttendanceStatus = z.enum(['Present', 'Absent']).nullable().default('Absent');
 
 export const staffRecordSchema = z.object({
   staffName: z.string().min(1),

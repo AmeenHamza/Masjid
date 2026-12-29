@@ -1,8 +1,14 @@
+import { getMaghrib, type SunRule } from '@/features/prayer-times/maghrib';
 import type { PrayerKey } from '@/features/prayer-times/prayer-activity';
 
 const KEY = 'last-prayer-times';
 
-export type StoredPrayers = { prayers: Record<PrayerKey, string>; day: string };
+export type StoredPrayers = { prayers: Record<PrayerKey, string>; day: string; /** Lets this device work out Maghrib of later days by itself. */ sun?: SunRule };
+
+/** The stored times as they apply on a day: Maghrib follows the sun, the others stay as they were last seen. */
+export function getPrayersOn(day: string, { prayers, sun }: StoredPrayers): Record<PrayerKey, string> {
+  return prayers.maghrib && sun ? { ...prayers, maghrib: getMaghrib(day, sun) } : prayers;
+}
 
 /** Remembers the times that were just shown, with their day, for when there is no connection. */
 export function rememberPrayers(stored: StoredPrayers) {

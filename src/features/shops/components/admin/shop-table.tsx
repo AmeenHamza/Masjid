@@ -25,11 +25,13 @@ export function ShopTable({ caption, records, canExport, onView, onEdit, onDelet
   const t = useTranslations('admin');
   const common = useTranslations('common');
   const rent = useTranslations('rent');
+  const balances = useTranslations('shopBalances');
   const text = useRecordText();
   const shops = useMemo(() => getLatestRecordPerShop(records).sort((a, b) => getPeriodRank(b) - getPeriodRank(a)), [records]);
 
   const columns = useMemo((): Column[] => {
     const plain = (key: string): Column => ({ key, label: common(key), text: (record) => text.value(key, record[key]) });
+    const balance = (record: AdminRecord) => (record.creditAmount ? balances('creditAmount', { amount: text.money(record.creditAmount) }) : text.money(record.debtAmount));
     return [
       plain('shopName'),
       plain('ownerName'),
@@ -45,12 +47,12 @@ export function ShopTable({ caption, records, canExport, onView, onEdit, onDelet
       {
         key: 'debtAmount',
         label: common('shopBalance'),
-        text: (record) => text.money(record.debtAmount),
-        show: (record) => <strong className={`font-semibold ${BALANCE_COLORS[getBalanceLevel(Number(record.debtAmount ?? 0), record.monthlyRent)]}`}>{text.money(record.debtAmount)}</strong>,
+        text: balance,
+        show: (record) => <strong className={`font-semibold ${BALANCE_COLORS[getBalanceLevel(Number(record.debtAmount ?? 0), record.monthlyRent)]}`}>{balance(record)}</strong>,
         isNumber: true
       }
     ];
-  }, [common, rent, t, text]);
+  }, [balances, common, rent, t, text]);
 
   return (
     <DataTable

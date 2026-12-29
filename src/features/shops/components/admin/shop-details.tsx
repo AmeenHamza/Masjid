@@ -36,9 +36,11 @@ export function ShopDetails({ record, history, canReport, onClose, onEdit, onDel
     { label: common('receiptNo'), value: String(entry.serialNumber || admin('noReceiptNo')) },
     { label: t('paidOn'), value: text.date(entry.date || entry.buyDate) },
     { label: fields('previousBalance'), value: text.money(entry.previousBalance) },
+    ...(entry.previousCredit ? [{ label: fields('previousCredit'), value: text.money(entry.previousCredit) }] : []),
     { label: common('monthlyRent'), value: text.money(entry.monthlyRent) },
     { label: t('paid'), value: text.money(entry.paymentAmount) },
     { label: t('remaining'), value: text.money(entry.debtAmount) },
+    ...(entry.creditAmount ? [{ label: fields('creditAmount'), value: text.money(entry.creditAmount) }] : []),
     ...(entry.note ? [{ label: common('note'), value: String(entry.note) }] : [])
   ];
 

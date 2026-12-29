@@ -3,7 +3,7 @@ import { getAnnouncements } from '@/features/announcements/server/public-announc
 import { readHijriCorrection } from '@/features/home-content/read-text';
 import { chooseContent, getHomeContent } from '@/features/home-content/server/public-content';
 import { ACCOUNT_PAGES } from '@/features/home/plan-sections';
-import { getSunTimes } from '@/features/prayer-times/server/sun-times';
+import { getSunToday } from '@/features/prayer-times/server/sun-times';
 import { getGallery, getHeroSlides, getProjects, getSummaryMetrics, getTodayPrayerTimes } from '@/features/public-site/server/public-data';
 import { getPublicStaffAttendance } from '@/features/staff/server/public-attendance';
 import { completeOrder, type MovableSection, type PublicPart } from '@/features/visibility/public-parts';
@@ -19,7 +19,7 @@ export async function getHomeData(locale: Locale) {
 
   const [prayers, sun, content, announcements, metrics, projects, gallery, heroSlides, roles] = await Promise.all([
     getTodayPrayerTimes(),
-    getSunTimes(),
+    getSunToday(),
     load(true, getHomeContent),
     load(shows('home-today'), () => getAnnouncements(locale)),
     load(true, getSummaryMetrics),

@@ -133,10 +133,10 @@ function month(id: string, number: number, values: Partial<RentMonth>): RentMont
 
 describe('rent ledger', () => {
   it('works out a month', () => {
-    expect(calculateRentMonth({ previousBalance: 2000, monthlyRent: 5000, paymentAmount: 3000 })).toMatchObject({ debtAmount: 4000, paymentStatus: 'Partial', overpaid: 0 });
+    expect(calculateRentMonth({ previousBalance: 2000, monthlyRent: 5000, paymentAmount: 3000 })).toMatchObject({ debtAmount: 4000, paymentStatus: 'Partial', creditAmount: 0 });
     expect(calculateRentMonth({ previousBalance: 0, monthlyRent: 5000, paymentAmount: 5000 }).paymentStatus).toBe('Clear');
     expect(calculateRentMonth({ previousBalance: 0, monthlyRent: 5000, paymentAmount: 0 }).paymentStatus).toBe('Due');
-    expect(calculateRentMonth({ previousBalance: 0, monthlyRent: 5000, paymentAmount: 6000 })).toMatchObject({ debtAmount: 0, overpaid: 1000 });
+    expect(calculateRentMonth({ previousBalance: 0, monthlyRent: 5000, paymentAmount: 6000 })).toMatchObject({ debtAmount: 0, creditAmount: 1000, paymentStatus: 'Clear' });
   });
 
   it('brings forward the newest earlier month', () => {
@@ -155,7 +155,7 @@ describe('rent ledger', () => {
   it('carries a correction through every later month', () => {
     const after = [month('may', 5, { previousBalance: 0, paymentAmount: 5000, debtAmount: 0 }), account[1], account[2]];
     const { changes, stoppedAt } = carryBalancesForward(getOpeningBalances(account), after, 'may');
-    expect(changes.map(({ id, previousBalance, debtAmount, oldDebtAmount }) => [id, previousBalance, debtAmount, oldDebtAmount]))
+    expect(changes.map(({ id, previousBalance, debtAmount, oldClosing }) => [id, previousBalance, debtAmount, oldClosing]))
       .toEqual([['jun', 0, 5000, 10000], ['jul', 5000, 5000, 10000]]);
     expect(stoppedAt).toBeNull();
   });
@@ -166,10 +166,10 @@ describe('rent ledger', () => {
     expect(changes.map((change) => [change.id, change.debtAmount])).toEqual([['jun', 10000], ['jul', 10000]]);
   });
 
-  it('never changes what was paid, and reports a payment that is now too much', () => {
+  it('never changes what was paid, and keeps what is now too much as credit', () => {
     const before = [month('may', 5, { previousBalance: 0, debtAmount: 5000 }), month('jun', 6, { previousBalance: 5000, paymentAmount: 10000, debtAmount: 0 })];
     const { changes } = carryBalancesForward(getOpeningBalances(before), [{ ...before[0], paymentAmount: 5000, debtAmount: 0 }, before[1]], 'may');
-    expect(changes[0]).toMatchObject({ paymentAmount: 10000, debtAmount: 0, overpaid: 5000 });
+    expect(changes[0]).toMatchObject({ paymentAmount: 10000, debtAmount: 0, creditAmount: 5000 });
   });
 
   it('stops at a balance that was typed in by hand', () => {

@@ -4,20 +4,20 @@ import { withTransaction } from '@/server/db/connect';
 import { RequestError } from '@/server/request-error';
 import { recordHistory, type AdminActor } from '@/features/history/server/audit';
 import { ShopRecord } from '@/features/shops/models/ShopRecord';
-import { buildHistory, generateSerialNumber, loadAccount, periodText, saveCarriedBalances, toRentMonth, withMonth, type StoredShopRecord } from '@/features/shops/server/rent-account';
-import { calculateRentMonth, getOpeningBalance, getOpeningBalances, getPeriodOf, getPeriodRank, getTodayKey, toAmount } from '@/lib/calculations';
+import { buildHistory, generateSerialNumber, loadAccount, periodText, pickBalances, saveCarriedBalances, toRentMonth, withMonth, type StoredShopRecord } from '@/features/shops/server/rent-account';
+import { calculateRentMonth, getOpeningBalance, getOpeningBalances, getPeriodOf, getPeriodRank, getTodayKey, splitBalance, toAmount } from '@/lib/calculations';
 
 export type RentSaveResult = {
   item: unknown;
   created: boolean;
-  /** Later months whose balance changed because of this save. */
+  /** Later months whose balance changed because of this save. Below zero is credit. */
   recalculated: Array<{ month: number; year: number; oldBalance: number; newBalance: number }>;
   /** Things the admin should look at. */
   notices: string[];
 };
 
 /** Worked out by the server only; whatever a client sends for these is ignored. */
-const DERIVED_FIELDS = ['debtAmount', 'paymentStatus', 'rentHistory', 'serialNumber'];
+const DERIVED_FIELDS = ['debtAmount', 'creditAmount', 'previousCredit', 'paymentStatus', 'rentHistory', 'serialNumber'];
 const BALANCE_FIELDS = ['monthlyRent', 'paymentAmount', 'previousBalance', 'month', 'year'];
 
 /** Adds a month of rent for a shop, or corrects it if that month is already recorded. */
@@ -38,21 +38,21 @@ export async function saveRentMonth(data: Record<string, unknown>, admin: AdminA
     check?.(Boolean(existing));
     const earlier = before.filter((record) => getPeriodRank(record) < getPeriodRank(period));
 
-    const { due, ...opening } = calculateRentMonth({
-      previousBalance: data.previousBalance ?? existing?.previousBalance ?? getOpeningBalance(before, period),
+    // An admin may type another previous balance, but credit always comes from the month before.
+    const opening = splitBalance(getOpeningBalance(before, period));
+    const paymentAmount = toAmount(data.paymentAmount);
+    const result = calculateRentMonth({
+      previousBalance: data.previousBalance ?? existing?.previousBalance ?? opening.previousBalance,
+      previousCredit: opening.previousCredit,
       monthlyRent: data.monthlyRent,
-      paymentAmount: 0
+      paymentAmount
     });
-    const paymentAmount = Math.min(toAmount(data.paymentAmount), due);
-    const { debtAmount, paymentStatus } = calculateRentMonth({ previousBalance: opening.previousBalance, monthlyRent: data.monthlyRent, paymentAmount });
 
     const values: Record<string, unknown> = {
       ...data,
       ...period,
-      previousBalance: opening.previousBalance,
+      ...pickBalances(result),
       paymentAmount,
-      debtAmount,
-      paymentStatus,
       date: String(data.date ?? existing?.date ?? getTodayKey()),
       serialNumber: existing?.serialNumber ?? await generateSerialNumber(session),
       addedBy: admin.id
@@ -101,25 +101,17 @@ export async function updateRentMonth(id: string, patch: Record<string, unknown>
       throw new RequestError(`This shop already has an entry for ${periodText(toRentMonth(merged))}.`, 409);
     }
 
-    const previousBalance = 'previousBalance' in changes
-      ? changes.previousBalance
-      : movedMonth
-        ? getOpeningBalance(others, toRentMonth(merged))
-        : existing.previousBalance ?? getOpeningBalance(others, toRentMonth(merged));
-    const result = calculateRentMonth({ previousBalance, monthlyRent: merged.monthlyRent, paymentAmount: merged.paymentAmount });
-
-    merged.previousBalance = result.previousBalance;
-    merged.debtAmount = result.debtAmount;
-    merged.paymentStatus = result.paymentStatus;
+    const opening = splitBalance(getOpeningBalance(others, toRentMonth(merged)));
+    const previousBalance = 'previousBalance' in changes ? changes.previousBalance : movedMonth ? opening.previousBalance : existing.previousBalance ?? opening.previousBalance;
+    const balances = pickBalances(calculateRentMonth({ previousBalance, previousCredit: opening.previousCredit, monthlyRent: merged.monthlyRent, paymentAmount: merged.paymentAmount }));
+    Object.assign(merged, balances);
     const rentHistory = buildHistory(others.filter((record) => getPeriodRank(record) < getPeriodRank(merged)), merged);
 
     const item = await ShopRecord.findByIdAndUpdate(
       id,
       {
         ...changes,
-        previousBalance: result.previousBalance,
-        debtAmount: result.debtAmount,
-        paymentStatus: result.paymentStatus,
+        ...balances,
         rentHistory,
         addedBy: admin.id
       },
@@ -128,9 +120,6 @@ export async function updateRentMonth(id: string, patch: Record<string, unknown>
 
     await recordHistory([{ action: 'update', resource: 'shop-records', before: existing, after: item?.toObject() }], admin, session);
     const carried = await saveCarriedBalances(getOpeningBalances(before.map(toRentMonth)), withMonth(before, merged), admin, session, id);
-    if (result.overpaid > 0) {
-      carried.notices.unshift(`${periodText(toRentMonth(merged))}: the payment is now Rs ${result.overpaid} more than was due. The extra is not carried forward.`);
-    }
     return { item, created: false, ...carried };
   });
 }

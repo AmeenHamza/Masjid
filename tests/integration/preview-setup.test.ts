@@ -60,7 +60,7 @@ describe('preview database setup', () => {
     const admin = await collection('adminusers').findOne({});
     expect(admin).toMatchObject({ email: 'first@example.test', role: 'admin' });
     expect(await bcrypt.compare(PASSWORD, admin!.passwordHash)).toBe(true);
-    expect(await collection('shoprecords').countDocuments()).toBe(10);
+    expect(await collection('shoprecords').countDocuments()).toBe(14);
     expect(await databaseNames()).not.toContain('test');
 
     const second = await preview({ PREVIEW_ADMIN_EMAIL: 'other@example.test', PREVIEW_ADMIN_PASSWORD: 'another-pass-22' });
@@ -68,7 +68,24 @@ describe('preview database setup', () => {
     expect(second.log).toContain('already has records');
     expect(second.log).toContain('An admin already exists');
     expect(await collection('adminusers').find().toArray()).toEqual([admin]);
-    expect(await collection('shoprecords').countDocuments()).toBe(10);
+    expect(await collection('shoprecords').countDocuments()).toBe(14);
+  });
+
+  it('makes keys for notifications once and never prints them', async () => {
+    const [first, second] = await Promise.all([preview(ADMIN), preview(ADMIN)]);
+    const [keys, ...others] = await collection('previewkeys').find().toArray();
+    expect(others).toEqual([]);
+    expect(keys.publicKey).toMatch(/^[\w-]{87}$/);
+    const third = await preview();
+    expect(third.log).toContain('test keys made by an earlier build');
+    for (const { log } of [first, second, third]) expect(log).not.toContain(keys.privateKey);
+    expect(await collection('previewkeys').find().toArray()).toEqual([keys]);
+
+    await collection('previewkeys').deleteMany({});
+    const own = await preview({ VAPID_PUBLIC_KEY: 'own-public', VAPID_PRIVATE_KEY: 'own-s3cret', VAPID_SUBJECT: 'mailto:a@example.test' });
+    expect(own.log).toContain('keys from the settings');
+    expect(own.log).not.toContain('s3cret');
+    expect(await collection('previewkeys').countDocuments()).toBe(0);
   });
 
   it('renews the pictures of untouched sample records only', async () => {
@@ -109,7 +126,7 @@ describe('preview database setup', () => {
   it('adds the data only once when two builds run together', async () => {
     const results = await Promise.all([preview(ADMIN), preview(ADMIN)]);
     expect(results.map(({ code, log }) => (code === 0 ? 0 : log))).toEqual([0, 0]);
-    expect(await collection('shoprecords').countDocuments()).toBe(10);
+    expect(await collection('shoprecords').countDocuments()).toBe(14);
     expect(await collection('donations').countDocuments()).toBe(1);
     expect(await collection('projects').countDocuments()).toBe(3);
     expect(await collection('galleryitems').countDocuments()).toBe(3);

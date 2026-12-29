@@ -10,39 +10,45 @@ import { EmptyState, Notice } from '@/components/ui/feedback';
 import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { getRecordDate, type AdminRecord } from '@/features/admin/record';
 import { send } from '@/features/admin/send';
-import { ATTENDANCE_FIELDS, PRAYER_ORDER, type AttendanceStatus, type PrayerKey } from '@/features/staff/attendance';
+import { ATTENDANCE_FIELDS, PRAYER_ORDER, type AttendanceStatus, type MarkedStatus, type PrayerKey } from '@/features/staff/attendance';
 import { usePrayerNames } from '@/features/staff/components/use-prayer-names';
 import { getDaysOf, getPrayers, getStaffKey } from '@/features/staff/staff-list';
+import type { UnmarkedRule } from '@/features/site-options/options';
 import { getTodayKey } from '@/lib/calculations';
 
-type Day = { prayers: Record<PrayerKey, AttendanceStatus>; note: string };
-type Props = { apiPath: string; records: AdminRecord[]; staff: AdminRecord[]; onSaved: () => Promise<unknown> };
+type Day = { prayers: Record<PrayerKey, MarkedStatus>; note: string; isSaved: boolean };
+/** A day that is chosen from the list of saved days. */
+export type ChosenDay = { staffKey: string; date: string; /** So the same day can be opened again. */ openedAt: number };
+type Props = { apiPath: string; records: AdminRecord[]; staff: AdminRecord[]; unmarked: UnmarkedRule; chosen?: ChosenDay; onSaved: () => Promise<unknown> };
 
-/** The day as it is saved, else everybody present: only an absence has to be marked. */
-function readDay(records: AdminRecord[], member: AdminRecord | undefined, date: string): Day {
+/** The day as it is saved. What nobody marked follows the rule of the site: usually only an absence has to be marked. */
+function readDay(records: AdminRecord[], member: AdminRecord | undefined, date: string, unmarked: UnmarkedRule): Day {
   const saved = member && getDaysOf(records, member).find((record) => getRecordDate(record) === date);
   const marks: Partial<Record<PrayerKey, AttendanceStatus>> = saved ? getPrayers(saved) : {};
-  return { prayers: Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, marks[prayer] ?? 'Present'])) as Day['prayers'], note: String(saved?.note ?? '') };
+  return { prayers: Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, marks[prayer] ?? unmarked])) as Day['prayers'], note: String(saved?.note ?? ''), isSaved: Boolean(saved) };
 }
 
+const STATUSES: Record<UnmarkedRule, MarkedStatus[]> = { Present: ['Present', 'Absent'], NotMarked: ['Present', 'Absent', 'NotMarked'] };
+const CHECKED: Record<MarkedStatus, string> = { Present: 'peer-checked:bg-brand peer-checked:text-on-brand', Absent: 'peer-checked:bg-danger peer-checked:text-on-brand', NotMarked: 'peer-checked:bg-sunken peer-checked:underline' };
+
 /** Marks the five prayers of one staff member for a day, or corrects a day that is already saved. */
-export function AttendanceForm({ apiPath, records, staff, onSaved }: Props) {
+export function AttendanceForm({ apiPath, records, staff, unmarked, chosen, onSaved }: Props) {
   const t = useTranslations('staffAdmin');
   const common = useTranslations('common');
   const toasts = useTranslations('toast');
   const text = useRecordText();
   const names = usePrayerNames();
-  const [staffKey, setStaffKey] = useState('');
-  const [date, setDate] = useState(getTodayKey);
-  const [day, setDay] = useState<Day>(() => readDay([], undefined, ''));
+  const find = (key: string) => staff.find((member) => getStaffKey(member) === key);
+  const [staffKey, setStaffKey] = useState(chosen?.staffKey ?? '');
+  const [date, setDate] = useState(chosen?.date ?? getTodayKey());
+  const [day, setDay] = useState<Day>(() => readDay(records, find(staffKey), date, unmarked));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const find = (key: string) => staff.find((member) => getStaffKey(member) === key);
 
   function choose(key: string, nextDate: string) {
     setStaffKey(key);
     setDate(nextDate);
-    setDay(readDay(records, find(key), nextDate));
+    setDay(readDay(records, find(key), nextDate, unmarked));
     setProblem('');
   }
 
@@ -51,10 +57,11 @@ export function AttendanceForm({ apiPath, records, staff, onSaved }: Props) {
     const member = find(staffKey);
     if (!member) return setProblem(t('chooseStaff'));
     setBusy(true);
-    const marks = Object.fromEntries(PRAYER_ORDER.map((prayer) => [ATTENDANCE_FIELDS[prayer], day.prayers[prayer]]));
+    const marks = Object.fromEntries(PRAYER_ORDER.map((prayer) => [ATTENDANCE_FIELDS[prayer], day.prayers[prayer] === 'NotMarked' ? null : day.prayers[prayer]]));
     const result = await send(apiPath, 'POST', { staffName: member.staffName, role: member.role, dateKey: date, note: day.note, ...marks });
     if (result.ok) {
       setProblem('');
+      setDay({ ...day, isSaved: true });
       toast.success(t('attendanceSaved', { name: String(member.staffName), date: text.date(date) }));
       await onSaved();
     } else {
@@ -65,7 +72,7 @@ export function AttendanceForm({ apiPath, records, staff, onSaved }: Props) {
 
   return (
     <Card>
-      <CardTitle note={t('markNote')}>{t('mark')}</CardTitle>
+      <CardTitle note={t(unmarked === 'NotMarked' ? 'markNoteUnmarked' : 'markNote')}>{t('mark')}</CardTitle>
       {staff.length ? (
         <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           <Field label={t('name')}>
@@ -74,16 +81,17 @@ export function AttendanceForm({ apiPath, records, staff, onSaved }: Props) {
               {staff.map((member) => <option key={getStaffKey(member)} value={getStaffKey(member)}>{`${member.staffName} — ${text.option(String(member.role ?? '-'))}`}</option>)}
             </Select>
           </Field>
-          <Field label={common('date')}><Input name="date" type="date" required value={date} onChange={(event) => choose(staffKey, event.target.value)} /></Field>
+          <Field label={common('date')}><Input name="date" type="date" required max={getTodayKey()} value={date} onChange={(event) => choose(staffKey, event.target.value)} /></Field>
+          {staffKey && !day.isSaved ? <p role="status" className="text-sm text-soft sm:col-span-2">{t('notSaved')}</p> : null}
           <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3 lg:grid-cols-5">
             {PRAYER_ORDER.map((prayer) => (
               <fieldset key={prayer} className="min-w-0">
                 <legend className="mb-1.5 text-sm font-medium">{names[prayer]}</legend>
                 <div className="grid grid-cols-2">
-                  {(['Present', 'Absent'] as const).map((status) => (
-                    <label key={status} className="relative cursor-pointer">
+                  {STATUSES[unmarked].map((status) => (
+                    <label key={status} className={`relative cursor-pointer ${status === 'NotMarked' ? 'col-span-2' : ''}`}>
                       <input type="radio" name={prayer} value={status} checked={day.prayers[prayer] === status} onChange={() => setDay({ ...day, prayers: { ...day.prayers, [prayer]: status } })} className="peer sr-only" />
-                      <span className={`grid min-h-11 place-items-center border border-line-strong px-1 text-center text-sm font-medium transition-colors duration-quick peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 ${status === 'Present' ? 'peer-checked:bg-brand' : 'peer-checked:bg-danger'} peer-checked:text-on-brand`}>{text.option(status)}</span>
+                      <span className={`grid min-h-11 place-items-center border border-line-strong px-1 text-center text-sm font-medium transition-colors duration-quick peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 ${CHECKED[status]}`}>{text.option(status)}</span>
                     </label>
                   ))}
                 </div>

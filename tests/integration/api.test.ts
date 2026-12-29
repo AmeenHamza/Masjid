@@ -11,7 +11,6 @@ vi.mock('next/headers', () => ({
   })
 }));
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load, revalidateTag: () => undefined, revalidatePath: () => undefined }));
-vi.mock('@/features/prayer-times/server/sun-times', () => ({ getMaghribTime: async () => null, getSunTimes: async () => null }));
 
 import { GET, POST } from '@/app/api/admin/[collection]/route';
 import { PATCH } from '@/app/api/admin/[collection]/[id]/route';

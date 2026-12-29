@@ -11,6 +11,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { ACTIVE_FIRST, normalizePrayerTimes, savePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
 import { changePrayerTimes, notifyAnnouncement, notifyNewProject } from '@/features/notifications/server/automatic';
 import { hasValidDays, type StoredAnnouncement } from '@/features/announcements/announcement';
+import { readSiteOptions } from '@/features/site-options/server/site-options';
 import { saveRentMonth } from '@/features/shops/server/rent-service';
 import { getPeriodOf, getTodayKey } from '@/lib/calculations';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
@@ -134,7 +135,7 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
   }
 
   if (collection === 'prayer-times') {
-    const normalized = normalizePrayerTimes(body as Record<string, unknown>);
+    const normalized = normalizePrayerTimes(body as Record<string, unknown>, (await readSiteOptions()).maghrib);
     if (!normalized.ok) {
       return apiError(normalized.message, 400);
     }

@@ -2,7 +2,7 @@ import 'server-only';
 import type { ClientSession } from 'mongoose';
 import { recordHistory, type AdminActor } from '@/features/history/server/audit';
 import { ShopRecord } from '@/features/shops/models/ShopRecord';
-import { carryBalancesForward, getPeriodRank, toAmount, toDateKey, type RecalculatedMonth, type RentMonth } from '@/lib/calculations';
+import { carryBalancesForward, getClosingBalance, getPeriodRank, toAmount, toDateKey, type RecalculatedMonth, type RentMonth } from '@/lib/calculations';
 
 export type StoredShopRecord = Record<string, unknown> & { _id: unknown; month?: unknown; year?: unknown };
 
@@ -32,7 +32,9 @@ export function toRentMonth(record: Record<string, unknown>): RentMonth {
     monthlyRent: toAmount(record.monthlyRent),
     paymentAmount: toAmount(record.paymentAmount),
     debtAmount: toAmount(record.debtAmount),
-    previousBalance: record.previousBalance === undefined || record.previousBalance === null ? undefined : toAmount(record.previousBalance)
+    previousBalance: record.previousBalance === undefined || record.previousBalance === null ? undefined : toAmount(record.previousBalance),
+    previousCredit: toAmount(record.previousCredit),
+    creditAmount: toAmount(record.creditAmount)
   };
 }
 
@@ -44,6 +46,7 @@ function toHistoryEntry(record: Record<string, unknown>) {
     previousBalance: toAmount(record.previousBalance),
     paidAmount: toAmount(record.paymentAmount),
     remainingBalance: toAmount(record.debtAmount),
+    creditAmount: toAmount(record.creditAmount),
     status: String(record.paymentStatus ?? 'Due'),
     paymentDate: String(record.date ?? toDateKey(record.buyDate) ?? '')
   };
@@ -82,9 +85,7 @@ export async function saveCarriedBalances(
   const changeById = new Map<string, RecalculatedMonth>(changes.map((change) => [change.id, change]));
   const current = after.map((record) => {
     const change = changeById.get(String(record._id));
-    return change
-      ? { ...record, previousBalance: change.previousBalance, debtAmount: change.debtAmount, paymentStatus: change.paymentStatus }
-      : record;
+    return change ? { ...record, ...pickBalances(change) } : record;
   });
 
   if (changes.length > 0) {
@@ -96,12 +97,7 @@ export async function saveCarriedBalances(
           updateOne: {
             filter: { _id: record._id },
             update: {
-              $set: {
-                previousBalance: change.previousBalance,
-                debtAmount: change.debtAmount,
-                paymentStatus: change.paymentStatus,
-                rentHistory: buildHistory(earlier, record)
-              }
+              $set: { ...pickBalances(change), rentHistory: buildHistory(earlier, record) }
             }
           }
         };
@@ -120,20 +116,22 @@ export async function saveCarriedBalances(
     );
   }
 
-  const notices = changes
-    .filter((change) => change.overpaid > 0)
-    .map((change) => `${periodText(change)}: the payment is now Rs ${change.overpaid} more than was due. The extra is not carried forward.`);
+  const notices: string[] = [];
   if (stoppedAt) {
     notices.push(`${periodText(stoppedAt)}: its previous balance does not match the month before it, so it and the months after it were not changed. Please check it.`);
   }
 
   return {
     recalculated: changes
-      .filter((change) => change.oldDebtAmount !== change.debtAmount)
-      .map((change) => ({ month: change.month, year: change.year, oldBalance: change.oldDebtAmount, newBalance: change.debtAmount })),
+      .filter((change) => change.oldClosing !== getClosingBalance(change))
+      .map((change) => ({ month: change.month, year: change.year, oldBalance: change.oldClosing, newBalance: getClosingBalance(change) })),
     notices
   };
 }
+
+/** The parts of a month that follow from its rent, its payment and the month before it. */
+export const pickBalances = ({ previousBalance, previousCredit, debtAmount, creditAmount, paymentStatus }: Pick<RecalculatedMonth, 'previousBalance' | 'previousCredit' | 'debtAmount' | 'creditAmount' | 'paymentStatus'>) =>
+  ({ previousBalance, previousCredit, debtAmount, creditAmount, paymentStatus });
 
 /** The same account with one month replaced or added. */
 export function withMonth(records: StoredShopRecord[], changed: StoredShopRecord) {

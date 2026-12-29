@@ -2,9 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { getSky, PRAYER_SKIES, showSky, type Sky, type SkyPlan } from '@/features/courtyard/sky';
+import type { SunRule } from '@/features/prayer-times/maghrib';
 import type { PrayerKey } from '@/features/prayer-times/prayer-activity';
 import { getPrayerMoment, type PrayerMoment } from '@/features/prayer-times/prayer-moment';
 import { rememberPrayers } from '@/features/pwa/prayer-store';
+import { useRenewedPage } from '@/features/courtyard/components/use-renewed-page';
 
 type PrayerState = { /** Null until the browser has told the time. */ moment: PrayerMoment | null; chosen: PrayerKey | null; choose: (prayer: PrayerKey | null) => void };
 
@@ -13,17 +15,18 @@ export const usePrayers = () => useContext(PrayerContext);
 
 const useBrowserLayoutEffect = typeof window === 'undefined' ? () => undefined : useLayoutEffect;
 
-type Props = { slots: Partial<Record<PrayerKey, number>>; sky: SkyPlan; prayers?: Record<PrayerKey, string>; day: string; children: ReactNode };
+type Props = { slots: Partial<Record<PrayerKey, number>>; sky: SkyPlan; prayers?: Record<PrayerKey, string>; day: string; /** Absent while Maghrib is set by hand. */ sun?: SunRule; children: ReactNode };
 
 /** Keeps the time, and which prayer the visitor is looking at. The pictures and texts follow two attributes of the page. */
-export function PrayerProvider({ slots, sky, prayers, day, children }: Props) {
+export function PrayerProvider({ slots, sky, prayers, day, sun, children }: Props) {
   const [moment, setMoment] = useState<PrayerMoment | null>(null);
   const [present, setPresent] = useState<Sky | null>(null);
   const [chosen, setChosen] = useState<PrayerKey | null>(null);
 
   useEffect(() => {
-    if (prayers) rememberPrayers({ prayers, day });
-  }, [prayers, day]);
+    if (prayers) rememberPrayers({ prayers, day, sun });
+  }, [prayers, day, sun]);
+  useRenewedPage(day);
 
   useBrowserLayoutEffect(() => {
     const update = () => {

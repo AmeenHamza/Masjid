@@ -7,15 +7,17 @@ import { HomeBand } from '@/features/home/components/home-band';
 import type { Band } from '@/features/home/plan-sections';
 import { formatPrayerTime } from '@/features/prayer-times/prayer-activity';
 import type { Locale } from '@/i18n/config';
-import { formatLongDate, getHijriDate, getTodayKey, type HijriCorrection } from '@/lib/calculations';
+import { formatLongDate, getHijriDate, getTodayKey, RAMADAN, type HijriCorrection } from '@/lib/calculations';
 
-type Props = { band: Band; locale: Locale; hijri: HijriCorrection | null; sunrise?: string | null; juma?: string; announcement?: ShownAnnouncement };
+type Props = { band: Band; locale: Locale; hijri: HijriCorrection | null; sunrise?: string | null; juma?: string; /** Shown as iftar in Ramadan. */ maghrib?: string; announcement?: ShownAnnouncement };
 
 /** Today's date in both calendars, sunrise, Juma and the newest announcement. */
-export async function HomeToday({ band, locale, hijri, sunrise, juma, announcement }: Props) {
+export async function HomeToday({ band, locale, hijri, sunrise, juma, maghrib, announcement }: Props) {
   const [t, tHijri] = await Promise.all([getTranslations({ locale, namespace: 'home' }), getTranslations({ locale, namespace: 'hijri' })]);
   const today = getTodayKey();
   const { day, month, year } = getHijriDate(today, hijri);
+
+  const times = { sunrise, juma, iftar: month === RAMADAN ? maghrib : '', locale };
 
   return (
     <HomeBand band={band} isNear>
@@ -24,20 +26,21 @@ export async function HomeToday({ band, locale, hijri, sunrise, juma, announceme
           <h2 className="text-lg font-medium text-brand">{t('today')}</h2>
           <p className="reveal mt-1 text-display font-light tracking-[-0.03em] rtl:tracking-normal"><span className="block rtl:leading-[1.7]">{day} {tHijri(`months.${month}`)}</span> <span className="block text-title font-light tracking-normal text-soft">{tHijri('year', { year: String(year) })}</span></p>
           <p className="mt-3 text-lg">{formatLongDate(today, locale)}</p>
-          {announcement ? <TodayTimes sunrise={sunrise} juma={juma} locale={locale} className="mt-10" /> : null}
+          {announcement ? <TodayTimes {...times} className="mt-10" /> : null}
         </div>
-        {announcement ? <Newest announcement={announcement} heading={t('newest')} hangs={!band.hasRoomBelow} /> : <TodayTimes sunrise={sunrise} juma={juma} locale={locale} />}
+        {announcement ? <Newest announcement={announcement} heading={t('newest')} hangs={!band.hasRoomBelow} /> : <TodayTimes {...times} />}
       </div>
     </HomeBand>
   );
 }
 
-async function TodayTimes({ sunrise, juma, locale, className = '' }: { sunrise?: string | null; juma?: string; locale: Locale; className?: string }) {
+async function TodayTimes({ sunrise, juma, iftar, locale, className = '' }: { sunrise?: string | null; juma?: string; iftar?: string; locale: Locale; className?: string }) {
   const t = await getTranslations({ locale, namespace: 'home' });
-  if (!sunrise && !juma) return null;
+  if (!sunrise && !juma && !iftar) return null;
   return (
     <div className={`flex flex-wrap gap-x-14 gap-y-6 ${className}`}>
       {sunrise ? <TodayTime drawing={<SunriseDrawing />} name={t('sunrise')} time={formatPrayerTime(sunrise, locale)} /> : null}
+      {iftar ? <TodayTime drawing={<SunriseDrawing />} name={t('iftar')} time={formatPrayerTime(iftar, locale)} /> : null}
       {juma ? <TodayTime drawing={<JumaDrawing />} name={t('juma')} time={formatPrayerTime(juma, locale)} /> : null}
     </div>
   );

@@ -1,7 +1,11 @@
+import { DEFAULT_MINUTES, type Reminders } from '@/features/notifications/reminders';
 import type { Topic } from '@/features/notifications/topics';
 import type { Locale } from '@/i18n/config';
 
-const KEY = 'notification-topics';
+const KEY = 'notification-choices';
+const OLD_KEY = 'notification-topics';
+
+export type Choices = Reminders & { topics: Topic[]; locale?: Locale };
 
 /** `install` is an iPhone in the browser: Apple allows notifications only for sites on the Home Screen. */
 export type PushSupport = 'yes' | 'no' | 'install';
@@ -11,18 +15,25 @@ export function getPushSupport(): PushSupport {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'install' : 'no';
 }
 
-export function readChosenTopics(): Topic[] {
+/** Null while notifications are off in this browser. */
+export function readChoices(): Choices | null {
   try {
-    const topics: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(topics) && Notification.permission === 'granted' ? topics : [];
+    if (Notification.permission !== 'granted') return null;
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Choices | null;
+    if (saved) return saved;
+    // Chosen before reminders existed.
+    const topics = JSON.parse(localStorage.getItem(OLD_KEY) ?? '[]') as Topic[];
+    return topics.length ? { topics, prayers: [], minutes: DEFAULT_MINUTES } : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-const remember = (topics: Topic[]) => {
+const remember = (choices: Choices | null) => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(topics));
+    localStorage.removeItem(OLD_KEY);
+    if (choices) localStorage.setItem(KEY, JSON.stringify(choices));
+    else localStorage.removeItem(KEY);
   } catch {
     // The server still knows the choice.
   }
@@ -41,7 +52,7 @@ const send = async (method: 'POST' | 'DELETE', body: unknown) => {
 };
 
 /** Call this only after a tap: it makes the browser ask for permission. */
-export async function turnOn(topics: Topic[], locale: Locale, publicKey: string): Promise<'on' | 'denied'> {
+export async function turnOn(choices: Choices & { locale: Locale }, publicKey: string): Promise<'on' | 'denied'> {
   if ((await Notification.requestPermission()) !== 'granted') return 'denied';
   const { pushManager } = await navigator.serviceWorker.ready;
   const key = decodeKey(publicKey);
@@ -53,8 +64,9 @@ export async function turnOn(topics: Topic[], locale: Locale, publicKey: string)
   }
   subscription ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   const { endpoint, keys } = subscription.toJSON();
-  await send('POST', { endpoint, keys, topics, locale });
-  remember(topics);
+  const { topics, prayers, minutes, locale } = choices;
+  await send('POST', { endpoint, keys, topics, locale, reminders: { prayers, minutes } });
+  remember(choices);
   return 'on';
 }
 
@@ -65,5 +77,5 @@ export async function turnOff() {
     await send('DELETE', { endpoint: subscription.endpoint });
     await subscription.unsubscribe();
   }
-  remember([]);
+  remember(null);
 }

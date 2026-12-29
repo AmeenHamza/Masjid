@@ -11,7 +11,6 @@ vi.mock('next/headers', () => ({
 }));
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load, revalidateTag: (tag: string) => cleared.push(tag) }));
 vi.mock('@/server/run-later', () => ({ runLater: () => undefined }));
-vi.mock('@/features/prayer-times/server/sun-times', () => ({ getMaghribTime: async () => null, getSunTimes: async () => ({ maghrib: '17:52', sunrise: '07:16' }) }));
 
 import * as contentApi from '@/app/api/admin/home-content/[part]/route';
 import * as historyApi from '@/app/api/admin/history/route';

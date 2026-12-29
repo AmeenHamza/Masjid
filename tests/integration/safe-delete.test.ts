@@ -8,7 +8,6 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (name: string) => (cookieJar.has(name) ? { value: cookieJar.get(name) } : undefined) })
 }));
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load, revalidateTag: () => undefined }));
-vi.mock('@/features/prayer-times/server/sun-times', () => ({ getMaghribTime: async () => null, getSunTimes: async () => null }));
 
 import { GET as listRecords, POST as addRecord } from '@/app/api/admin/[collection]/route';
 import { DELETE as deleteRecord, PATCH as editRecord } from '@/app/api/admin/[collection]/[id]/route';

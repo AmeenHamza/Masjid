@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { RecordDetails } from '@/features/admin/components/record-details';
 import { isInFilters, RecordFilters, type Filters } from '@/features/admin/components/record-filters';
@@ -15,10 +16,10 @@ import { getPeriodOf } from '@/lib/calculations';
 
 const FACTS: FieldConfig[] = [{ name: 'staffName', label: 'Staff Name', type: 'text' }, { name: 'role', label: 'Role', type: 'select' }];
 
-type Props = { record: AdminRecord; days: AdminRecord[]; canReport: boolean; onClose: () => void };
+type Props = { record: AdminRecord; days: AdminRecord[]; canReport: boolean; /** Opens the form for this day. */ onCorrect?: (day: string) => void; onClose: () => void };
 
 /** One staff member with the days that were saved, all or of a month. The report holds the same days. */
-export function StaffDetails({ record, days, canReport, onClose }: Props) {
+export function StaffDetails({ record, days, canReport, onCorrect, onClose }: Props) {
   const t = useTranslations('staffAdmin');
   const text = useRecordText();
   const names = usePrayerNames();
@@ -36,7 +37,8 @@ export function StaffDetails({ record, days, canReport, onClose }: Props) {
           {shown.map((day) => (
             <li key={String(day._id)} className="gap-4 py-3 sm:grid sm:grid-cols-[9rem_1fr] sm:items-center">
               <p className="mb-1 font-semibold sm:mb-0">{text.date(getRecordDate(day))}</p>
-              <AttendanceMarks prayers={getPrayers(day)} names={names} present={text.option('Present')} absent={text.option('Absent')} />
+              <AttendanceMarks prayers={getPrayers(day)} names={names} present={text.option('Present')} absent={text.option('Absent')} notMarked={text.option('NotMarked')} />
+              {onCorrect ? <Button variant="outline" size="sm" className="mt-2 max-md:min-h-11 sm:col-start-2 sm:justify-self-start" onClick={() => onCorrect(getRecordDate(day))}>{t('correctDay')}</Button> : null}
               {day.note ? <p className="mt-1 text-sm text-soft sm:col-start-2">{String(day.note)}</p> : null}
             </li>
           ))}

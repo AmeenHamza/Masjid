@@ -19,7 +19,7 @@ export default async function OfflinePage({ params }: { params: Promise<{ locale
       <OfflinePrayers
         locale={locale}
         names={{ fajr: prayers('fajr'), zohar: prayers('zohar'), asr: prayers('asr'), maghrib: prayers('maghrib'), isha: prayers('isha'), juma: prayers('juma') }}
-        texts={{ heading: t('lastPrayerTimes'), from: t('timesFrom'), old: t('timesOld'), none: t('noTimes'), retry: t('retry') }}
+        texts={{ heading: t('lastPrayerTimes'), from: t('timesFrom'), old: t('timesOld'), maghribToday: t('maghribToday'), none: t('noTimes'), retry: t('retry') }}
       />
     </main>
   );

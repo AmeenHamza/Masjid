@@ -9,7 +9,7 @@ export function Sheet({ dialog, labelledBy, children }: SheetProps) {
       ref={dialog}
       aria-labelledby={labelledBy}
       onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
-      className="mb-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-transparent p-0 text-ink backdrop:bg-scrim motion-safe:open:animate-rise sm:m-auto sm:max-w-md"
+      className="mb-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-transparent p-0 text-start text-ink backdrop:bg-scrim motion-safe:open:animate-rise sm:m-auto sm:max-w-md"
     >
       <div aria-hidden="true" className="carved-edge text-surface" />
       <div className="bg-surface">{children}</div>

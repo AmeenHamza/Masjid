@@ -1,5 +1,5 @@
 import type { AdminRecord } from '@/features/admin/record';
-import { getCurrentPeriod, getLatestRecordPerShop, getNextPeriod, getOpeningBalance, getPeriodRank, getShopKey, getTodayKey, isInPeriod, toDateKey, type Period } from '@/lib/calculations';
+import { getCurrentPeriod, getLatestRecordPerShop, getNextPeriod, getOpeningBalance, getPeriodRank, getShopKey, getTodayKey, isInPeriod, splitBalance, toDateKey, type Period } from '@/lib/calculations';
 
 export type RentPayment = { shopKey: string; month: number; year: number; date: string; previousBalance: string; paymentAmount: string; note: string };
 
@@ -31,8 +31,11 @@ export function correctPayment(record: AdminRecord): RentPayment {
 export function getBalanceBroughtIn(records: AdminRecord[], shopKey: string, period: Period): string {
   const months = getShopMonths(records, shopKey);
   const saved = months.find((record) => isInPeriod(record, period));
-  return String(saved?.previousBalance ?? getOpeningBalance(months, period));
+  return String(saved?.previousBalance ?? Math.max(0, getOpeningBalance(months, period)));
 }
+
+/** What the tenant paid in advance before the chosen month. The server takes the same amount off. */
+export const getCreditBroughtIn = (records: AdminRecord[], shopKey: string, period: Period) => splitBalance(getOpeningBalance(getShopMonths(records, shopKey), period)).previousCredit;
 
 /** The entry whose rent applies to a month: that month's own, else the newest one before it. */
 export function getRentRecord(records: AdminRecord[], shopKey: string, period: Period): AdminRecord | undefined {

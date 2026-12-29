@@ -16,12 +16,17 @@ export function getPrayerSlots(prayers: Record<PrayerKey, string>): Slots {
   return Object.fromEntries(known);
 }
 
-/** Null when no time is known. On Fridays Juma takes the place of Zohar. */
+/** The prayers of a day in their order. `clock` holds Karachi's time in its UTC fields. On Fridays Juma takes the place of Zohar. */
+export function getPrayersOfDay(slots: Slots, clock: Date): PrayerKey[] {
+  const absent: PrayerKey = clock.getUTCDay() === FRIDAY && slots.juma !== undefined ? 'zohar' : 'juma';
+  return PRAYERS.filter((key) => key !== absent && slots[key] !== undefined).sort((a, b) => slots[a]! - slots[b]!);
+}
+
+/** Null when no time is known. */
 export function getPrayerMoment(slots: Slots, now: number): PrayerMoment | null {
   const clock = new Date(now + KARACHI_OFFSET_MS);
   const seconds = clock.getUTCHours() * 3600 + clock.getUTCMinutes() * 60 + clock.getUTCSeconds();
-  const absent: PrayerKey = clock.getUTCDay() === FRIDAY && slots.juma !== undefined ? 'zohar' : 'juma';
-  const today = PRAYERS.filter((key) => key !== absent && slots[key] !== undefined).sort((a, b) => slots[a]! - slots[b]!);
+  const today = getPrayersOfDay(slots, clock);
   if (!today.length) return null;
 
   const next = today.find((key) => slots[key]! * 60 > seconds) ?? today[0];

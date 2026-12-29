@@ -18,12 +18,12 @@ type Props = Pick<RecordsPage, 'columns' | 'rows' | 'total'> & { emptyLabel: str
 export function RecordsTable({ columns, rows, total, emptyLabel, caption }: Props) {
   if (!rows.length) return <EmptyState>{emptyLabel}</EmptyState>;
 
-  const cellClass = (isAmount?: boolean) => `flex justify-between gap-4 px-4 py-1.5 md:table-cell md:py-3 ${isAmount ? 'md:text-end md:whitespace-nowrap' : ''}`;
+  const cellClass = (isAmount?: boolean) => `flex justify-between gap-4 px-4 py-1.5 md:table-cell md:px-2 md:py-3 lg:px-4 ${isAmount ? 'md:text-end md:whitespace-nowrap' : ''}`;
   return (
     <table className="block w-full border-y-[3px] border-line-strong text-sm md:table">
       <caption className="sr-only">{caption}</caption>
       <thead className="hidden bg-page md:table-header-group">
-        <tr>{columns.map((column) => <th key={column.key} scope="col" className={`px-4 py-3 font-medium ${column.isAmount ? 'text-end' : 'text-start'}`}>{column.label}</th>)}</tr>
+        <tr>{columns.map((column) => <th key={column.key} scope="col" className={`px-2 py-3 font-medium lg:px-4 ${column.isAmount ? 'text-end' : 'text-start'}`}>{column.label}</th>)}</tr>
       </thead>
       <tbody className="block md:table-row-group">
         {rows.map((row, index) => (

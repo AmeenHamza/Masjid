@@ -21,5 +21,5 @@ export function listStaff(records: AdminRecord[]): AdminRecord[] {
 }
 
 export function getPrayers(record: AdminRecord): Partial<Record<PrayerKey, AttendanceStatus>> {
-  return Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, record[ATTENDANCE_FIELDS[prayer]]]));
+  return Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, record[ATTENDANCE_FIELDS[prayer]] ?? undefined]));
 }

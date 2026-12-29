@@ -23,7 +23,6 @@ Admin roles, receipts and the redesign.
 
 | Problem | Suggestion |
 | --- | --- |
-| A payment larger than the amount due is cut down to it, and the rest is not recorded | Decide: keep as credit, or refuse with a message |
 | Renaming a tenant with Edit changes only the newest month, so the shop splits into two accounts and the old debt is counted as well | Rename all months together |
 | Deleting an uploaded picture hides the record, but the file stays at Cloudinary | Decide whether files should ever be removed; restore needs them |
 | `middleware.ts` is in the wrong folder and never runs | Test the redirects, then move it to `src/` |

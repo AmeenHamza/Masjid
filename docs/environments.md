@@ -48,6 +48,8 @@ During a Vercel **Preview** build, `scripts/setup-preview.ts` prepares the test 
 | `PREVIEW_ADMIN_EMAIL` | A valid email address |
 | `PREVIEW_ADMIN_PASSWORD` | 12 to 72 characters, no space at the start or end, not a published example |
 
+- If the three notification settings are missing, it makes a pair of keys once and keeps it in the test database. The keys are never printed. The live site never makes or reads such keys.
+
 It never changes or deletes anything, and never runs in Production. The build log shows the result in lines starting with `[preview setup]`. If the database is not a test one or cannot be reached, the build stops with the reason. If the admin email or password is missing or breaks a rule, no admin is created, one line starting with `WARNING` says why, and the build goes on. Changing the password setting later does not change an existing admin, so both settings can be removed after the first login.
 
 ## Settings for the live site
@@ -58,6 +60,7 @@ It never changes or deletes anything, and never runs in Production. The build lo
 | `JWT_SECRET` | yes | At least 32 random characters. Changing it logs every admin out once |
 | `NEXT_PUBLIC_APP_URL` | yes | `https://www.jamiamasjidnoorani.com` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for notifications | See [notifications.md](notifications.md) |
+| `CRON_SECRET` | for prayer reminders | At least 16 random characters. See [notifications.md](notifications.md) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | |
 | `TEST_MONGO_URI` | no | In Vercel, tick **Preview** and **Development** only |
 | `APP_ENV` | only outside Vercel | `production`, on the live host only |

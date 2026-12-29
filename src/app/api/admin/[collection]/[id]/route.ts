@@ -8,6 +8,7 @@ import { RequestError } from '@/server/request-error';
 import { normalizePrayerTimes, updatePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
 import { hasValidDays, type StoredAnnouncement } from '@/features/announcements/announcement';
 import { changePrayerTimes, notifyAnnouncement } from '@/features/notifications/server/automatic';
+import { readSiteOptions } from '@/features/site-options/server/site-options';
 import { updateRentMonth } from '@/features/shops/server/rent-service';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
 
@@ -29,7 +30,7 @@ export const PATCH = handleErrors(async (request: Request, { params }: Params) =
   if (!body || typeof body !== 'object') return apiError('Invalid request body', 400);
 
   if (collection === 'prayer-times') {
-    const normalized = normalizePrayerTimes(body as Record<string, unknown>, { partial: true });
+    const normalized = normalizePrayerTimes(body as Record<string, unknown>, (await readSiteOptions()).maghrib, { partial: true });
     if (!normalized.ok) return apiError(normalized.message, 400);
   }
 

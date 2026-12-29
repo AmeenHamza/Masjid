@@ -4,9 +4,10 @@ import { PrayerChoice, type PrayerSlab } from '@/features/courtyard/components/p
 import { NextWord, PrayerCountdown } from '@/features/courtyard/components/prayer-countdown';
 import { PrayerProvider } from '@/features/courtyard/components/prayer-provider';
 import { buildSkyScript, planSky } from '@/features/courtyard/sky';
+import { NotificationButton } from '@/features/notifications/components/notification-button';
 import { formatPrayerTimeParts } from '@/features/prayer-times/prayer-activity';
 import { buildMomentScript, getPrayerSlots, PRAYERS } from '@/features/prayer-times/prayer-moment';
-import { getSunTimes } from '@/features/prayer-times/server/sun-times';
+import { getSunToday } from '@/features/prayer-times/server/sun-times';
 import { UrduWord } from '@/features/public-site/components/urdu-word';
 import type { PublicPrayerTimes } from '@/features/public-site/server/public-data';
 import type { Locale } from '@/i18n/config';
@@ -20,12 +21,12 @@ export async function Courtyard({ locale, name, address, prayers }: Props) {
     getTranslations({ locale, namespace: 'courtyard' }),
     getTranslations({ locale, namespace: 'prayers' }),
     getTranslations({ locale, namespace: 'unavailable' }),
-    getSunTimes()
+    getSunToday()
   ]);
   const isUrdu = locale === 'ur';
   const slots = prayers ? getPrayerSlots(prayers) : {};
   const day = getTodayKey();
-  const sky = planSky(slots, sun, day);
+  const sky = planSky(slots, sun);
   const hasTimes = Object.keys(slots).length > 0;
 
   const slabs: PrayerSlab[] = PRAYERS.map((key) => {
@@ -46,6 +47,7 @@ export async function Courtyard({ locale, name, address, prayers }: Props) {
             </p>
           ))}
           {isUrdu ? <PrayerCountdown texts={countdown} isBelow /> : null}
+          <NotificationButton locale={locale} className="mt-6 min-h-12" />
         </>
       ) : <p className="mt-3 max-w-prose text-lg">{prayers ? unavailable('prayerTimes') : address}</p>}
     </div>
@@ -54,7 +56,7 @@ export async function Courtyard({ locale, name, address, prayers }: Props) {
   const note = hasTimes && Object.keys(slots).length < PRAYERS.length ? <p className="gutter relative bg-warn-tint py-3 text-warn">{unavailable('prayerTimes')}</p> : null;
 
   return (
-    <PrayerProvider slots={slots} prayers={prayers} sky={sky} day={day}>
+    <PrayerProvider slots={slots} prayers={prayers} sky={sky} day={day} sun={sun.rule}>
       <script dangerouslySetInnerHTML={{ __html: `${buildMomentScript(slots)};${buildSkyScript(sky)}` }} />
       {isUrdu ? (
         <section className="overflow-hidden">

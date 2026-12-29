@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { connectToDatabase } from '@/server/db/connect';
 import { StaffRecord } from '@/features/staff/models/StaffRecord';
-import { ATTENDANCE_FIELDS, PRAYER_ORDER, STAFF_ROLES, type AttendanceStatus, type PrayerKey, type RoleTodayStatus, type StaffAttendanceDay, type StaffAttendanceMonth, type StaffRole } from '@/features/staff/attendance';
+import type { UnmarkedRule } from '@/features/site-options/options';
+import { readSiteOptions } from '@/features/site-options/server/site-options';
+import { ATTENDANCE_FIELDS, PRAYER_ORDER, STAFF_ROLES, type AttendanceStatus, type MarkedStatus, type PrayerKey, type RoleTodayStatus, type StaffAttendanceDay, type StaffAttendanceMonth, type StaffRole } from '@/features/staff/attendance';
 import { getTodayKey, toDateKey } from '@/lib/calculations';
 
 function serialize<T>(data: T): T {
@@ -12,20 +13,22 @@ function serialize<T>(data: T): T {
 /**
  * Works out the status of one prayer on one day.
  * - An explicit "Present"/"Absent" saved by the admin is always returned as-is.
- * - If nothing was explicitly saved for today, the staff member is assumed
- *   Present by default - Absent only happens when the admin actively marks
- *   it. This does not apply when no one is assigned to the role at all
+ * - If nobody marked it, the setting of the super admin decides: Present, as
+ *   it always was, or "not marked". Nobody is ever shown as absent without an
+ *   admin saying so. This does not apply when no one is assigned to the role at all
  *   (hasAssignedStaff: false), since there is no one to default to Present.
  */
 export function computePrayerStatus(options: {
   storedValue: AttendanceStatus | string | undefined | null;
   hasAssignedStaff?: boolean;
-}): AttendanceStatus {
-  const { storedValue, hasAssignedStaff = true } = options;
+  /** What a super admin chose for prayers nobody marked. */
+  unmarked: UnmarkedRule;
+}): MarkedStatus {
+  const { storedValue, hasAssignedStaff = true, unmarked } = options;
 
   if (storedValue === 'Present') return 'Present';
   if (storedValue === 'Absent') return 'Absent';
-  return hasAssignedStaff ? 'Present' : 'Absent';
+  return hasAssignedStaff ? unmarked : 'Absent';
 }
 
 type StaffRecordLean = {
@@ -50,7 +53,7 @@ const staffDateKey = (value: string | Date) => toDateKey(value) ?? String(value)
  * nobody is ever shown as absent because of a database problem.
  */
 export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
-  await connectToDatabase();
+  const { unmarked } = await readSiteOptions();
 
   const todayKey = getTodayKey();
 
@@ -67,10 +70,11 @@ export async function getStaffAttendanceOverview(): Promise<RoleTodayStatus[]> {
     const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
       acc[prayer] = computePrayerStatus({
         storedValue: todaysRecord?.[ATTENDANCE_FIELDS[prayer]],
-        hasAssignedStaff: Boolean(activeStaffName)
+        hasAssignedStaff: Boolean(activeStaffName),
+        unmarked
       });
       return acc;
-    }, {} as Record<PrayerKey, AttendanceStatus>);
+    }, {} as Record<PrayerKey, MarkedStatus>);
 
     return { role, staffName: activeStaffName, dateKey: todayKey, prayers };
   });
@@ -91,7 +95,7 @@ export async function getStaffAttendanceMonth(role: StaffRole, month: number, ye
     summary: { daysCounted: 0, fajr: 0, zohar: 0, asr: 0, maghrib: 0, isha: 0 }
   };
 
-  await connectToDatabase();
+  const { unmarked } = await readSiteOptions();
 
   const todayKey = getTodayKey();
 
@@ -135,12 +139,12 @@ export async function getStaffAttendanceMonth(role: StaffRole, month: number, ye
     const prayers = PRAYER_ORDER.reduce((acc, prayer) => {
       const status = computePrayerStatus({
         storedValue: record?.[ATTENDANCE_FIELDS[prayer]],
-        hasAssignedStaff: true
+        unmarked
       });
       acc[prayer] = status;
       if (status === 'Present') summary[prayer] += 1;
       return acc;
-    }, {} as Record<PrayerKey, AttendanceStatus>);
+    }, {} as Record<PrayerKey, MarkedStatus>);
 
     days.push({
       dateKey,

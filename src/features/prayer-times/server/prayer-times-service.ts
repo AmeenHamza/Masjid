@@ -1,21 +1,26 @@
 import 'server-only';
 import type { ClientSession } from 'mongoose';
 import { recordHistory, type AdminActor } from '@/features/history/server/audit';
+import type { MaghribRule } from '@/features/site-options/options';
+import { getTodayKey } from '@/lib/calculations';
 import { withTransaction } from '@/server/db/connect';
 import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
+import { isNearSunset } from '@/features/prayer-times/maghrib';
 import { minutesToCanonical24, parsePrayerTimeToMinutes } from '@/features/prayer-times/prayer-activity';
 
+export const MAGHRIB_FAR_FROM_SUNSET = 'Maghrib must be within an hour of sunset.';
 const REQUIRED = ['fajr', 'zohar', 'asr', 'isha'] as const;
 
 /**
- * Converts the submitted times to 24-hour form in place. Maghrib is dropped:
- * it always comes from the Aladhan API and cannot be set by an admin.
+ * Converts the submitted times to 24-hour form in place. Maghrib is dropped
+ * while it follows the sun: only in manual mode does it belong to the admin.
  * With `partial`, only the times that were sent are checked.
  */
-export function normalizePrayerTimes(body: Record<string, unknown>, { partial = false } = {}) {
-  delete body.maghrib;
+export function normalizePrayerTimes(body: Record<string, unknown>, rule: MaghribRule, { partial = false } = {}) {
+  const isManual = rule.mode === 'manual';
+  if (!isManual) delete body.maghrib;
 
-  for (const key of [...REQUIRED, 'juma'] as const) {
+  for (const key of [...REQUIRED, ...(isManual ? ['maghrib'] as const : []), 'juma'] as const) {
     if (partial && !Object.hasOwn(body, key)) continue;
     const raw = String(body[key] ?? '').trim();
 
@@ -30,6 +35,7 @@ export function normalizePrayerTimes(body: Record<string, unknown>, { partial = 
       return { ok: false as const, message: `Invalid ${key} time. Use 4:15 PM or 16:15.` };
     }
     body[key] = minutesToCanonical24(minutes);
+    if (key === 'maghrib' && !isNearSunset(body[key] as string, getTodayKey(), rule)) return { ok: false as const, message: MAGHRIB_FAR_FROM_SUNSET };
   }
 
   return { ok: true as const };
@@ -69,9 +75,9 @@ async function saveForDate(data: Record<string, unknown>, admin: AdminActor, ses
     return { created: false, item };
   }
 
-  // Keep the last known Maghrib, used only while the Aladhan API is down.
+  // Keeps the last Maghrib that was set by hand, for when a super admin switches back to manual.
   const active = await PrayerTimes.findOne().sort(ACTIVE_FIRST).session(session ?? null).lean<{ maghrib?: string } | null>();
-  const [item] = await PrayerTimes.create([{ ...data, maghrib: active?.maghrib ?? '', addedBy: admin.id }], { session });
+  const [item] = await PrayerTimes.create([{ maghrib: active?.maghrib ?? '', ...data, addedBy: admin.id }], { session });
   await recordHistory([{ action: 'create', resource: 'prayer-times', after: item.toObject() }], admin, session);
   return { created: true, item };
 }
@@ -84,7 +90,16 @@ export async function updatePrayerTimes(id: string, patch: Record<string, unknow
   return await withTransaction(async (session) => {
     const existing = await PrayerTimes.findById(id).session(session ?? null).lean<Record<string, unknown> | null>();
     if (!existing) return null;
-    const { dateKey, fajr, zohar, asr, isha, juma, notes } = existing;
-    return (await saveForDate({ dateKey, fajr, zohar, asr, isha, juma, notes, ...patch }, admin, session)).item;
+    const { dateKey, fajr, zohar, asr, maghrib, isha, juma, notes } = existing;
+    return (await saveForDate({ dateKey, fajr, zohar, asr, ...(maghrib ? { maghrib } : {}), isha, juma, notes, ...patch }, admin, session)).item;
   });
+}
+
+/** Sets Maghrib by hand in the timetable that is shown. Returns false while there is none. */
+export async function setManualMaghrib(time: string, admin: AdminActor, session?: ClientSession) {
+  const active = await PrayerTimes.findOne().sort(ACTIVE_FIRST).session(session ?? null).lean<Record<string, unknown> | null>();
+  if (!active) return false;
+  const item = await PrayerTimes.findByIdAndUpdate(active._id, { $set: { maghrib: time, addedBy: admin.id } }, { new: true, session });
+  await recordHistory([{ action: 'update', resource: 'prayer-times', before: active, after: item?.toObject() }], admin, session);
+  return true;
 }

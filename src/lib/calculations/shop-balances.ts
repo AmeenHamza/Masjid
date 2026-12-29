@@ -27,7 +27,7 @@ export function getLatestRecordPerShop<T extends ShopMonth>(records: readonly T[
  * would count the same debt several times. Only each shop's newest row counts.
  */
 export function sumLatestBalances(records: readonly (ShopMonth & { debtAmount?: unknown })[]): number {
-  return getLatestRecordPerShop(records).reduce((sum, record) => sum + toAmount(record.debtAmount), 0);
+  return sumBy(getLatestRecordPerShop(records), 'debtAmount');
 }
 
 export type ShopBalances<T> = {
@@ -35,12 +35,14 @@ export type ShopBalances<T> = {
   total: number;
   /** The part of `total` owed by shops that have since been vacated. */
   vacated: number;
+  /** Paid in advance by other shops. It is not taken off `total`: one tenant's credit does not pay another's debt. */
+  credit: number;
   /** Shops still rented, with an earlier entry but none for this month. Their last balance is in `total`. */
   withoutEntry: T[];
 };
 
 /** What all shops owed at the end of a month. Without a month: what they owe now. */
-export function getShopBalances<T extends ShopMonth & { debtAmount?: unknown; vacated?: unknown }>(
+export function getShopBalances<T extends ShopMonth & { debtAmount?: unknown; creditAmount?: unknown; vacated?: unknown }>(
   records: readonly T[],
   period?: { month: number; year: number }
 ): ShopBalances<T> {
@@ -50,6 +52,7 @@ export function getShopBalances<T extends ShopMonth & { debtAmount?: unknown; va
   return {
     total: sumBy(latest, 'debtAmount'),
     vacated: sumBy(latest.filter(isVacated), 'debtAmount'),
+    credit: sumBy(latest, 'creditAmount'),
     withoutEntry: period ? latest.filter((record) => !isVacated(record) && getPeriodRank(record) < getPeriodRank(period)) : []
   };
 }

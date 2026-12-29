@@ -32,7 +32,7 @@ it('the app and the seed scripts use masjid_test when TEST_MONGO_URI names no da
   const { connection } = await connectToDatabase();
   expect(connection.name).toBe('masjid_test');
   expect(await connection.collection('adminusers').countDocuments()).toBe(1);
-  expect(await connection.collection('shoprecords').countDocuments()).toBe(10);
+  expect(await connection.collection('shoprecords').countDocuments()).toBe(14);
 
   const { databases } = await connection.db!.admin().listDatabases();
   expect(databases.map((entry) => entry.name)).not.toContain('test');

@@ -1,5 +1,5 @@
 import type { ReportColumn, ReportTotal } from '@/features/reports/monthly-report-pdf';
-import { formatPeriod, getShopBalances, getShopKey, sumBy, sumLatestBalances, toAmount, type Period } from '@/lib/calculations';
+import { formatPeriod, getClosingBalance, getShopBalances, getShopKey, sumBy, sumLatestBalances, type Period } from '@/lib/calculations';
 
 type ShopRow = Record<string, unknown>;
 
@@ -12,6 +12,7 @@ export const SHOP_REPORT_COLUMNS: ReportColumn[] = [
   { key: 'date', label: 'Payment Date', type: 'date' },
   { key: 'paymentAmount', label: 'Payment Received', type: 'amount' },
   { key: 'debtAmount', label: 'Shop Balance', type: 'amount' },
+  { key: 'creditAmount', label: 'Credit', type: 'amount' },
   { key: 'note', label: 'Note' }
 ];
 
@@ -30,6 +31,7 @@ export function buildShopReportTotals({ listed, chosen, month, year, allShops }:
     { label: `Owed by ${allShops ? 'all' : 'the chosen'} shops ${period ? `up to ${formatPeriod(period)}` : 'now'}`, value: balances.total }
   ];
   if (balances.vacated > 0) totals.push({ label: 'Of this, owed by vacated shops', value: balances.vacated });
+  if (balances.credit > 0) totals.push({ label: 'Credit of shops that paid in advance', value: balances.credit });
   return totals;
 }
 
@@ -40,24 +42,27 @@ export type ShopBalanceSummaryData = {
   isSingleMonth: boolean;
   total: number;
   vacated: number;
-  withoutEntry: Array<{ key: string; name: string; month: number; year: number; balance: number }>;
+  /** Paid in advance, not taken off the total. */
+  credit: number;
+  withoutEntry: Array<{ key: string; name: string; month: number; year: number; /** Below zero is credit. */ balance: number }>;
 };
 
 export function summarizeShopBalances(records: ShopRow[], month: number, year: number): ShopBalanceSummaryData {
   const period = getBalancePeriod(month, year);
   const isSingleMonth = Boolean(month && year);
-  const { total, vacated, withoutEntry } = getShopBalances(records, period);
+  const { total, vacated, credit, withoutEntry } = getShopBalances(records, period);
   return {
     period,
     isSingleMonth,
     total,
     vacated,
+    credit,
     withoutEntry: isSingleMonth ? withoutEntry.map((record) => ({
       key: getShopKey(record),
       name: [record.shopName, record.ownerName].filter(Boolean).join(' — '),
       month: Number(record.month),
       year: Number(record.year),
-      balance: toAmount(record.debtAmount)
+      balance: getClosingBalance(record)
     })) : []
   };
 }

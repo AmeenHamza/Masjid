@@ -1,18 +1,18 @@
-import { estimateSun } from '@/features/courtyard/sky';
 import { getPrayerSlots, KARACHI_OFFSET_MS } from '@/features/prayer-times/prayer-moment';
 import type { PrayerKey as AnyPrayer } from '@/features/prayer-times/prayer-activity';
-import { PRAYER_ORDER, type AttendanceStatus, type PrayerKey, type StaffAttendanceMonth } from '@/features/staff/attendance';
+import { getSun } from '@/features/prayer-times/sun';
+import { PRAYER_ORDER, type MarkedStatus, type PrayerKey, type StaffAttendanceMonth } from '@/features/staff/attendance';
 
 /** When each prayer of a day begins, in minutes since midnight. */
 export type DueTimes = Record<PrayerKey, number>;
-export type ShownStatus = AttendanceStatus | 'Later';
+export type ShownStatus = MarkedStatus | 'Later';
 
 const FRIDAY = 5;
 
 /** A time that is missing or cannot be read is estimated from the sun, so no prayer is marked long before it can be prayed. */
 export function getDueTimes(prayers: Record<AnyPrayer, string>, dateKey: string): DueTimes {
   const known = getPrayerSlots(prayers);
-  const { sunrise, sunset } = estimateSun(dateKey);
+  const { sunrise, sunset } = getSun(dateKey);
   const isFriday = new Date(`${dateKey}T00:00:00Z`).getUTCDay() === FRIDAY;
   return {
     fajr: known.fajr ?? sunrise - 60,
@@ -24,7 +24,7 @@ export function getDueTimes(prayers: Record<AnyPrayer, string>, dateKey: string)
 }
 
 /** What visitors may see of one day: a prayer whose time has not come is neither attended nor missed, whatever is saved. */
-export function hideComingPrayers(prayers: Record<PrayerKey, AttendanceStatus>, dateKey: string, due: DueTimes, now: number): Record<PrayerKey, ShownStatus> {
+export function hideComingPrayers(prayers: Record<PrayerKey, MarkedStatus>, dateKey: string, due: DueTimes, now: number): Record<PrayerKey, ShownStatus> {
   const clock = new Date(now + KARACHI_OFFSET_MS);
   const today = clock.toISOString().slice(0, 10);
   const minutes = clock.getUTCHours() * 60 + clock.getUTCMinutes();
@@ -47,4 +47,5 @@ export function hideComingInMonth(month: StaffAttendanceMonth, today: string, du
   return { ...month, summary, coming, days: month.days.map((day) => (day === saved ? { ...day, prayers } : day)) };
 }
 
-export const countAbsent = ({ summary, coming }: ShownMonth, prayer: PrayerKey) => summary.daysCounted - summary[prayer] - (coming.includes(prayer) ? 1 : 0);
+/** How often a prayer of the month has a mark. Counted from the days themselves, so what nobody marked is never taken for absent. */
+export const countStatus = ({ days }: ShownMonth, prayer: PrayerKey, status: ShownStatus) => days.filter((day) => day.prayers[prayer] === status).length;

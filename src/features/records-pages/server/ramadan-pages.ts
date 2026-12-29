@@ -1,5 +1,6 @@
 import 'server-only';
 import { getFitrahRecords, getRamadanDonationRecords, getRamadanExpenseRecords } from '@/features/public-site/server/public-data';
+import { getIftarToday } from '@/features/ramadan/server/iftar';
 import { filterHref, type Filters } from '@/features/records-pages/filters';
 import { getPageTexts, type StoredRow } from '@/features/records-pages/server/helpers';
 import type { RecordsPage } from '@/features/records-pages/types';
@@ -36,7 +37,7 @@ function buildRamadanTable(records: StoredRow[], nameField: 'donorName' | 'title
 const RAMADAN_VIEWS = ['donation', 'expense', 'fitrah'] as const;
 
 export async function loadRamadanPage(locale: Locale, filters: Filters): Promise<RecordsPage | null> {
-  const [donations, expenses, fitrah, texts] = await Promise.all([loadPublicPage('ramadan', getRamadanDonationRecords), getRamadanExpenseRecords(), getFitrahRecords(), getPageTexts(locale)]);
+  const [donations, expenses, fitrah, texts, iftar] = await Promise.all([loadPublicPage('ramadan', getRamadanDonationRecords), getRamadanExpenseRecords(), getFitrahRecords(), getPageTexts(locale), getIftarToday(locale)]);
   if (!donations || !expenses || !fitrah) return null;
   const { t, common, nav } = texts;
 
@@ -59,7 +60,8 @@ export async function loadRamadanPage(locale: Locale, filters: Filters): Promise
     tabs: RAMADAN_VIEWS.map((key) => ({ label: labels[key], href: filterHref('ramadan', { view: key, year: year === currentYear ? undefined : year }), isActive: key === view })),
     chosen: { view, year: String(year) },
     filters: [texts.years(year, years)],
-    ...table
+    ...table,
+    figures: [...(iftar ? [{ label: t('ramadan.iftar'), value: iftar }] : []), ...table.figures]
   };
 }
 

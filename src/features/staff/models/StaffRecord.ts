@@ -2,11 +2,11 @@ import { Schema } from 'mongoose';
 import { createModel, auditedFields } from '@/server/db/model';
 import { softDelete } from '@/server/db/soft-delete';
 
-// Attendance is fully manual. Only Present / Absent are allowed.
-// There is no Pending state and no automatic marking of any kind.
+// Only an admin marks attendance. Null means that nobody marked this prayer; a field that is
+// left out completely is stored as Absent, as it always was.
 const attendanceStatusField = {
   type: String,
-  enum: ['Present', 'Absent'],
+  enum: ['Present', 'Absent', null],
   default: 'Absent'
 };
 

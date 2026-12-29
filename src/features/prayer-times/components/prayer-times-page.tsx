@@ -15,10 +15,13 @@ import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { useRecords } from '@/features/admin/hooks/use-records';
 import { useSave } from '@/features/admin/hooks/use-save';
 import { getNewRecordDefaults, type AdminRecord } from '@/features/admin/record';
-import type { ResourceConfig } from '@/features/admin/resource-config';
-import { useCan } from '@/features/auth/components/session-context';
+import type { FieldConfig, ResourceConfig } from '@/features/admin/resource-config';
+import { useData } from '@/features/admin/hooks/use-data';
+import { useCan, useSession } from '@/features/auth/components/session-context';
+import { MAGHRIB_API, MaghribCard, type MaghribState } from '@/features/prayer-times/components/maghrib-card';
 import { formatPrayerTime } from '@/features/prayer-times/prayer-activity';
 
+const MAGHRIB_FIELD: FieldConfig = { name: 'maghrib', label: 'Maghrib', type: 'time', required: true };
 const PRAYERS = ['fajr', 'zohar', 'asr', 'maghrib', 'isha', 'juma'] as const;
 
 export default function PrayerTimesPage({ resource }: { resource: ResourceConfig }) {
@@ -26,8 +29,14 @@ export default function PrayerTimesPage({ resource }: { resource: ResourceConfig
   const prayers = useTranslations('prayers');
   const text = useRecordText();
   const allowed = useCan(resource.key);
-  const { records, status, reload } = useRecords(resource.apiPath);
-  const save = useSave(resource.apiPath, resource.fields, reload);
+  const { isSuper } = useSession();
+  const { records, status: recordsStatus, reload: reloadRecords } = useRecords(resource.apiPath);
+  const { data: maghrib, status: maghribStatus, reload: reloadMaghrib } = useData<MaghribState>(MAGHRIB_API);
+  const reload = async () => { await Promise.all([reloadRecords(), reloadMaghrib()]); };
+  const status = recordsStatus === 'ready' ? maghribStatus : recordsStatus;
+  // While Maghrib follows the sun, there is nothing to type in for it.
+  const fields = maghrib?.rule.mode === 'manual' ? resource.fields.flatMap((field) => (field.name === 'isha' ? [MAGHRIB_FIELD, field] : [field])) : resource.fields;
+  const save = useSave(resource.apiPath, fields, reload);
   const { ask, dialog } = useDelete(resource.apiPath, reload);
   const [editing, setEditing] = useState<AdminRecord | null>(null);
   // The API returns the active timetable first; the rest are kept as history.
@@ -41,13 +50,15 @@ export default function PrayerTimesPage({ resource }: { resource: ResourceConfig
       </PageHeading>
       <LoadState status={status} />
       {status === 'ready' && !active ? <EmptyState>{t('noTimesYet')}</EmptyState> : null}
-      {active ? (
+      {active && maghrib ? (
         <>
           <Card>
             <CardTitle note={text.date(active.dateKey)}>{t('currentTimes')}</CardTitle>
-            <Facts items={PRAYERS.map((key) => ({ label: prayers(key), value: <bdi className="text-lg tabular-nums">{formatPrayerTime(active[key] as string, text.locale) || '-'}</bdi> }))} />
+            <Facts items={PRAYERS.map((key) => ({ label: prayers(key), value: <bdi className="text-lg tabular-nums">{formatPrayerTime(key === 'maghrib' ? maghrib.time : active[key] as string, text.locale) || '-'}</bdi> }))} />
+            <p className="mt-4 text-sm text-soft">{t(maghrib.rule.mode === 'manual' ? 'maghribIsManual' : 'maghribIsAutomatic')}</p>
             {active.notes ? <p className="mt-4 whitespace-pre-wrap text-sm">{String(active.notes)}</p> : null}
           </Card>
+          {isSuper ? <MaghribCard key={JSON.stringify(maghrib)} state={maghrib} onSaved={reload} /> : null}
           <Card>
             <CardTitle note={t('savedTimetablesNote')}>{t('savedTimetables')}</CardTitle>
             <ul className="max-h-96 divide-y divide-line overflow-y-auto">
@@ -66,7 +77,7 @@ export default function PrayerTimesPage({ resource }: { resource: ResourceConfig
           </Card>
         </>
       ) : null}
-      {editing ? <RecordFormDialog title={t('changeTimes')} description={t('changeTimesNote')} fields={resource.fields} record={editing} onSave={(values) => save(values, editing._id)} onClose={() => setEditing(null)} /> : null}
+      {editing ? <RecordFormDialog title={t('changeTimes')} description={t('changeTimesNote')} fields={fields} record={editing} onSave={(values) => save(values, editing._id)} onClose={() => setEditing(null)} /> : null}
       {dialog}
     </div>
   );

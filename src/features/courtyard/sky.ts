@@ -1,4 +1,4 @@
-import { parsePrayerTimeToMinutes, type PrayerKey } from '@/features/prayer-times/prayer-activity';
+import type { PrayerKey } from '@/features/prayer-times/prayer-activity';
 import { KARACHI_OFFSET_MS } from '@/features/prayer-times/prayer-moment';
 
 /**
@@ -20,30 +20,8 @@ const MINUTES_TO_HIDE = 12;
 
 const limit = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-/** Sunrise and sunset by the season, right to a few minutes. For days when the source of Maghrib gives no answer. */
-export function estimateSun(day: string): { sunrise: number; sunset: number } {
-  const LATITUDE = (24.86 * Math.PI) / 180;
-  const LONGITUDE = 67.01;
-  const [year, month, date] = day.split('-').map(Number);
-  const dayOfYear = (Date.UTC(year, month - 1, date) - Date.UTC(year, 0, 0)) / 86_400_000;
-  const season = (2 * Math.PI * (dayOfYear - 81)) / 365;
-  const clockShift = 9.87 * Math.sin(2 * season) - 7.53 * Math.cos(season) - 1.5 * Math.sin(season);
-  const tilt = ((23.45 * Math.PI) / 180) * Math.sin(season);
-  const noon = 720 + 4 * (75 - LONGITUDE) - clockShift;
-  // The sun is seen a little below the horizon, because the air bends its light.
-  const halfDay = (4 * 180 * Math.acos((Math.sin((-0.833 * Math.PI) / 180) - Math.sin(LATITUDE) * Math.sin(tilt)) / (Math.cos(LATITUDE) * Math.cos(tilt)))) / Math.PI;
-  return { sunrise: Math.round(noon - halfDay), sunset: Math.round(noon + halfDay) };
-}
-
 /** Every prayer time is optional and may be wrong: each scene still stays near its place at the sun, and in order. */
-export function planSky(slots: Slots, sun: { sunrise: string | null; maghrib: string } | null, day: string): SkyPlan {
-  const estimate = estimateSun(day);
-  const near = (known: string | null | undefined, expected: number) => {
-    const minutes = parsePrayerTimeToMinutes(known ?? undefined);
-    return minutes !== null && Math.abs(minutes - expected) <= 30 ? minutes : expected;
-  };
-  const sunrise = near(sun?.sunrise, estimate.sunrise);
-  const sunset = near(sun?.maghrib, estimate.sunset);
+export function planSky(slots: Slots, { sunrise, sunset }: { sunrise: number; sunset: number }): SkyPlan {
   const noon = (minutes?: number) => limit(minutes ?? 750, 690, 840);
   return {
     sunrise,

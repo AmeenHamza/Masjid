@@ -71,7 +71,7 @@ export async function loadShopPage(locale: Locale, filters: Filters): Promise<Re
       date: formatDate(row.date || row.buyDate, { locale: locale === 'ur' ? 'ur-PK' : 'en-PK' }),
       status: row.vacated ? { text: common('vacated'), tone: 'warning' } : common('active'),
       paid: money(row.paymentAmount),
-      balance: { text: money(row.debtAmount), tone: BALANCE_TONES[getBalanceLevel(row.debtAmount, row.monthlyRent)] }
+      balance: { text: row.creditAmount ? balances('creditAmount', { amount: money(row.creditAmount) }) : money(row.debtAmount), tone: BALANCE_TONES[getBalanceLevel(row.debtAmount, row.monthlyRent)] }
     })),
     total: { label: balances('listedTotal'), values: { paid: money(received), balance: money(sumLatestBalances(records)) } },
     report: {

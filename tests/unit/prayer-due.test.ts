@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StaffAttendanceMonth } from '@/features/staff/attendance';
-import { countAbsent, getDueTimes, hideComingInMonth, hideComingPrayers } from '@/features/staff/prayer-due';
+import { countStatus, getDueTimes, hideComingInMonth, hideComingPrayers } from '@/features/staff/prayer-due';
 
 const TIMES = { fajr: '05:15', zohar: '13:30', asr: '17:00', maghrib: '17:52', isha: '20:30', juma: '13:45' };
 const DAY = '2026-12-29';
@@ -37,7 +37,9 @@ describe('attendance of prayers that are still to come', () => {
     expect(shown.days[0].prayers).toEqual({ fajr: 'Present', zohar: 'Absent', asr: 'Later', maghrib: 'Later', isha: 'Later' });
     expect(shown.days[1].prayers).toEqual(saved);
     expect(shown.summary).toMatchObject({ fajr: 2, zohar: 0, asr: 1, maghrib: 0, isha: 1 });
-    expect([countAbsent(shown, 'zohar'), countAbsent(shown, 'asr'), countAbsent(shown, 'maghrib')]).toEqual([2, 0, 1]);
+    expect((['zohar', 'asr', 'maghrib'] as const).map((prayer) => countStatus(shown, prayer, 'Absent'))).toEqual([2, 0, 1]);
     expect(month.summary.asr).toBe(2);
+    shown.days[1].prayers.zohar = 'NotMarked';
+    expect([countStatus(shown, 'zohar', 'Absent'), countStatus(shown, 'zohar', 'NotMarked')]).toEqual([1, 1]);
   });
 });

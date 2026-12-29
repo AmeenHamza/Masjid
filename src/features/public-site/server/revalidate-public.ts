@@ -21,6 +21,7 @@ const collectionTags: Record<string, string[]> = {
   'hero-slides': ['public-hero-slides'],
   announcements: ['public-announcements'],
   settings: ['public-site-settings'],
+  'site-options': ['public-site-options', 'public-staff-records'],
   visibility: ['public-visibility'],
   'home-content': ['public-home-content'],
   'staff-records': ['public-staff-records']

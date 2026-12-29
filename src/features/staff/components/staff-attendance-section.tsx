@@ -21,6 +21,7 @@ export async function StaffAttendanceSection({ band, staff, due, locale }: { ban
     details: t('details'),
     present: t('present'),
     absent: t('absent'),
+    notMarked: t('notMarked'),
     later: t('later'),
     month: t('month'),
     year: t('year'),
@@ -35,7 +36,7 @@ export async function StaffAttendanceSection({ band, staff, due, locale }: { ban
     prayers: Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, tPrayers(prayer)])) as Record<PrayerKey, string>
   };
 
-  const words = { Present: texts.present, Absent: texts.absent, Later: texts.later };
+  const words = { Present: texts.present, Absent: texts.absent, NotMarked: texts.notMarked, Later: texts.later };
 
   return (
     <HomeBand band={band}>

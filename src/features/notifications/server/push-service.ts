@@ -2,6 +2,7 @@ import 'server-only';
 import { sendNotification } from 'web-push';
 import { PushMessage } from '@/features/notifications/models/PushMessage';
 import { PushSubscription, type StoredSubscription } from '@/features/notifications/models/PushSubscription';
+import { getPushSettings, type PushSettings } from '@/features/notifications/server/push-settings';
 import type { Topic } from '@/features/notifications/topics';
 
 /** Only these servers belong to browsers. Anything else is an address somebody made up. */
@@ -12,12 +13,6 @@ const MAX_FAILURES = 5;
 
 export type NewMessage = { topic: Topic; titleEn: string; bodyEn?: string; titleUr: string; bodyUr?: string; url?: string };
 
-/** Null while the three settings are missing, which turns notifications off everywhere. */
-export function getPushSettings(env: Record<string, string | undefined> = process.env) {
-  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } = env;
-  return publicKey && privateKey && subject ? { publicKey, privateKey, subject } : null;
-}
-
 export function isPushServer(address: string) {
   const url = URL.canParse(address) ? new URL(address) : null;
   return url?.protocol === 'https:' && !url.port && !url.username && PUSH_SERVERS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`));
@@ -25,7 +20,7 @@ export function isPushServer(address: string) {
 
 /** Sends to everybody who chose the topic and writes down the result. Null if `sourceKey` was already announced. */
 export async function sendMessage(message: NewMessage, sentBy: string, sourceKey?: string) {
-  const settings = getPushSettings();
+  const settings = await getPushSettings();
   if (!settings) return null;
 
   const record = await PushMessage.create({ ...message, sentBy, isAutomatic: Boolean(sourceKey), sourceKey }).catch((error) => {
@@ -35,48 +30,54 @@ export async function sendMessage(message: NewMessage, sentBy: string, sourceKey
   if (!record) return null;
 
   const counts = { delivered: 0, failed: 0, removed: 0 };
-  const send = async (subscription: StoredSubscription) => {
-    counts[await deliver(subscription, message, record._id.toString(), settings)] += 1;
-  };
-
-  let batch: StoredSubscription[] = [];
-  for await (const subscription of PushSubscription.find({ topics: message.topic }).lean().cursor()) {
-    batch.push(subscription as unknown as StoredSubscription);
-    if (batch.length < PARALLEL) continue;
-    await Promise.all(batch.map(send));
-    batch = [];
-  }
-  await Promise.all(batch.map(send));
+  // Newer prayer times replace the older ones on the screen; other messages stand side by side.
+  const tag = message.topic === 'prayer-times' ? message.topic : record._id.toString();
+  const url = message.url || '/';
+  const texts = { en: { title: message.titleEn, body: message.bodyEn ?? '', url, tag }, ur: { title: message.titleUr, body: message.bodyUr ?? '', url, tag } };
+  await inBatches(PushSubscription.find({ topics: message.topic }).lean().cursor() as AsyncIterable<unknown> as AsyncIterable<StoredSubscription>, async (subscription) => {
+    const result = await deliver(subscription, texts[subscription.locale === 'ur' ? 'ur' : 'en'], settings);
+    counts[result === 'refused' ? 'failed' : result] += 1;
+  });
 
   await PushMessage.updateOne({ _id: record._id }, { $set: { ...counts, status: 'sent' } });
   return { _id: record._id, ...counts };
 }
 
-type PushSettings = NonNullable<ReturnType<typeof getPushSettings>>;
+/** Works through a long list, some at a time. */
+export async function inBatches<T>(items: AsyncIterable<T>, work: (item: T) => Promise<void>) {
+  let batch: T[] = [];
+  for await (const item of items) {
+    batch.push(item);
+    if (batch.length < PARALLEL) continue;
+    await Promise.all(batch.map(work));
+    batch = [];
+  }
+  await Promise.all(batch.map(work));
+}
 
-async function deliver(subscription: StoredSubscription, message: NewMessage, id: string, settings: PushSettings) {
-  const isUrdu = subscription.locale === 'ur';
-  const payload = JSON.stringify({
-    title: isUrdu ? message.titleUr : message.titleEn,
-    body: (isUrdu ? message.bodyUr : message.bodyEn) ?? '',
-    url: message.url || '/',
-    // Newer prayer times replace the older ones on the screen; other messages stand side by side.
-    tag: message.topic === 'prayer-times' ? message.topic : id,
-    language: subscription.locale
-  });
+export type Notification = { title: string; body: string; url: string; tag: string };
 
+/**
+ * Sends to one browser and forgets it when it no longer exists. A trouble of
+ * the push server itself is not held against a browser that gets several
+ * reminders a day: an hour without service would otherwise remove everybody.
+ * `refused` is such a trouble that was answered, so the message surely did not go out.
+ */
+export async function deliver(subscription: StoredSubscription, message: Notification, settings: PushSettings, { ttl = KEEP_SECONDS, isUrgent = false } = {}) {
   try {
-    await sendNotification({ endpoint: subscription.endpoint, keys: subscription.keys }, payload, {
+    await sendNotification({ endpoint: subscription.endpoint, keys: subscription.keys }, JSON.stringify({ ...message, language: subscription.locale }), {
       vapidDetails: settings,
-      TTL: KEEP_SECONDS,
-      timeout: 10_000
+      TTL: ttl,
+      timeout: 10_000,
+      ...(isUrgent ? { urgency: 'high' as const } : {})
     });
     if (subscription.failures) await PushSubscription.updateOne({ _id: subscription._id }, { $set: { failures: 0 } });
     return 'delivered' as const;
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode;
-    const isGone = status === 404 || status === 410 || (subscription.failures ?? 0) + 1 >= MAX_FAILURES;
-    if (isGone) {
+    const isServerTrouble = !status || status === 429 || status >= 500;
+    if (isUrgent && isServerTrouble) return status ? ('refused' as const) : ('failed' as const);
+    if (status === 404 || status === 410 || (subscription.failures ?? 0) + 1 >= MAX_FAILURES) {
       await PushSubscription.deleteOne({ _id: subscription._id });
       return 'removed' as const;
     }

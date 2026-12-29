@@ -7,12 +7,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, Loading, Notice } from '@/components/ui/feedback';
 import { useReportSettings } from '@/features/reports/use-report-settings';
 import { PRAYER_ORDER, type PrayerKey, type StaffRole } from '@/features/staff/attendance';
-import { countAbsent, type ShownMonth } from '@/features/staff/prayer-due';
+import { countStatus, type ShownMonth } from '@/features/staff/prayer-due';
 import { AttendanceMarks } from '@/features/staff/components/attendance-marks';
 import type { Locale } from '@/i18n/config';
 import { formatDate, formatMonthName, getCurrentPeriod } from '@/lib/calculations';
 
-export type AttendanceTexts = Record<'details' | 'present' | 'absent' | 'later' | 'month' | 'year' | 'totals' | 'none' | 'loading' | 'recordsUnavailable' | 'print' | 'download' | 'close' | 'reportFailed', string> & { prayers: Record<PrayerKey, string> };
+export type AttendanceTexts = Record<'details' | 'present' | 'absent' | 'notMarked' | 'later' | 'month' | 'year' | 'totals' | 'none' | 'loading' | 'recordsUnavailable' | 'print' | 'download' | 'close' | 'reportFailed', string> & { prayers: Record<PrayerKey, string> };
 
 export type AttendanceMonthProps = { role: StaffRole; heading: string; locale: Locale; texts: AttendanceTexts; onClose: () => void };
 
@@ -85,7 +85,8 @@ export function AttendanceMonth({ role, heading, locale, texts, onClose }: Atten
 }
 
 function MonthDays({ month, locale, texts }: { month: ShownMonth; locale: Locale; texts: AttendanceTexts }) {
-  const { days, summary } = month;
+  const { days } = month;
+  const hasUnmarked = PRAYER_ORDER.some((prayer) => countStatus(month, prayer, 'NotMarked'));
   return (
     <>
       <h3 className="font-semibold">{texts.totals}</h3>
@@ -93,16 +94,18 @@ function MonthDays({ month, locale, texts }: { month: ShownMonth; locale: Locale
         {PRAYER_ORDER.map((prayer) => (
           <div key={prayer} className="bg-sunken py-2">
             <dt>{texts.prayers[prayer]}</dt>
-            <dd className="font-semibold text-brand"><span className="sr-only">{texts.present}: </span>✓ {summary[prayer]}</dd>
-            <dd className="font-semibold text-danger"><span className="sr-only">{texts.absent}: </span>✕ {countAbsent(month, prayer)}</dd>
+            <dd className="font-semibold text-brand"><span className="sr-only">{texts.present}: </span>✓ {countStatus(month, prayer, 'Present')}</dd>
+            <dd className="font-semibold text-danger"><span className="sr-only">{texts.absent}: </span>✕ {countStatus(month, prayer, 'Absent')}</dd>
+            {hasUnmarked ? <dd className="text-soft"><span className="sr-only">{texts.notMarked}: </span>– {countStatus(month, prayer, 'NotMarked')}</dd> : null}
           </div>
         ))}
       </dl>
+      {hasUnmarked ? <p className="mt-2 text-sm text-soft">– {texts.notMarked}</p> : null}
       <ul className="mt-4 divide-y divide-line border-t border-line">
         {days.map((day) => (
           <li key={day.dateKey} className="gap-4 py-3 sm:grid sm:grid-cols-[9rem_1fr] sm:items-center">
             <p className="mb-1 font-semibold sm:mb-0">{formatDate(day.dateKey, locale === 'ur' ? { locale: 'ur-PK' } : {})}</p>
-            <AttendanceMarks prayers={day.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} later={texts.later} />
+            <AttendanceMarks prayers={day.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} notMarked={texts.notMarked} later={texts.later} />
           </li>
         ))}
       </ul>

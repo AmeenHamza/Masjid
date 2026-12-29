@@ -95,7 +95,7 @@
 
 /*
  * The way of the sun and the moon. It ends below the menu, and it runs beside
- * the headline (on phones between the headline and the wall), so neither ever
+ * the headline (on phones below it, beside the button), so neither ever
  * lies over words. The wall is part of a picture that grows with the screen, so
  * its upper edge is worked out from the size of the sky.
  */
@@ -154,7 +154,7 @@
   .sky-space {
     --orb: 44px;
     --orb-ceiling: 300px;
-    --orb-end: 58%;
+    --orb-end: 14%;
   }
 
   .sky-space-low {

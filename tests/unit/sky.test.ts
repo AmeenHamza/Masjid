@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildSkyScript, estimateSun, getSky, planSky, type Scene } from '@/features/courtyard/sky';
+import { buildSkyScript, getSky, planSky, type Scene } from '@/features/courtyard/sky';
+import { getSun } from '@/features/prayer-times/sun';
 
 const SLOTS = { fajr: 355, zohar: 810, asr: 975, maghrib: 1071, isha: 1155, juma: 825 };
-const SUN = { sunrise: '07:16', maghrib: '17:51' };
+const SUN = getSun('2026-12-29');
 const DAY = '2026-12-29';
 const at = (clock: string, day = DAY) => Date.parse(`${day}T${clock}:00+05:00`);
-const plan = planSky(SLOTS, SUN, DAY);
+const plan = planSky(SLOTS, SUN);
 const ORDER: Scene[] = ['fajr', 'morning', 'zohar', 'asr', 'maghrib', 'dusk', 'isha'];
 
 afterEach(() => {
@@ -35,29 +36,12 @@ describe('the sky over the courtyard', () => {
     expect(getSky(plan, at('13:50', '2026-12-25')).scene).toBe('juma');
   });
 
-  it('knows the season without the source, to a few minutes', () => {
-    const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
-    // Karachi: the shortest and longest day, and both days in between.
-    for (const [day, sunrise, sunset] of [['2026-12-21', '07:12', '17:48'], ['2026-06-21', '05:42', '19:24'], ['2026-03-20', '06:36', '18:44'], ['2026-09-23', '06:21', '18:28']]) {
-      const sun = estimateSun(day);
-      expect(Math.abs(sun.sunrise - minutes(sunrise)), day).toBeLessThanOrEqual(5);
-      expect(Math.abs(sun.sunset - minutes(sunset)), day).toBeLessThanOrEqual(5);
-    }
-  });
-
-  it('uses the season for whatever the source does not say or says wrongly', () => {
-    const estimate = estimateSun(DAY);
-    expect(planSky(SLOTS, null, DAY)).toMatchObject(estimate);
-    expect(planSky(SLOTS, { sunrise: null, maghrib: '17:51' }, DAY)).toMatchObject({ sunrise: estimate.sunrise, sunset: 1071 });
-    expect(planSky(SLOTS, { sunrise: '00:00', maghrib: '03:00' }, DAY)).toMatchObject(estimate);
-  });
-
   it('keeps every scene in its order on every day of the year, whatever the stored times are', () => {
     const all = (value: number) => ({ fajr: value, zohar: value, asr: value, maghrib: value, isha: value, juma: value });
     for (const slots of [{}, SLOTS, { ...SLOTS, fajr: 315, asr: 1020, isha: 1230 }, all(1), all(720), all(1439)]) {
       for (let count = 0; count < 366; count += 5) {
         const start = at('00:00', '2026-01-01') + count * 86_400_000;
-        const today = planSky(slots, null, new Date(start + 18_000_000).toISOString().slice(0, 10));
+        const today = planSky(slots, getSun(new Date(start + 18_000_000).toISOString().slice(0, 10)));
         const seen: Scene[] = [];
         for (let minute = 0; minute < 1440; minute += 5) {
           const { scene } = getSky(today, start + minute * 60_000);
@@ -70,7 +54,7 @@ describe('the sky over the courtyard', () => {
   });
 
   it('chooses the same before the page is painted', () => {
-    for (const today of [plan, planSky({}, null, '2026-06-21')]) {
+    for (const today of [plan, planSky({}, getSun('2026-06-21'))]) {
       for (let minute = 0; minute < 7 * 1440; minute += 7) {
         const now = at('00:00') + minute * 60_000;
         const dataset: Record<string, string> = {};

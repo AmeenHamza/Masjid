@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { AdminUser } from '../../src/features/auth/models/AdminUser';
+import { generateVAPIDKeys } from 'web-push';
+import { PreviewKeys } from '../../src/features/notifications/models/PreviewKeys';
 import { connectToDatabase } from '../../src/server/db/connect';
 import { measureDatabaseDistance } from '../../src/server/db/distance';
 import { resolveDatabase } from '../../src/server/environment';
@@ -22,7 +24,7 @@ export async function setUpPreviewDatabase(): Promise<string[]> {
   mongoose.set('transactionAsyncLocalStorage', true);
   await connectToDatabase();
   try {
-    return [await addSampleData(), await fillEmptyCollections(), await renewSamplePictures(), await addFirstAdmin(firstAdmin), await describeDistance()];
+    return [await addSampleData(), await fillEmptyCollections(), await renewSamplePictures(), await addFirstAdmin(firstAdmin), await addPushKeys(), await describeDistance()];
   } finally {
     await mongoose.disconnect();
   }
@@ -114,4 +116,14 @@ async function addFirstAdmin({ admin, problem }: ReturnType<typeof checkFirstAdm
     throw error;
   }
   return 'First admin created from PREVIEW_ADMIN_EMAIL.';
+}
+
+/** Notifications need a pair of keys. Without them in the settings of the Preview, a pair is made once and stays the same, so phones that signed up keep working. */
+async function addPushKeys() {
+  const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
+  if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT) return 'Notifications use the keys from the settings.';
+  if (await PreviewKeys.exists({ _id: 'vapid' })) return 'Notifications use the test keys made by an earlier build.';
+  // Two builds at once: the first pair stays.
+  await PreviewKeys.updateOne({ _id: 'vapid' }, { $setOnInsert: generateVAPIDKeys() }, { upsert: true });
+  return 'Test keys for notifications were made and kept in the test database.';
 }

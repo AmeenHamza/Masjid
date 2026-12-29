@@ -14,13 +14,16 @@ import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { useRecords } from '@/features/admin/hooks/use-records';
 import type { AdminRecord } from '@/features/admin/record';
 import type { ResourceConfig } from '@/features/admin/resource-config';
-import { useCan } from '@/features/auth/components/session-context';
-import { AttendanceForm } from '@/features/staff/components/attendance-form';
+import { useData } from '@/features/admin/hooks/use-data';
+import { useCan, useSession } from '@/features/auth/components/session-context';
+import type { UnmarkedRule } from '@/features/site-options/options';
+import { AttendanceForm, type ChosenDay } from '@/features/staff/components/attendance-form';
 import { AttendanceMarks } from '@/features/staff/components/attendance-marks';
 import { NewStaffDialog } from '@/features/staff/components/new-staff-dialog';
+import { ATTENDANCE_RULE_API, UnmarkedCard } from '@/features/staff/components/unmarked-card';
 import { StaffDetails } from '@/features/staff/components/staff-details';
 import { usePrayerNames } from '@/features/staff/components/use-prayer-names';
-import { getDaysOf, getPrayers, listStaff } from '@/features/staff/staff-list';
+import { getDaysOf, getPrayers, getStaffKey, listStaff } from '@/features/staff/staff-list';
 
 export default function StaffPage({ resource }: { resource: ResourceConfig }) {
   const t = useTranslations('staffAdmin');
@@ -28,10 +31,14 @@ export default function StaffPage({ resource }: { resource: ResourceConfig }) {
   const text = useRecordText();
   const names = usePrayerNames();
   const allowed = useCan(resource.key);
-  const { records, status, reload } = useRecords(resource.apiPath);
+  const { isSuper } = useSession();
+  const { records, status: recordsStatus, reload } = useRecords(resource.apiPath);
+  const { data: rule, status: ruleStatus, reload: reloadRule } = useData<{ unmarked: UnmarkedRule }>(ATTENDANCE_RULE_API);
+  const status = recordsStatus === 'ready' ? ruleStatus : recordsStatus;
   const { ask, dialog } = useDelete(resource.apiPath, reload);
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState<AdminRecord | null>(null);
+  const [chosen, setChosen] = useState<ChosenDay>();
   const staff = useMemo(() => listStaff(records), [records]);
 
   const columns = useMemo((): Column[] => [
@@ -42,18 +49,25 @@ export default function StaffPage({ resource }: { resource: ResourceConfig }) {
       key: 'attendance',
       label: t('attendance'),
       text: () => '',
-      show: (record) => <AttendanceMarks prayers={getPrayers(record)} names={names} present={text.option('Present')} absent={text.option('Absent')} />
+      show: (record) => <AttendanceMarks prayers={getPrayers(record)} names={names} present={text.option('Present')} absent={text.option('Absent')} notMarked={text.option('NotMarked')} />
     }
   ], [t, text, names]);
 
-  if (status !== 'ready') return <LoadState status={status} />;
+  const correct = (member: AdminRecord, date: string) => {
+    setViewing(null);
+    setChosen({ staffKey: getStaffKey(member), date, openedAt: Date.now() });
+    document.getElementById('attendance-form')?.scrollIntoView({ block: 'start' });
+  };
+
+  if (status !== 'ready' || !rule) return <LoadState status={status} />;
 
   return (
     <div className="space-y-6">
       <PageHeading title={text.title(resource)} description={admin('about.staff-records')}>
         {allowed('add') ? <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" className="h-4 w-4" />{t('newStaff')}</Button> : null}
       </PageHeading>
-      {allowed('add') || allowed('edit') ? <AttendanceForm apiPath={resource.apiPath} records={records} staff={staff} onSaved={reload} /> : null}
+      {allowed('add') || allowed('edit') ? <div id="attendance-form" className="scroll-mt-20"><AttendanceForm key={JSON.stringify([rule, chosen])} apiPath={resource.apiPath} records={records} staff={staff} unmarked={rule.unmarked} chosen={chosen} onSaved={reload} /></div> : null}
+      {isSuper ? <UnmarkedCard unmarked={rule.unmarked} onSaved={reloadRule} /> : null}
       <DataTable
         caption={text.title(resource)}
         columns={columns}
@@ -66,8 +80,8 @@ export default function StaffPage({ resource }: { resource: ResourceConfig }) {
           />
         )}
       />
-      {viewing ? <StaffDetails record={viewing} days={getDaysOf(records, viewing)} canReport={allowed('reports')} onClose={() => setViewing(null)} /> : null}
-      {adding ? <NewStaffDialog apiPath={resource.apiPath} onSaved={reload} onClose={() => setAdding(false)} /> : null}
+      {viewing ? <StaffDetails record={viewing} days={getDaysOf(records, viewing)} canReport={allowed('reports')} onCorrect={allowed('edit') ? (date) => correct(viewing, date) : undefined} onClose={() => setViewing(null)} /> : null}
+      {adding ? <NewStaffDialog apiPath={resource.apiPath} unmarked={rule.unmarked} onSaved={reload} onClose={() => setAdding(false)} /> : null}
       {dialog}
     </div>
   );

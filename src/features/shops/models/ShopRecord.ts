@@ -18,6 +18,9 @@ const ShopRecordSchema = new Schema(
     paymentStatus: { type: String, required: true, enum: ['Clear', 'Due', 'Partial'] },
     paymentAmount: { type: Number, default: 0, min: 0 },
     previousBalance: { type: Number, min: 0, default: 0 },
+    /** Paid in advance: brought into this month, and left after it. Absent on records saved before credit existed. */
+    previousCredit: { type: Number, min: 0 },
+    creditAmount: { type: Number, min: 0 },
     serialNumber: { type: String, unique: true, sparse: true, index: true },
     rentHistory: { type: Map, of: Schema.Types.Mixed, default: {} },
     vacated: { type: Boolean, default: false },

@@ -8,13 +8,8 @@ const PrayerTimesSchema = new Schema(
     fajr: { type: String, required: true },
     zohar: { type: String, required: true },
     asr: { type: String, required: true },
-    // Not admin-settable - always fetched live from the Aladhan API at
-    // display time (see getTodayPrayerTimes). This stored value is only a
-    // fallback for when that live fetch fails, so it must not be required:
-    // the admin form always strips it before create/update (see
-    // normalizePrayerTimes), which would
-    // make the very first prayer-times record impossible to create if this
-    // were required.
+    // Only used while a super admin has switched Maghrib to manual; otherwise it is worked out
+    // from the sun (see maghrib.ts). Not required, because the form leaves it out in that case.
     maghrib: { type: String, default: '' },
     isha: { type: String, required: true },
     juma: { type: String, required: false },

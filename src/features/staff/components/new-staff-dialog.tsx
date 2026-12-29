@@ -10,16 +10,15 @@ import { Notice } from '@/components/ui/feedback';
 import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { send } from '@/features/admin/send';
 import { ATTENDANCE_FIELDS, STAFF_ROLES } from '@/features/staff/attendance';
+import type { UnmarkedRule } from '@/features/site-options/options';
 import { getTodayKey } from '@/lib/calculations';
 
 /** The last entry of the list: opens a field for a role that does not exist yet. */
 const NEW_ROLE = '+';
-const PRESENT = Object.fromEntries(Object.values(ATTENDANCE_FIELDS).map((field) => [field, 'Present']));
-
-type Props = { apiPath: string; onSaved: () => Promise<unknown>; onClose: () => void };
+type Props = { apiPath: string; unmarked: UnmarkedRule; onSaved: () => Promise<unknown>; onClose: () => void };
 
 /** Adds a person, starting today. Attendance is marked on the page itself. */
-export function NewStaffDialog({ apiPath, onSaved, onClose }: Props) {
+export function NewStaffDialog({ apiPath, unmarked, onSaved, onClose }: Props) {
   const t = useTranslations('staffAdmin');
   const common = useTranslations('common');
   const toasts = useTranslations('toast');
@@ -40,6 +39,7 @@ export function NewStaffDialog({ apiPath, onSaved, onClose }: Props) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const newRole = String(form.get('newRole') ?? '').trim();
+    const marks = Object.fromEntries(Object.values(ATTENDANCE_FIELDS).map((field) => [field, unmarked === 'Present' ? 'Present' : null]));
     setBusy(true);
     setProblem('');
 
@@ -54,7 +54,7 @@ export function NewStaffDialog({ apiPath, onSaved, onClose }: Props) {
       setRole(newRole);
     }
 
-    const result = await send(apiPath, 'POST', { staffName: String(form.get('staffName')).trim(), role: role === NEW_ROLE ? newRole : role, dateKey: getTodayKey(), note: '', ...PRESENT });
+    const result = await send(apiPath, 'POST', { staffName: String(form.get('staffName')).trim(), role: role === NEW_ROLE ? newRole : role, dateKey: getTodayKey(), note: '', ...marks });
     if (result.ok) {
       toast.success(toasts('savedSuccessfully'));
       await onSaved();
@@ -65,7 +65,7 @@ export function NewStaffDialog({ apiPath, onSaved, onClose }: Props) {
   }
 
   return (
-    <Dialog keepOnOutsidePress title={t('newStaff')} description={t('newStaffNote')} closeLabel={common('close')} onClose={onClose}>
+    <Dialog keepOnOutsidePress title={t('newStaff')} description={t(unmarked === 'NotMarked' ? 'newStaffNoteUnmarked' : 'newStaffNote')} closeLabel={common('close')} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <Field label={t('name')}><Input name="staffName" required autoFocus dir="auto" /></Field>
         <Field label={t('role')}>

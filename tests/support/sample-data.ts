@@ -14,7 +14,7 @@ import { RamadanExpense } from '../../src/features/ramadan/models/RamadanExpense
 import { ShopRecord } from '../../src/features/shops/models/ShopRecord';
 import { ATTENDANCE_FIELDS } from '../../src/features/staff/attendance';
 import { StaffRecord } from '../../src/features/staff/models/StaffRecord';
-import { calculateRentMonth, getCurrentPeriod, getPreviousPeriod, getTodayKey, type Period } from '../../src/lib/calculations';
+import { calculateRentMonth, getClosingBalance, getCurrentPeriod, getPreviousPeriod, getTodayKey, splitBalance, type Period } from '../../src/lib/calculations';
 
 export const SAMPLE_ADMIN = { email: 'admin@example.test', password: 'local-sample-only' };
 
@@ -99,7 +99,7 @@ export const SAMPLE_COLLECTIONS: Array<{ model: Model<any>; records: () => objec
   }
 ];
 
-/** Made-up data only, without a login. Three shops over the last four months, plus some income and expenses. */
+/** Made-up data only, without a login. Four shops over the last four months, plus some income and expenses. */
 export async function insertSampleData() {
   const current = getCurrentPeriod();
   const months: Period[] = [];
@@ -112,25 +112,27 @@ export async function insertSampleData() {
   const shops = [
     { shopName: 'Sample Shop 1', ownerName: 'Tenant One', monthlyRent: 5000, payments: [5000, 5000, 5000, 5000] },
     { shopName: 'Sample Shop 2', ownerName: 'Tenant Two', monthlyRent: 4000, payments: [4000, 0, 3000, 0] },
-    { shopName: 'Sample Shop 3', ownerName: 'Tenant Three', monthlyRent: 6000, payments: [2000, 6000] }
+    { shopName: 'Sample Shop 3', ownerName: 'Tenant Three', monthlyRent: 6000, payments: [2000, 6000] },
+    { shopName: 'Sample Shop 4', ownerName: 'Tenant Four', monthlyRent: 3000, payments: [3000, 3000, 3000, 7000] }
   ];
   let serial = 1;
   for (const { payments, ...shop } of shops) {
-    let previousBalance = 0;
+    let brought = splitBalance(0);
     for (const [index, paymentAmount] of payments.entries()) {
-      const result = calculateRentMonth({ previousBalance, monthlyRent: shop.monthlyRent, paymentAmount });
+      const result = calculateRentMonth({ ...brought, monthlyRent: shop.monthlyRent, paymentAmount });
       await ShopRecord.create({
         ...shop,
         ...months[index],
         buyDate: dateIn(months[0], 1),
         date: dateIn(months[index]),
         paymentAmount,
-        previousBalance,
+        ...brought,
         debtAmount: result.debtAmount,
+        creditAmount: result.creditAmount,
         paymentStatus: result.paymentStatus,
         serialNumber: `SR-${String(serial++).padStart(6, '0')}`
       });
-      previousBalance = result.debtAmount;
+      brought = splitBalance(getClosingBalance(result));
     }
   }
 

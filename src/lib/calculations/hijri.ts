@@ -2,6 +2,8 @@ import { FIRST_TABLE_DAY, FIRST_TABLE_YEAR, MOON_TABLE } from './moon-table';
 
 /** The admin may move the Islamic date by this many days, because the moon is sighted, not calculated. */
 export const MAX_HIJRI_OFFSET = 2;
+/** The ninth month. */
+export const RAMADAN = 9;
 
 export type HijriDate = { day: number; month: number; year: number };
 /** The days today's date was moved, and the month ("1448-07") whose beginning differs because of that. Other months stay as calculated. */

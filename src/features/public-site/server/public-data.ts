@@ -4,13 +4,11 @@ import { unstable_cache } from 'next/cache';
 import { connectToDatabase } from '@/server/db/connect';
 import { loadOrNull } from '@/features/public-site/server/load-or-null';
 import { publicCache } from '@/features/public-site/server/public-cache';
-import { ACTIVE_FIRST } from '@/features/prayer-times/server/prayer-times-service';
-import { getCurrentPeriod, getShopBalances, getShopRentPeriod, isInPeriod, sumBy } from '@/lib/calculations';
+import { getCurrentPeriod, getShopBalances, getShopRentPeriod, getTodayKey, isInPeriod, sumBy } from '@/lib/calculations';
 import { HeroSlide } from '@/features/content/models/HeroSlide';
 import { MasjidSettings } from '@/features/settings/models/MasjidSettings';
-import { parsePrayerTimeToMinutes, type PrayerKey } from '@/features/prayer-times/prayer-activity';
-import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
-import { getMaghribTime } from '@/features/prayer-times/server/sun-times';
+import { buildPrayerTimes, readActiveTimes, type PublicPrayerTimes } from '@/features/prayer-times/server/shown-times';
+import { getSiteOptions } from '@/features/site-options/server/site-options';
 import { Project } from '@/features/content/models/Project';
 import { GalleryItem } from '@/features/content/models/GalleryItem';
 import { IncomeRecord } from '@/features/finance/models/IncomeRecord';
@@ -70,29 +68,14 @@ const getHeroSlidesCached = unstable_cache(async () => {
 
 export const getHeroSlides = () => loadOrNull('Hero slides', getHeroSlidesCached);
 
-const getActivePrayerTimesCached = unstable_cache(async () => {
-  await connectToDatabase();
-  const active = await PrayerTimes.findOne().sort(ACTIVE_FIRST).select('fajr zohar asr maghrib isha juma').lean();
-  return active ? (serialize(active) as unknown as Record<string, string>) : {};
-}, ['public-prayer-times'], publicCache('public-prayer-times'));
+const getActivePrayerTimesCached = unstable_cache(readActiveTimes, ['public-prayer-times'], publicCache('public-prayer-times'));
 
-export type PublicPrayerTimes = Record<PrayerKey, string>;
+export type { PublicPrayerTimes };
 
-/** Times that are missing or cannot be read are empty, never 12:00 AM. */
+/** The times shown everywhere today. Maghrib is worked out from the sun unless a super admin sets it by hand. */
 export async function getTodayPrayerTimes(): Promise<PublicPrayerTimes> {
-  const stored = (await loadOrNull('Prayer times', getActivePrayerTimesCached)) ?? {};
-  // Midnight was the old stand-in for "not set"; no prayer starts then.
-  const known = (value: string | undefined) => (value && parsePrayerTimeToMinutes(value) ? value : '');
-
-  return {
-    fajr: known(stored.fajr),
-    zohar: known(stored.zohar),
-    asr: known(stored.asr),
-    // Maghrib always comes from the Aladhan API (Karachi). The stored value is only used while that is down.
-    maghrib: known((await getMaghribTime()) ?? stored.maghrib),
-    isha: known(stored.isha),
-    juma: known(stored.juma)
-  };
+  const [stored, options] = await Promise.all([loadOrNull('Prayer times', getActivePrayerTimesCached), getSiteOptions()]);
+  return buildPrayerTimes(stored ?? {}, options?.maghrib, getTodayKey());
 }
 
 // The month is part of the key, so the figures of last month are never shown as this month's.
@@ -180,7 +163,7 @@ export const getExpenseRecords = createRecordLoader('expense', ExpenseRecord, 't
 export const getShopRecords = createRecordLoader(
   'shop',
   ShopRecord,
-  'serialNumber shopName ownerName buyDate date month year monthlyRent paymentAmount previousBalance debtAmount vacated note',
+  'serialNumber shopName ownerName buyDate date month year monthlyRent paymentAmount previousBalance debtAmount creditAmount vacated note',
   { year: -1, month: -1, date: -1, createdAt: -1 }
 );
 export const getDonationRecords = createRecordLoader('donation', Donation, 'donorName type date amount month year note');

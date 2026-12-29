@@ -9,6 +9,7 @@ import { useData } from '@/features/admin/hooks/use-data';
 import { send } from '@/features/admin/send';
 import { useCan } from '@/features/auth/components/session-context';
 import { MessageForm, type MessageValues } from '@/features/notifications/components/message-form';
+import { RemindersCard } from '@/features/notifications/components/reminders-card';
 import { MessageHistory, type SentMessage } from '@/features/notifications/components/message-history';
 
 const API = '/api/admin/notifications';
@@ -37,6 +38,7 @@ export default function NotificationsPage() {
       <LoadState status={status} />
       {data && !data.isSetUp ? <Notice tone="warn" role="status">{t('notSetUp')}</Notice> : null}
       {data?.isSetUp && can('add') ? <MessageForm subscribers={data.subscribers} onSend={sendMessage} /> : null}
+      {data?.isSetUp ? <RemindersCard /> : null}
       {data ? <MessageHistory messages={data.history} /> : null}
     </div>
   );
