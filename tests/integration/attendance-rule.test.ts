@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openTestDatabase, read, request, signIn } from '../support/admin-session';
 
 const cookieJar = vi.hoisted(() => new Map<string, string>());
@@ -12,8 +12,10 @@ import * as recordApi from '@/app/api/admin/[collection]/[id]/route';
 import * as collectionApi from '@/app/api/admin/[collection]/route';
 import * as ruleApi from '@/app/api/admin/attendance-rule/route';
 import * as historyApi from '@/app/api/admin/history/route';
+import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
 import { StaffRecord } from '@/features/staff/models/StaffRecord';
 import { getStaffAttendanceMonth, getStaffAttendanceOverview } from '@/features/staff/server/staff-attendance';
+import { showDay } from '@/features/staff/staff-list';
 import { getTodayKey } from '@/lib/calculations';
 
 let database: Awaited<ReturnType<typeof openTestDatabase>>;
@@ -24,6 +26,7 @@ beforeEach(async () => {
   await database.empty();
   await signIn(cookieJar);
 });
+afterEach(() => void vi.useRealTimers());
 afterAll(async () => await database?.close());
 
 const params = { params: Promise.resolve({ collection: 'staff-records' }) };
@@ -85,5 +88,53 @@ describe('past prayers nobody marked', () => {
   it('counts nobody as present for a role without a person', async () => {
     expect(getTodayKey()).toMatch(/^\d{4}-/);
     expect(Object.values((await getStaffAttendanceOverview())[0].prayers)).toEqual(Array(5).fill('Absent'));
+  });
+});
+
+describe('prayers still to come', () => {
+  const DAY = '2026-12-30';
+  const setClock = (time: string, day = DAY) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(`${day}T${time}:00+05:00`);
+  };
+  const stored = async (id: unknown) => {
+    const record = await StaffRecord.findById(String(id)).lean<Record<string, unknown>>();
+    return PRAYERS.map((prayer) => record![`${prayer}Attendance`]);
+  };
+  beforeEach(async () => {
+    await PrayerTimes.create({ dateKey: DAY, fajr: '05:15', zohar: '13:30', asr: '17:00', maghrib: '18:45', isha: '20:30', juma: '13:45' });
+  });
+
+  it('are not saved, whatever is sent, until their time begins', async () => {
+    setClock('17:00');
+    const { body } = await save(DAY, marks('Present'));
+    // Asr begins at 17:00; Maghrib is worked out from the sun (17:52).
+    expect(await stored(body.item._id)).toEqual(['Present', 'Present', 'Present', null, null]);
+    setClock('20:29');
+    await save(DAY, { ...marks('Present'), asrAttendance: 'Absent' });
+    expect(await stored(body.item._id)).toEqual(['Present', 'Present', 'Absent', 'Present', null]);
+    setClock('20:30');
+    await save(DAY, { ...marks('Present'), ishaAttendance: 'Absent' });
+    expect(await stored(body.item._id)).toEqual(['Present', 'Present', 'Present', 'Present', 'Absent']);
+    expect(await StaffRecord.countDocuments()).toBe(1);
+  });
+
+  it('are left out of an edit and of a day that has not begun, and a past day is saved whole', async () => {
+    setClock('14:00');
+    const { body } = await save(DAY, marks('Present'));
+    await recordApi.PATCH(request('PATCH', { ishaAttendance: 'Absent', zoharAttendance: 'Absent' }), { params: Promise.resolve({ collection: 'staff-records', id: String(body.item._id) }) });
+    expect(await stored(body.item._id)).toEqual(['Present', 'Absent', null, null, null]);
+    expect(await stored((await save('2026-12-31', marks('Present'))).body.item._id)).toEqual(Array(5).fill(null));
+    expect(await stored((await save('2026-12-29', marks('Absent'))).body.item._id)).toEqual(Array(5).fill('Absent'));
+  });
+
+  it('are shown as later, then follow the rule of the site', async () => {
+    setClock('17:10');
+    const { body } = await save(DAY, marks('Present'));
+    const { due } = (await read(await ruleApi.GET())).body;
+    const show = (time: string, unmarked: 'Present' | 'NotMarked', day = DAY) => PRAYERS.map((prayer) => showDay(body.item, unmarked, due, Date.parse(`${day}T${time}:00+05:00`))[`${prayer}Attendance`]);
+    expect(show('17:10', 'Present')).toEqual(['Present', 'Present', 'Present', 'Later', 'Later']);
+    expect(show('20:30', 'NotMarked')).toEqual(['Present', 'Present', 'Present', 'NotMarked', 'NotMarked']);
+    expect(show('00:10', 'Present', '2026-12-31')).toEqual(Array(5).fill('Present'));
   });
 });

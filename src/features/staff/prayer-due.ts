@@ -23,13 +23,18 @@ export function getDueTimes(prayers: Record<AnyPrayer, string>, dateKey: string)
   };
 }
 
-/** What visitors may see of one day: a prayer whose time has not come is neither attended nor missed, whatever is saved. */
-export function hideComingPrayers(prayers: Record<PrayerKey, MarkedStatus>, dateKey: string, due: DueTimes, now: number): Record<PrayerKey, ShownStatus> {
+/** Whether a prayer still lies ahead. Any day before today is over, any day after it has not begun. */
+export function isComing(prayer: PrayerKey, dateKey: string, due: DueTimes, now: number): boolean {
   const clock = new Date(now + KARACHI_OFFSET_MS);
   const today = clock.toISOString().slice(0, 10);
-  const minutes = clock.getUTCHours() * 60 + clock.getUTCMinutes();
+  return dateKey === today ? clock.getUTCHours() * 60 + clock.getUTCMinutes() < due[prayer] : dateKey > today;
+}
+
+/** What visitors may see of one day: a prayer whose time has not come is neither attended nor missed, whatever is saved. */
+export function hideComingPrayers(prayers: Record<PrayerKey, MarkedStatus>, dateKey: string, due: DueTimes, now: number): Record<PrayerKey, ShownStatus> {
+  const today = new Date(now + KARACHI_OFFSET_MS).toISOString().slice(0, 10);
   // A page stored yesterday shows yesterday's marks until it is renewed; none of them are about today.
-  return Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, dateKey === today && minutes >= due[prayer] ? prayers[prayer] : 'Later'])) as Record<PrayerKey, ShownStatus>;
+  return Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, dateKey === today && !isComing(prayer, dateKey, due, now) ? prayers[prayer] : 'Later'])) as Record<PrayerKey, ShownStatus>;
 }
 
 export type ShownDay = Omit<StaffAttendanceMonth['days'][number], 'prayers'> & { prayers: Record<PrayerKey, ShownStatus> };

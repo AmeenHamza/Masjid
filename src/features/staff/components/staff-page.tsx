@@ -22,8 +22,10 @@ import { AttendanceMarks } from '@/features/staff/components/attendance-marks';
 import { NewStaffDialog } from '@/features/staff/components/new-staff-dialog';
 import { ATTENDANCE_RULE_API, UnmarkedCard } from '@/features/staff/components/unmarked-card';
 import { StaffDetails } from '@/features/staff/components/staff-details';
+import { useMinute } from '@/features/staff/components/use-minute';
 import { usePrayerNames } from '@/features/staff/components/use-prayer-names';
-import { getDaysOf, getPrayers, getStaffKey, listStaff } from '@/features/staff/staff-list';
+import type { DueTimes } from '@/features/staff/prayer-due';
+import { getDaysOf, getPrayers, getStaffKey, listStaff, showDay } from '@/features/staff/staff-list';
 
 export default function StaffPage({ resource }: { resource: ResourceConfig }) {
   const t = useTranslations('staffAdmin');
@@ -32,13 +34,15 @@ export default function StaffPage({ resource }: { resource: ResourceConfig }) {
   const names = usePrayerNames();
   const allowed = useCan(resource.key);
   const { isSuper } = useSession();
-  const { records, status: recordsStatus, reload } = useRecords(resource.apiPath);
-  const { data: rule, status: ruleStatus, reload: reloadRule } = useData<{ unmarked: UnmarkedRule }>(ATTENDANCE_RULE_API);
+  const { records: saved, status: recordsStatus, reload } = useRecords(resource.apiPath);
+  const { data: rule, status: ruleStatus, reload: reloadRule } = useData<{ unmarked: UnmarkedRule; due: DueTimes }>(ATTENDANCE_RULE_API);
   const status = recordsStatus === 'ready' ? ruleStatus : recordsStatus;
   const { ask, dialog } = useDelete(resource.apiPath, reload);
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState<AdminRecord | null>(null);
   const [chosen, setChosen] = useState<ChosenDay>();
+  const now = useMinute();
+  const records = useMemo(() => (rule ? saved.map((record) => showDay(record, rule.unmarked, rule.due, now)) : []), [saved, rule, now]);
   const staff = useMemo(() => listStaff(records), [records]);
 
   const columns = useMemo((): Column[] => [
@@ -49,7 +53,7 @@ export default function StaffPage({ resource }: { resource: ResourceConfig }) {
       key: 'attendance',
       label: t('attendance'),
       text: () => '',
-      show: (record) => <AttendanceMarks prayers={getPrayers(record)} names={names} present={text.option('Present')} absent={text.option('Absent')} notMarked={text.option('NotMarked')} />
+      show: (record) => <AttendanceMarks prayers={getPrayers(record)} names={names} present={text.option('Present')} absent={text.option('Absent')} notMarked={text.option('NotMarked')} later={text.option('Later')} />
     }
   ], [t, text, names]);
 
@@ -66,7 +70,7 @@ export default function StaffPage({ resource }: { resource: ResourceConfig }) {
       <PageHeading title={text.title(resource)} description={admin('about.staff-records')}>
         {allowed('add') ? <Button onClick={() => setAdding(true)}><Plus aria-hidden="true" className="h-4 w-4" />{t('newStaff')}</Button> : null}
       </PageHeading>
-      {allowed('add') || allowed('edit') ? <div id="attendance-form" className="scroll-mt-20"><AttendanceForm key={JSON.stringify([rule, chosen])} apiPath={resource.apiPath} records={records} staff={staff} unmarked={rule.unmarked} chosen={chosen} onSaved={reload} /></div> : null}
+      {allowed('add') || allowed('edit') ? <div id="attendance-form" className="scroll-mt-20"><AttendanceForm key={JSON.stringify([rule.unmarked, chosen])} apiPath={resource.apiPath} records={saved} due={rule.due} now={now} staff={staff} unmarked={rule.unmarked} chosen={chosen} onSaved={reload} /></div> : null}
       {isSuper ? <UnmarkedCard unmarked={rule.unmarked} onSaved={reloadRule} /> : null}
       <DataTable
         caption={text.title(resource)}

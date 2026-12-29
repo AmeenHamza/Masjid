@@ -422,7 +422,6 @@
     "buyRate": "Purchase rate",
     "debtAmount": "Shop balance",
     "monthlyRent": "Monthly rent",
-    "monthsDue": "Months due",
     "paymentStatus": "Payment status",
     "paymentAmount": "Payment received",
     "previousBalance": "Previous balance",
@@ -790,7 +789,8 @@
     "Custom": "Own size",
     "NotMarked": "Not marked",
     "automatic": "Automatic",
-    "manual": "By hand"
+    "manual": "By hand",
+    "Later": "Later"
   },
   "rent": {
     "pay": "Record a payment",
@@ -850,7 +850,8 @@
     "unmarkedFailed": "This could not be saved. Please try again.",
     "markNoteUnmarked": "Choose a person and a day. What you leave as \"Not marked\" is shown like that. Any past day can be corrected here.",
     "newStaffNoteUnmarked": "The person starts today. Mark who was present on the page itself.",
-    "correctDay": "Correct"
+    "correctDay": "Correct",
+    "laterNote": "Prayers marked \"Later\" have not started yet. They are not saved. You can mark them once their time begins."
   },
   "recordGroups": {
     "donations": "Kinds of donations",

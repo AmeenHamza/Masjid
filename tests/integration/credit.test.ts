@@ -12,6 +12,7 @@ import * as recordApi from '@/app/api/admin/[collection]/[id]/route';
 import * as collectionApi from '@/app/api/admin/[collection]/route';
 import * as deletedApi from '@/app/api/admin/deleted/route';
 import * as historyApi from '@/app/api/admin/history/route';
+import { AuditLog } from '@/features/history/models/AuditLog';
 import { ShopRecord } from '@/features/shops/models/ShopRecord';
 import { getShopBalances, type ShopBalances } from '@/lib/calculations';
 
@@ -109,5 +110,19 @@ describe('rent paid in advance', () => {
     const { items } = (await read(await historyApi.GET(new Request('http://localhost/?resource=shop-records')))).body;
     const credit = items.map((item: { changes: Array<{ field: string }> }) => item.changes.filter((change) => /credit/i.test(change.field)));
     expect(credit).toEqual([[{ field: 'creditAmount', before: 1500, after: 2000 }], [{ field: 'creditAmount', before: 0, after: 1500 }], []]);
+  });
+});
+
+describe('the old setting monthsDue', () => {
+  it('stays in the record, but is not told as six unpaid months', async () => {
+    const { body } = await pay(5, 5000);
+    expect(await ShopRecord.findById(body.item._id).lean()).toMatchObject({ monthsDue: 6, debtAmount: 0, paymentStatus: 'Clear' });
+    // An entry written before it was left out.
+    await AuditLog.updateMany({}, { $push: { changes: { field: 'monthsDue', before: null, after: 6 } } });
+    const { items } = (await read(await historyApi.GET(new Request('http://localhost/?resource=shop-records')))).body;
+    const fields = items[0].changes.map((change: { field: string }) => change.field);
+    expect(fields).toContain('paymentAmount');
+    expect(fields).not.toContain('monthsDue');
+    expect(JSON.stringify(await AuditLog.find().lean())).toContain('monthsDue');
   });
 });

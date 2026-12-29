@@ -11,6 +11,8 @@ import { changePrayerTimes, notifyAnnouncement } from '@/features/notifications/
 import { readSiteOptions } from '@/features/site-options/server/site-options';
 import { updateRentMonth } from '@/features/shops/server/rent-service';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
+import { StaffRecord } from '@/features/staff/models/StaffRecord';
+import { clearComingMarks } from '@/features/staff/server/coming-prayers';
 
 type Params = { params: Promise<{ collection: string; id: string }> };
 
@@ -42,6 +44,12 @@ export const PATCH = handleErrors(async (request: Request, { params }: Params) =
 
   await connectToDatabase();
 
+  const prepare = async (changes: Record<string, unknown>) => {
+    if (collection !== 'staff-records') return changes;
+    const day = changes.dateKey ?? (await StaffRecord.findById(id).select('dateKey').lean<{ dateKey: Date } | null>())?.dateKey;
+    return await clearComingMarks(changes, day);
+  };
+
   try {
     if (collection === 'shop-records') {
       const { item, recalculated, notices } = await updateRentMonth(id, parsed.data, session);
@@ -51,7 +59,7 @@ export const PATCH = handleErrors(async (request: Request, { params }: Params) =
 
     const updated = collection === 'prayer-times'
       ? await changePrayerTimes(session, () => updatePrayerTimes(id, parsed.data, session))
-      : await updateRecord(collection as ResourceKey, id, sentFields(parsed.data, body), session);
+      : await updateRecord(collection as ResourceKey, id, await prepare(sentFields(parsed.data, body)), session);
     if (!updated) return apiError('Record not found', 404);
 
     revalidatePublicData(collection);

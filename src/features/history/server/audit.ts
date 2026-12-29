@@ -8,6 +8,11 @@ type RecordValues = Record<string, unknown>;
 export type AuditEntry = { action: AuditAction; resource: string; before?: RecordValues | null; after?: RecordValues | null };
 
 const IGNORED = new Set(['_id', 'addedBy', 'createdAt', 'updatedAt', 'rentHistory', 'deletedAt', 'deletedBy', 'deleteGroup', 'deletedOpeningBalance']);
+/**
+ * Kept in the records but told to nobody. monthsDue is an old setting ("Rent Due After Months") that left the
+ * form long ago: every record holds the fixed 6, which reads like six unpaid months.
+ */
+export const RETIRED_FIELDS = ['monthsDue'];
 const CREDIT_FIELDS = new Set(['previousCredit', 'creditAmount']);
 const LABEL_FIELDS = ['shopName', 'title', 'donorName', 'familyName', 'studentName', 'staffName', 'itemName', 'name', 'masjidName', 'titleEn'];
 
@@ -30,7 +35,7 @@ function listChanges(before: RecordValues, after: RecordValues) {
   // Old shop records have no credit fields; getting a zero there changes nothing.
   const isNoCredit = (field: string) => CREDIT_FIELDS.has(field) && !before[field] && !after[field];
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((field) => !IGNORED.has(field) && !isNoCredit(field))
+    .filter((field) => !IGNORED.has(field) && !RETIRED_FIELDS.includes(field) && !isNoCredit(field))
     .filter((field) => !(isEmpty(before[field]) && isEmpty(after[field])) && JSON.stringify(before[field]) !== JSON.stringify(after[field]))
     .map((field) => ({ field, before: before[field] ?? null, after: after[field] ?? null }));
 }

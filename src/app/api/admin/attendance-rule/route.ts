@@ -2,12 +2,17 @@ import { z } from 'zod';
 import { requirePermission, requireSuperAdmin } from '@/features/auth/server/authorize';
 import { UNMARKED_RULES } from '@/features/site-options/options';
 import { readSiteOptions, revalidateSiteOptions, saveSiteOptions } from '@/features/site-options/server/site-options';
+import { getDueToday } from '@/features/staff/server/coming-prayers';
 import { apiError, handleErrors, json } from '@/lib/api';
 import { withTransaction } from '@/server/db/connect';
 
 export const dynamic = 'force-dynamic';
 
-const answer = async () => json({ ok: true, unmarked: (await readSiteOptions()).unmarked });
+/** With the times of today, so that the form knows which prayers still lie ahead. */
+const answer = async () => {
+  const [{ unmarked }, due] = await Promise.all([readSiteOptions(), getDueToday()]);
+  return json({ ok: true, unmarked, due });
+};
 
 export const GET = handleErrors(async () => {
   await requirePermission('staff-records', 'view');

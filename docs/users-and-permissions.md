@@ -45,5 +45,5 @@ All additions are optional: `adminusers.accessLevel`, `.permissions`,
 ## Attendance of past prayers
 
 - A past prayer nobody marked counts as Present. A super admin can change that to "Not marked" under Admin, Imam / Muazzin & Staff. No saved mark is changed by it, so it can be switched back at any time.
-- Prayers still to come always show "Later".
+- Prayers still to come always show "Later". They cannot be marked and are not saved, whatever is sent; the server checks the time as well. Once their time begins they can be marked, and until somebody does, the rule above applies.
 - To correct a past day, choose the person and the date in "Mark attendance", or press "Correct" beside a day in "View Details". Super admins can always do this; other users need the permission for this section. The activity log keeps the old and the new mark.

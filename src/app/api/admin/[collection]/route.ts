@@ -15,6 +15,7 @@ import { readSiteOptions } from '@/features/site-options/server/site-options';
 import { saveRentMonth } from '@/features/shops/server/rent-service';
 import { getPeriodOf, getTodayKey } from '@/lib/calculations';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
+import { clearComingMarks } from '@/features/staff/server/coming-prayers';
 
 type Params = { params: Promise<{ collection: string }> };
 
@@ -212,8 +213,9 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
     }
 
     check(Boolean(existingStaffRecordId));
+    const data = collection === 'staff-records' ? await clearComingMarks(parsed.data, (parsed.data as { dateKey: Date }).dateKey) : parsed.data;
     if (collection === 'staff-records' && existingStaffRecordId) {
-      const updated = await updateRecord(collection, String(existingStaffRecordId), parsed.data, session);
+      const updated = await updateRecord(collection, String(existingStaffRecordId), data, session);
 
       if (!updated) {
         return apiError('Unable to update attendance record', 400);
@@ -223,7 +225,7 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
       return json({ ok: true, item: updated });
     }
 
-    const created = await createRecord(collection as ResourceKey, parsed.data, session);
+    const created = await createRecord(collection as ResourceKey, data, session);
 
     revalidatePublicData(collection);
     if (collection === 'announcements') notifyAnnouncement(created as unknown as StoredAnnouncement, session);

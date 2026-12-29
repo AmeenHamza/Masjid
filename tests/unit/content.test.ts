@@ -70,7 +70,7 @@ describe('English and Urdu text', () => {
   const keys = (value: object, path = ''): string[] => Object.entries(value).flatMap(([key, child]) => (typeof child === 'object' ? keys(child, `${path}${key}.`) : child ? [path + key] : []));
   it('covers the same things in both languages', () => expect(keys(ur).sort()).toEqual(keys(en).sort()));
   it('names every section and field that the history can show', () => {
-    const internal = /^(_id|addedBy|createdAt|updatedAt|deleted\w*|deleteGroup|rentHistory.*)$/;
+    const internal = /^(_id|addedBy|createdAt|updatedAt|deleted\w*|deleteGroup|rentHistory.*|monthsDue)$/;
     for (const [resource, { model }] of Object.entries(resourceMap)) {
       expect(en.sections).toHaveProperty([resource]);
       for (const field of Object.keys((model as unknown as { schema: { paths: object } }).schema.paths)) if (!internal.test(field)) expect(en.fields).toHaveProperty([field]);

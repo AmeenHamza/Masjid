@@ -16,7 +16,7 @@ export type RecordReport = {
 const DAY_FIELDS = [['Fajr', 'fajrAttendance'], ['Zohar', 'zoharAttendance'], ['Asr', 'asrAttendance'], ['Maghrib', 'maghribAttendance'], ['Isha', 'ishaAttendance']] as const;
 const LINE = 6;
 
-const describeDay = (day: AdminRecord) => DAY_FIELDS.map(([label, name]) => `${label}: ${day[name] ?? '-'}`).join(' | ');
+const describeDay = (day: AdminRecord) => DAY_FIELDS.map(([label, name]) => `${label}: ${day[name] === 'NotMarked' ? 'Not marked' : day[name] ?? '-'}`).join(' | ');
 const getDayName = (day: AdminRecord) => formatDate(day.dateKey ?? day.createdAt);
 
 export function printRecord(settings: ReportSettings, { title, period = '', facts, days }: RecordReport) {

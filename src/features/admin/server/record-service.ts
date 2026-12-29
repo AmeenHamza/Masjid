@@ -1,7 +1,7 @@
 import 'server-only';
 import mongoose, { type ClientSession, type Model } from 'mongoose';
 import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-map';
-import { describeRecord, recordHistory, type AdminActor } from '@/features/history/server/audit';
+import { describeRecord, recordHistory, RETIRED_FIELDS, type AdminActor } from '@/features/history/server/audit';
 import { AuditLog } from '@/features/history/models/AuditLog';
 import { carryAfterDeletion, carryAfterRestore, planRentDeletion } from '@/features/shops/server/rent-service';
 import { withTransaction } from '@/server/db/connect';
@@ -143,5 +143,7 @@ export async function listHistory({ page, resource, sections }: { page: number; 
     AuditLog.find(filter).sort({ at: -1, _id: -1 }).skip((page - 1) * HISTORY_PAGE_SIZE).limit(HISTORY_PAGE_SIZE).lean(),
     AuditLog.countDocuments(filter)
   ]);
-  return { items, total, pages: Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE)) };
+  // Older entries still hold the retired fields. They stay stored and are only left out here.
+  const shown = items.map((item) => ({ ...item, changes: item.changes.filter(({ field }: { field: string }) => !RETIRED_FIELDS.includes(field)) }));
+  return { items: shown, total, pages: Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE)) };
 }

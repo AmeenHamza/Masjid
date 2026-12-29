@@ -1,5 +1,7 @@
 import { getRecordDate, type AdminRecord } from '@/features/admin/record';
-import { ATTENDANCE_FIELDS, PRAYER_ORDER, type AttendanceStatus, type PrayerKey } from '@/features/staff/attendance';
+import { ATTENDANCE_FIELDS, PRAYER_ORDER, type PrayerKey } from '@/features/staff/attendance';
+import { isComing, type DueTimes, type ShownStatus } from '@/features/staff/prayer-due';
+import type { UnmarkedRule } from '@/features/site-options/options';
 
 /** The server also takes "Imam Ali" and "imam ali" for the same person. */
 export const getStaffKey = (record: AdminRecord) => `${String(record.staffName ?? '').trim().toLowerCase()}|${String(record.role ?? '').trim()}`;
@@ -20,6 +22,13 @@ export function listStaff(records: AdminRecord[]): AdminRecord[] {
   return [...newest.values()].sort((a, b) => String(a.staffName).localeCompare(String(b.staffName)));
 }
 
-export function getPrayers(record: AdminRecord): Partial<Record<PrayerKey, AttendanceStatus>> {
+export function getPrayers(record: AdminRecord): Partial<Record<PrayerKey, ShownStatus>> {
   return Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, record[ATTENDANCE_FIELDS[prayer]] ?? undefined]));
+}
+
+/** A saved day as visitors see it: prayers to come are "Later", and what nobody marked follows the rule of the site. */
+export function showDay(record: AdminRecord, unmarked: UnmarkedRule, due: DueTimes, now: number): AdminRecord {
+  const date = getRecordDate(record);
+  const marks = PRAYER_ORDER.map((prayer) => [ATTENDANCE_FIELDS[prayer], isComing(prayer, date, due, now) ? 'Later' : record[ATTENDANCE_FIELDS[prayer]] ?? unmarked]);
+  return { ...record, ...Object.fromEntries(marks) };
 }
