@@ -25,7 +25,7 @@ export type RecordsPage = {
   filters: FilterField[];
   /** What is chosen now, also what is not in a visible filter. */
   chosen: Filters;
-  figures: Array<{ label: string; value: string }>;
+  figures: Array<{ label: string; value: string; /** What the value is made of. */ parts?: Array<{ label: string; value: string }> }>;
   columns: Column[];
   rows: Array<Record<string, Cell>>;
   total?: { label: string; values: Record<string, string> };

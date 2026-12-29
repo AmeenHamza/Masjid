@@ -24,8 +24,11 @@ export async function HomeAccounts({ band, data: { metrics, shows }, locale }: {
 
   const received: MoneyPart[] = metrics ? [
     ...(shows('shop') ? [{ label: t('rent', { period: rentMonth }), amount: metrics.totalShopRentReceived, tone: 'rent' as const }] : []),
-    ...(shows('donations') ? [{ label: t('donations'), amount: metrics.totalDonation, tone: 'donations' as const }] : [])
+    ...(shows('donations') ? [{ label: t('donations'), amount: metrics.totalDonation, tone: 'donations' as const }] : []),
+    ...(shows('income') ? [{ label: t('other'), amount: metrics.otherIncome, tone: 'other' as const }] : [])
   ] : [];
+  // A hidden page takes its part away, and what is left must not pass for the total of the Income page.
+  const isWhole = shows('shop', 'donations', 'income');
   const receivedTotal = received.reduce((sum, part) => sum + part.amount, 0);
   const spent = metrics && shows('expense') ? metrics.yearlyExpense : 0;
   const scale = Math.max(receivedTotal, spent);
@@ -42,7 +45,7 @@ export async function HomeAccounts({ band, data: { metrics, shows }, locale }: {
       </div>
       {metrics ? (
         <div className="flex min-w-0 flex-[2_1_32rem] flex-col gap-8 max-sm:basis-full">
-          {received.length ? <MoneyBar label={t('received', { period: month })} total={money(receivedTotal)} parts={received} scale={scale} money={money} /> : null}
+          {received.length ? <MoneyBar label={t(isWhole ? 'received' : 'receivedPart', { period: month })} total={money(receivedTotal)} parts={received} scale={scale} money={money} /> : null}
           {shows('expense') ? <MoneyBar label={t('spent', { period: month })} total={money(spent)} parts={[{ label: t('running'), amount: spent, tone: 'spent' }]} scale={scale} money={money} /> : null}
           <dl className="grid gap-y-4">
             {shows('shop') ? (

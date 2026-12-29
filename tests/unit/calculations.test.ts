@@ -10,14 +10,14 @@ import {
   formatReportDate,
   getBalanceLevel,
   getCurrentPeriod,
-  getMonthlyIncome,
+  getIncome,
   getNextPeriod,
   getOpeningBalance,
   getPeriodOf,
   getPreviousPeriod,
   getShopRentPeriod,
   getTodayKey,
-  getYearlyIncome,
+  getRentMonthsOfYear,
   parseMonthParam,
   parseYearParam,
   sumAmounts,
@@ -25,6 +25,7 @@ import {
   toDateKey,
   type RentMonth
 } from '@/lib/calculations';
+import { buildIncomeTotals } from '@/features/finance/income-totals';
 
 describe('dates follow the clock in Karachi', () => {
   it('runs with the server clock in UTC, like the hosting', () => {
@@ -98,16 +99,35 @@ describe('income', () => {
     { month: 12, year: 2026, paymentAmount: 8888 }
   ];
 
-  it('is the donations of the month plus the rent of the month before', () => {
-    expect(getMonthlyIncome({ month: 8, year: 2026 }, donations, shops))
-      .toEqual({ shopPeriod: { month: 7, year: 2026 }, donationsReceived: 1000, shopReceived: 6000, total: 7000 });
-    expect(getMonthlyIncome({ month: 1, year: 2026 }, donations, shops).total).toBe(600);
+  const otherIncome = [
+    { month: 8, year: 2026, amount: 300 },
+    { month: 1, year: 2026, amount: 20 },
+    { month: 8, year: 2025, amount: 5 }
+  ];
+  const all = { donations, shopRecords: shops, otherIncome };
+
+  it('is donations, the rent of the month before and other income', () => {
+    expect(getIncome({ month: 8, year: 2026 }, all)).toEqual({ donations: 1000, shopRent: 6000, other: 300, total: 7300 });
+    expect(getIncome({ month: 1, year: 2026 }, all)).toEqual({ donations: 100, shopRent: 500, other: 20, total: 620 });
+    expect(getIncome({ month: 8, year: 2026 }, { donations: [], shopRecords: [], otherIncome: [] }).total).toBe(0);
   });
 
-  it('gives a yearly figure that is the twelve months added up', () => {
-    const months = Array.from({ length: 12 }, (_, index) => getMonthlyIncome({ month: index + 1, year: 2026 }, donations, shops).total);
-    expect(getYearlyIncome(2026, donations, shops)).toBe(months.reduce((sum, value) => sum + value, 0));
-    expect(getYearlyIncome(2026, donations, shops)).toBe(7607);
+  it('gives a year that is its twelve months added up, and all years together', () => {
+    const months = Array.from({ length: 12 }, (_, index) => getIncome({ month: index + 1, year: 2026 }, all).total);
+    expect(getIncome({ month: 0, year: 2026 }, all)).toEqual({ donations: 1107, shopRent: 6500, other: 320, total: 7927 });
+    expect(months.reduce((sum, value) => sum + value, 0)).toBe(7927);
+    // Every record once: the rent of December 2026 is part of 2027.
+    expect(getIncome({ month: 0, year: 0 }, all)).toEqual({ donations: 11106, shopRent: 15388, other: 325, total: 26819 });
+    expect(getRentMonthsOfYear(2026)).toEqual([{ month: 12, year: 2025 }, { month: 11, year: 2026 }]);
+  });
+
+  it('is listed under the income report with the month of every part', () => {
+    const income = { donations: 1, shopRent: 2, other: 3, total: 6 };
+    const labels = (month: number, year: number) => buildIncomeTotals(3, { month, year }, income).map(({ label }) => label);
+    expect(labels(1, 2026)).toEqual(['Total of the records listed', 'Donations (January 2026)', 'Shop rent (December 2025)', 'Other income (January 2026)', 'Total income (January 2026)']);
+    expect(labels(0, 2026)[2]).toBe('Shop rent (December 2025 to November 2026)');
+    expect([labels(1, 0)[2], labels(0, 0)[2]]).toEqual(['Shop rent (December)', 'Shop rent (All Records)']);
+    expect(buildIncomeTotals(3, { month: 1, year: 2026 }, null)).toEqual([{ label: 'Total of the records listed', value: 3 }]);
   });
 });
 

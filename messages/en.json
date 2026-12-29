@@ -83,7 +83,7 @@
   "pages": {
     "income": {
       "title": "Income",
-      "subtitle": "Donations and shop rent received, with other income listed below."
+      "subtitle": "Donations, shop rent and other income. Rent for a month is counted in the month after it, when it is collected. The list below is the other income."
     },
     "expense": {
       "title": "Expense",
@@ -267,7 +267,7 @@
     "noTimesYet": "No prayer times are saved yet.",
     "about": {
       "prayer-times": "The times every page of the site shows.",
-      "income-records": "Other income of the masjid. Shop rent and donations have their own sections.",
+      "income-records": "Other income of the masjid. It is part of the total income. Do not enter shop rent or donations here: they are counted from their own sections and would be counted twice.",
       "expense-records": "What the masjid and madrasa spent.",
       "madrasa-records": "Students of the madrasa.",
       "mosque-bedding": "Things bought for the masjid, and repairs.",
@@ -282,7 +282,8 @@
     "homeContent": "Home Page Texts",
     "donateAccounts": "Donation Accounts",
     "maghribIsAutomatic": "Maghrib follows sunset and changes by itself every day.",
-    "maghribIsManual": "Maghrib is set by hand and stays until somebody changes it."
+    "maghribIsManual": "Maghrib is set by hand and stays until somebody changes it.",
+    "maghribAutomatic": "Maghrib (automatic)"
   },
   "auth": {
     "email": "Email",
@@ -916,7 +917,9 @@
     "rent": "Shop rent for {period}",
     "donations": "Donations",
     "running": "Running the masjid",
-    "fitrah": "Fitrah and zakat received in {year}"
+    "fitrah": "Fitrah and zakat received in {year}",
+    "receivedPart": "Received in {period}, without the parts that are not shown",
+    "other": "Other income"
   },
   "hijri": {
     "date": "{day} {month} {year} AH",
@@ -963,7 +966,7 @@
     },
     "visit": {
       "title": "Directions",
-      "note": "In Google Maps open the masjid, press Share and copy the link. Without a link, the button searches for the name and address."
+      "note": "In Google Maps open the masjid, press Share and copy the link. Without a link, the button leads to the coordinates that are set under Prayer Times."
     },
     "donate": {
       "title": "Accounts for donations",
@@ -976,7 +979,6 @@
   "maghrib": {
     "title": "How Maghrib is set",
     "note": "Only a super admin sees this. The change reaches every page, the reminders and the offline page.",
-    "placeholder": "The place of the masjid is not entered yet, so the centre of Karachi is used. That can be up to a minute wrong. To find the numbers: open Google Maps, press and hold on the masjid, and copy the two numbers.",
     "mode": "Maghrib",
     "automatic": "Automatic: follows sunset every day",
     "manual": "By hand: stays until somebody changes it",
@@ -993,5 +995,14 @@
     "saved": "Maghrib is saved.",
     "manualFailed": "This was not saved. The time must be within an hour of sunset, and the other prayer times must be saved first.",
     "saveFailed": "This could not be saved. Please check it and try again."
+  },
+  "income": {
+    "total": "Total income, {period}",
+    "donations": "Donations, {period}",
+    "rent": "Shop rent for {period}",
+    "other": "Other income, {period}",
+    "year": "year {year}",
+    "range": "{from} to {to}",
+    "entries": "Records in the list below"
   }
 }

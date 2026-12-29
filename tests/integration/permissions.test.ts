@@ -247,7 +247,7 @@ describe('what visitors see', () => {
     expect((await getAttendance()).status).toBe(404);
     const home = await read(await getHome());
     expect(home).toMatchObject({ status: 200, body: { ok: true, projects: null } });
-    expect(Object.keys(home.body.metrics).sort()).toEqual(['totalDonation', 'totalFitrah', 'totalIncome', 'yearlyExpense']);
+    expect(Object.keys(home.body.metrics).sort()).toEqual(['otherIncome', 'totalDonation', 'totalFitrah', 'totalIncome', 'yearlyExpense']);
     expect((await hide()).status).toBe(200);
     expect(await loadPublicPage('projects', async () => ['x'])).toEqual(['x']);
   });

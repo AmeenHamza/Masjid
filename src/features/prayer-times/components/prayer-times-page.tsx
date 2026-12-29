@@ -35,7 +35,8 @@ export default function PrayerTimesPage({ resource }: { resource: ResourceConfig
   const reload = async () => { await Promise.all([reloadRecords(), reloadMaghrib()]); };
   const status = recordsStatus === 'ready' ? maghribStatus : recordsStatus;
   // While Maghrib follows the sun, there is nothing to type in for it.
-  const fields = maghrib?.rule.mode === 'manual' ? resource.fields.flatMap((field) => (field.name === 'isha' ? [MAGHRIB_FIELD, field] : [field])) : resource.fields;
+  const isAutomatic = maghrib?.rule.mode === 'automatic';
+  const fields = maghrib && !isAutomatic ? resource.fields.flatMap((field) => (field.name === 'isha' ? [MAGHRIB_FIELD, field] : [field])) : resource.fields;
   const save = useSave(resource.apiPath, fields, reload);
   const { ask, dialog } = useDelete(resource.apiPath, reload);
   const [editing, setEditing] = useState<AdminRecord | null>(null);
@@ -54,8 +55,8 @@ export default function PrayerTimesPage({ resource }: { resource: ResourceConfig
         <>
           <Card>
             <CardTitle note={text.date(active.dateKey)}>{t('currentTimes')}</CardTitle>
-            <Facts items={PRAYERS.map((key) => ({ label: prayers(key), value: <bdi className="text-lg tabular-nums">{formatPrayerTime(key === 'maghrib' ? maghrib.time : active[key] as string, text.locale) || '-'}</bdi> }))} />
-            <p className="mt-4 text-sm text-soft">{t(maghrib.rule.mode === 'manual' ? 'maghribIsManual' : 'maghribIsAutomatic')}</p>
+            <Facts items={PRAYERS.map((key) => ({ label: key === 'maghrib' && isAutomatic ? t('maghribAutomatic') : prayers(key), value: <bdi className="text-lg tabular-nums">{formatPrayerTime(key === 'maghrib' ? maghrib.time : active[key] as string, text.locale) || '-'}</bdi> }))} />
+            <p className="mt-4 text-sm text-soft">{t(isAutomatic ? 'maghribIsAutomatic' : 'maghribIsManual')}</p>
             {active.notes ? <p className="mt-4 whitespace-pre-wrap text-sm">{String(active.notes)}</p> : null}
           </Card>
           {isSuper ? <MaghribCard key={JSON.stringify(maghrib)} state={maghrib} onSaved={reload} /> : null}

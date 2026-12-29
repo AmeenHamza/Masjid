@@ -15,6 +15,7 @@ import { getRecordLabel } from '@/features/admin/components/record-label';
 import { ReportDownload } from '@/features/admin/components/report-download';
 import { useColumns } from '@/features/admin/hooks/use-columns';
 import { useDelete } from '@/features/admin/hooks/use-delete';
+import { useIncomeTotals } from '@/features/admin/hooks/use-income-totals';
 import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { useRecords } from '@/features/admin/hooks/use-records';
 import { useSave } from '@/features/admin/hooks/use-save';
@@ -52,6 +53,7 @@ export function RecordManager({ resource, title, description, reportTitle = reso
   const has = (name: string) => resource.fields.some((field) => field.name === name);
   const listed = useMemo(() => records.filter((record) => isInFilters(record, filters)), [records, filters]);
   const { month, year } = getFilterPeriod(filters);
+  const loadIncomeTotals = useIncomeTotals(listed, { month, year });
   // A tab starts with its own type; the others can still be found from every tab.
   const listNames = [...(fixedValues?.type ? ['type'] : []), ...(has('class') ? ['class'] : [])];
   const lists = listNames.map((name) => ({
@@ -72,7 +74,7 @@ export function RecordManager({ resource, title, description, reportTitle = reso
         <>
           {has('year') || lists.length ? (
             <RecordFilters records={records} value={filters} onChange={setFilters} lists={lists} withPeriod={has('year')}>
-              {allowed('reports') ? <ReportDownload title={`${reportTitle} Report`} periodLabel={periodLabel} fields={formFields} records={listed} /> : null}
+              {allowed('reports') ? <ReportDownload title={`${reportTitle} Report`} periodLabel={periodLabel} fields={formFields} records={listed} loadTotals={resource.key === 'income-records' ? loadIncomeTotals : undefined} /> : null}
               <span className="self-center text-sm text-soft">{t('countShown', { shown: listed.length, count: records.length })}</span>
             </RecordFilters>
           ) : null}

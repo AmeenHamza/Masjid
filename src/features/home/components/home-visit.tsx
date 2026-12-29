@@ -1,16 +1,17 @@
 import { getTranslations } from 'next-intl/server';
 import { NightCourtyard } from '@/features/home/components/night-courtyard';
+import type { Place } from '@/features/prayer-times/sun';
 import type { SiteIdentity } from '@/features/public-site/server/site-identity';
 import type { Locale } from '@/i18n/config';
 
-type Props = { locale: Locale; site: SiteIdentity; /** A link the admin copied from Google Maps. */ mapUrl: string };
+type Props = { locale: Locale; site: SiteIdentity; /** A link the admin copied from Google Maps. */ mapUrl: string; place: Place };
 
 export const VISIT_ID = 'visit';
 
 /** The end of the page: where the masjid is, under the night sky. No map is loaded; the button opens one. */
-export async function HomeVisit({ locale, site, mapUrl }: Props) {
+export async function HomeVisit({ locale, site, mapUrl, place }: Props) {
   const t = await getTranslations({ locale, namespace: 'home' });
-  const directions = mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${site.name}, ${site.address}`)}`;
+  const directions = mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`;
   const button = 'inline-flex min-h-[3.25rem] items-center px-6 font-medium';
 
   return (

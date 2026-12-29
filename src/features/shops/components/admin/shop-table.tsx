@@ -35,7 +35,7 @@ export function ShopTable({ caption, records, canExport, onView, onEdit, onDelet
     return [
       plain('shopName'),
       plain('ownerName'),
-      { key: 'serialNumber', label: common('receiptNo'), text: (record) => String(record.serialNumber || t('noReceiptNo')) },
+      { key: 'serialNumber', label: common('receiptNo'), isDetail: true, text: (record) => String(record.serialNumber || t('noReceiptNo')) },
       {
         key: 'vacated',
         label: common('status'),

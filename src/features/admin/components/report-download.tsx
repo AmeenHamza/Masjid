@@ -19,10 +19,12 @@ type Props = {
   fields?: FieldConfig[];
   columns?: ReportColumn[];
   totals?: ReportTotal[];
+  /** Totals that are read when the report is made. */
+  loadTotals?: () => Promise<ReportTotal[]>;
 };
 
 /** A PDF of the records that are listed right now. */
-export function ReportDownload({ title, periodLabel, records, fields = [], columns, totals }: Props) {
+export function ReportDownload({ title, periodLabel, records, fields = [], columns, totals, loadTotals }: Props) {
   const t = useTranslations('admin');
   const getSettings = useReportSettings();
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,7 @@ export function ReportDownload({ title, periodLabel, records, fields = [], colum
   async function download() {
     setBusy(true);
     try {
-      await downloadRecordsReport({ settings: await getSettings(), title, periodLabel, columns: columns ?? toReportColumns(fields), rows: records, totals });
+      await downloadRecordsReport({ settings: await getSettings(), title, periodLabel, columns: columns ?? toReportColumns(fields), rows: records, totals: loadTotals ? await loadTotals() : totals });
     } catch {
       toast.error(t('reportFailed'));
     } finally {

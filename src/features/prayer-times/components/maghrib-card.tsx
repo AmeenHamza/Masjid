@@ -26,9 +26,8 @@ export function MaghribCard({ state, onSaved }: { state: MaghribState; onSaved: 
   const { locale } = useRecordText();
   const { rule } = state;
   const [mode, setMode] = useState(rule.mode);
-  // A placeholder is not filled in: only the masjid knows its own place.
-  const [latitude, setLatitude] = useState(rule.isPlaceholder ? '' : String(rule.latitude));
-  const [longitude, setLongitude] = useState(rule.isPlaceholder ? '' : String(rule.longitude));
+  const [latitude, setLatitude] = useState(String(rule.latitude));
+  const [longitude, setLongitude] = useState(String(rule.longitude));
   const [minutes, setMinutes] = useState(String(rule.minutes));
   const [time, setTime] = useState(state.time);
   const [busy, setBusy] = useState(false);
@@ -57,7 +56,6 @@ export function MaghribCard({ state, onSaved }: { state: MaghribState; onSaved: 
   return (
     <Card>
       <CardTitle note={t('note')}>{t('title')}</CardTitle>
-      {rule.isPlaceholder ? <Notice tone="warn" className="mb-4">{t('placeholder')}</Notice> : null}
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-3">
         <Field label={t('mode')} className="sm:col-span-3">
           <Select name="maghribMode" value={mode} onChange={(event) => setMode(event.target.value as typeof mode)}>

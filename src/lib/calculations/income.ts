@@ -1,25 +1,30 @@
-import { getShopRentPeriod, isInPeriod, type Period } from './dates';
+import { getNextPeriod, getPreviousPeriod, type Period } from './dates';
 import { sumAmounts, sumBy } from './money';
 
 type Dated = { month?: unknown; year?: unknown };
+/** Donations, shop records and Income Records are separate collections, so no record can be in two of the parts. */
+export type IncomeRecords = { donations: readonly Dated[]; shopRecords: readonly Dated[]; otherIncome: readonly Dated[] };
+export type Income = { donations: number; shopRent: number; other: number; total: number };
 
 /**
- * The site's headline "Income" for a month: donations of that month plus the
- * shop rent collected in it, which is the rent of the month before. Entries in
- * Income Records are listed separately and are not part of it.
+ * The one calculation of income, for every page and report: donations, shop
+ * rent and other income (Income Records). Rent of a month is collected in the
+ * month after it and counts there: the income of January holds the rent of
+ * December. A month or year of 0 means all of them.
  */
-export function getMonthlyIncome(period: Period, donations: readonly Dated[], shopRecords: readonly Dated[]) {
-  const shopPeriod = getShopRentPeriod(period);
-  const donationsReceived = sumAmounts(donations.filter((record) => isInPeriod(record, period)));
-  const shopReceived = sumBy(shopRecords.filter((record) => isInPeriod(record, shopPeriod)), 'paymentAmount');
-  return { shopPeriod, donationsReceived, shopReceived, total: donationsReceived + shopReceived };
+export function getIncome({ month, year }: Period, { donations, shopRecords, otherIncome }: IncomeRecords): Income {
+  // Only real months count, so that a year is always its twelve months added up.
+  const isIn = (period: Period) => period.month >= 1 && period.month <= 12 && (!month || period.month === month) && (!year || period.year === year);
+  const periodOf = (record: Dated): Period => ({ month: Number(record.month), year: Number(record.year) });
+  const received = (records: readonly Dated[]) => sumAmounts(records.filter((record) => isIn(periodOf(record))));
+
+  const parts = {
+    donations: received(donations),
+    shopRent: sumBy(shopRecords.filter((record) => isIn(getNextPeriod(periodOf(record)))), 'paymentAmount'),
+    other: received(otherIncome)
+  };
+  return { ...parts, total: parts.donations + parts.shopRent + parts.other };
 }
 
-/** Exactly the twelve monthly figures added up, so the yearly number can never disagree with the monthly ones. */
-export function getYearlyIncome(year: number, donations: readonly Dated[], shopRecords: readonly Dated[]): number {
-  let total = 0;
-  for (let month = 1; month <= 12; month += 1) {
-    total += getMonthlyIncome({ month, year }, donations, shopRecords).total;
-  }
-  return total;
-}
+/** The first and the last month whose rent is in the income of a year. */
+export const getRentMonthsOfYear = (year: number): [Period, Period] => [getPreviousPeriod({ month: 1, year }), { month: 11, year }];

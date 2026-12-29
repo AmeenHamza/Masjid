@@ -20,6 +20,7 @@ export function useColumns(fields: FieldConfig[]): Column[] {
       key: field.name,
       label: text.label(field),
       text: (record) => text.value(field.name, record[field.name], field.type),
+      isDetail: field.isDetail,
       show: isAddress ? show : undefined,
       isNumber: field.type === 'number' && (isMoneyField(field.name) || field.name === 'membersCount' || field.name === 'quantity')
     };

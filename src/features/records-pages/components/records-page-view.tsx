@@ -29,6 +29,7 @@ export async function RecordsPageView({ page, locale, filters = {} }: { page: Re
           <div key={figure.label} className="!bg-page px-5 py-4">
             <dt>{figure.label}</dt>
             <dd className="mt-1 text-heading font-semibold tabular-nums">{figure.value}</dd>
+            {figure.parts?.map((part) => <dd key={part.label} className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-sm"><span>{part.label}</span> <span className="tabular-nums">{part.value}</span></dd>)}
           </div>
         ))}
       </dl>

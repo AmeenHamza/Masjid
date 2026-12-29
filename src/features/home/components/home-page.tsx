@@ -46,7 +46,7 @@ export async function HomePage({ locale }: { locale: Locale }) {
       <Courtyard locale={locale} name={site.name} address={site.address} prayers={showsTimes ? prayers : undefined} />
       {planSections(listShownSections(data)).map(({ section, band }) => <div key={section} data-section={section}>{sections[section](band)}</div>)}
       <Motion />
-      {showsVisit ? <HomeVisit locale={locale} site={site} mapUrl={data.mapUrl} /> : null}
+      {showsVisit ? <HomeVisit locale={locale} site={site} mapUrl={data.mapUrl} place={data.sun.place} /> : null}
     </PublicFrame>
   );
 }

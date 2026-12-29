@@ -6,8 +6,8 @@
  */
 export type Place = { latitude: number; longitude: number };
 
-/** PLACEHOLDER: the centre of Karachi, used until a super admin enters the coordinates of the masjid itself. */
-export const KARACHI_CENTRE: Place = { latitude: 24.8607, longitude: 67.0011 };
+/** The masjid (Google Maps: Noorani Masjid, Karachi), as its owner gave it. A super admin can enter another point. */
+export const MASJID_PLACE: Place = { latitude: 24.8229311, longitude: 67.1316425 };
 
 const RADIANS = Math.PI / 180;
 const DAY_MS = 86_400_000;
@@ -36,7 +36,7 @@ function getSolarPosition(at: number) {
 }
 
 /** Sunrise and sunset of a day in Karachi's clock, in minutes since midnight, to the nearest minute. */
-export function getSun(day: string, { latitude, longitude }: Place = KARACHI_CENTRE): { sunrise: number; sunset: number } {
+export function getSun(day: string, { latitude, longitude }: Place = MASJID_PLACE): { sunrise: number; sunset: number } {
   const midnight = Date.parse(`${day}T00:00:00Z`) - KARACHI_MINUTES * 60_000;
   const find = (side: 1 | -1) => {
     let minutes = 720 + side * 360;

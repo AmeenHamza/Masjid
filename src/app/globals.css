@@ -197,7 +197,7 @@ body:has([data-area='admin']) {
     @apply min-w-16 max-w-[60%] text-start text-soft;
   }
 
-  @media (min-width: 768px) and (max-width: 1099px) {
+  @media (min-width: 768px) and (max-width: 1279px) {
     .records-table tbody {
       @apply grid grid-cols-2 items-start gap-3;
     }
@@ -207,7 +207,7 @@ body:has([data-area='admin']) {
     }
   }
 
-  @media (min-width: 1100px) {
+  @media (min-width: 1280px) {
     .records-table {
       @apply table;
     }
@@ -229,20 +229,20 @@ body:has([data-area='admin']) {
     }
 
     .records-table th {
-      @apply px-4 py-3 text-start font-semibold;
+      @apply px-3 py-3 text-start font-semibold;
     }
 
     .records-table td {
-      @apply table-cell px-4 py-3 text-start align-middle;
+      @apply table-cell px-3 py-3 text-start align-middle;
     }
 
     .records-table td[data-label] > span {
-      @apply inline-block min-w-20 max-w-64;
+      @apply inline-block max-w-48;
     }
 
-    /* Stays in view while a wide table is moved sideways. */
-    .records-table td:not([data-label]) {
-      @apply sticky end-0 bg-surface;
+    /* The five prayers of a day stand side by side. */
+    .records-table td[data-label] > span:has(dl) {
+      @apply min-w-72 max-w-none;
     }
 
     .records-table td[data-label]::before {

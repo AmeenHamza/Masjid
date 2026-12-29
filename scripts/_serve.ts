@@ -1,0 +1,26 @@
+import { randomBytes } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { writeFileSync, rmSync } from 'node:fs';
+import bcrypt from 'bcryptjs';
+import { startMemoryDatabase } from '../tests/support/memory-database';
+import { insertSampleData, SAMPLE_COLLECTIONS } from '../tests/support/sample-data';
+(async () => {
+  const S = process.env.S!; const port = process.argv[2];
+  const db = await startMemoryDatabase('masjid_dev');
+  process.env.TEST_MONGO_URI = db.uri; process.env.MONGO_URI = ''; process.env.APP_ENV = 'development';
+  if (process.env.LIVE) Object.assign(process.env, { MONGO_URI: db.uri, TEST_MONGO_URI: '', APP_ENV: 'production' });
+  process.env.JWT_SECRET = randomBytes(48).toString('hex');
+  const { connectToDatabase } = await import('../src/server/db/connect');
+  const { AdminUser } = await import('../src/features/auth/models/AdminUser');
+  await connectToDatabase();
+  if (!process.env.LIVE) await insertSampleData(); if (!process.env.LIVE) for (const { model, records } of SAMPLE_COLLECTIONS) await model.create(records());
+  if (!process.env.WITH_POPUP) await (await import('../src/features/announcements/models/Announcement')).Announcement.updateMany({}, { active: false });
+  Object.assign(process.env, { VAPID_PUBLIC_KEY: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U', VAPID_PRIVATE_KEY: 'UUxI4O8-FbRouAevSmBQ6o18hgE4nSG3qwvJTfKc-ls', VAPID_SUBJECT: 'mailto:nobody@example.test', CRON_SECRET: 'made-up-secret-for-the-job' });
+  const email = `tmp-${randomBytes(4).toString('hex')}@example.test`, password = randomBytes(12).toString('base64url');
+  await AdminUser.create({ name: 'Temp', email, passwordHash: await bcrypt.hash(password, 10), role: 'admin' });
+  rmSync('.next/cache/fetch-cache', { recursive: true, force: true });
+  writeFileSync(`${S}/login-${port}.json`, JSON.stringify({ email, password, uri: db.uri }));
+  const next = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', port], { stdio: 'inherit' });
+  process.on('SIGTERM', async () => { next.kill(); await db.stop(); process.exit(0); });
+  process.on('SIGUSR2', async () => { await db.stop(); console.log('DB STOPPED'); });
+})();

@@ -18,6 +18,8 @@ export type Column = {
   /** Instead of the plain text. */
   show?: (record: AdminRecord) => ReactNode;
   isNumber?: boolean;
+  /** Not listed, but still searched and exported. */
+  isDetail?: boolean;
 };
 
 type DataTableProps = {
@@ -44,6 +46,7 @@ export function DataTable({ caption, columns, records, actions, canExport }: Dat
     return records.filter((record) => columns.some((column) => `${column.text(record)} ${record[column.key] ?? ''}`.toLowerCase().includes(term)));
   }, [records, columns, search]);
 
+  const listed = columns.filter((column) => !column.isDetail);
   const pageCount = Math.max(1, Math.ceil(found.length / ROWS_PER_PAGE));
   // Filters and deletions can leave fewer pages than the one being looked at.
   const current = Math.min(page, pageCount);
@@ -56,24 +59,24 @@ export function DataTable({ caption, columns, records, actions, canExport }: Dat
         {canExport ? <Button variant="outline" onClick={() => downloadCsv(columns, found)}>{common('exportCsv')}</Button> : null}
       </div>
       {shown.length ? (
-        <div className="min-[1100px]:overflow-x-auto min-[1100px]:border min-[1100px]:border-line">
+        <div className="xl:overflow-x-auto xl:border xl:border-line">
           <table className="records-table" role="table">
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr role="row">
-                {columns.map((column) => <th key={column.key} role="columnheader" scope="col" className={cn(column.isNumber && 'min-[1100px]:text-end')}>{column.label}</th>)}
+                {listed.map((column) => <th key={column.key} role="columnheader" scope="col" className={cn(column.isNumber && 'xl:text-end')}>{column.label}</th>)}
                 <th role="columnheader" scope="col">{admin('actions')}</th>
               </tr>
             </thead>
             <tbody>
               {shown.map((record) => (
                 <tr key={String(record._id)} role="row">
-                  {columns.map((column) => (
-                    <td key={column.key} role="cell" data-label={column.label} className={cn(column.isNumber && 'tabular-nums min-[1100px]:whitespace-nowrap min-[1100px]:text-end')}>
+                  {listed.map((column) => (
+                    <td key={column.key} role="cell" data-label={column.label} className={cn(column.isNumber && 'tabular-nums xl:whitespace-nowrap xl:text-end')}>
                       <span className="min-w-0 break-words">{column.show?.(record) ?? <bdi>{column.text(record)}</bdi>}</span>
                     </td>
                   ))}
-                  <td role="cell"><div className="flex flex-wrap gap-2 min-[1100px]:flex-nowrap min-[1100px]:[&>*]:whitespace-nowrap">{actions(record)}</div></td>
+                  <td role="cell"><div className="flex flex-wrap gap-2 xl:flex-nowrap xl:[&>*]:whitespace-nowrap">{actions(record)}</div></td>
                 </tr>
               ))}
             </tbody>

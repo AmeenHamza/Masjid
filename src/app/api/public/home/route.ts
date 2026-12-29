@@ -5,7 +5,7 @@ import { getHiddenParts } from '@/features/visibility/server/visibility';
 
 /** The figures that belong to each page a super admin can hide. */
 const PAGE_FIGURES: Partial<Record<PublicPart, Array<keyof SummaryMetricsData>>> = {
-  income: ['totalIncome'],
+  income: ['totalIncome', 'otherIncome'],
   expense: ['yearlyExpense'],
   donations: ['totalDonation'],
   fitrah: ['totalFitrah'],

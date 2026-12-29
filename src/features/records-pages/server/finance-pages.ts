@@ -1,5 +1,7 @@
 import 'server-only';
+import { getTranslations } from 'next-intl/server';
 import { getResourceConfig } from '@/features/admin/resource-config';
+import { buildIncomeTotals } from '@/features/finance/income-totals';
 import { getDonationRecords, getExpenseRecords, getIncomeRecords, getShopRecords } from '@/features/public-site/server/public-data';
 import { filterHref, type Filters } from '@/features/records-pages/filters';
 import { distinct, getPageTexts, isInFilter, matches, toFileName } from '@/features/records-pages/server/helpers';
@@ -7,17 +9,19 @@ import type { RecordsPage, RecordsReport } from '@/features/records-pages/types'
 import { toReportColumns } from '@/features/reports/records-report';
 import { loadPublicPage } from '@/features/visibility/server/visibility';
 import type { Locale } from '@/i18n/config';
-import { buildPeriodLabel, formatPeriod, getCurrentPeriod, getMonthlyIncome, getYearlyIncome, parseMonthParam, parseYearParam, sumAmounts } from '@/lib/calculations';
+import { buildPeriodLabel, formatPeriod, getCurrentPeriod, getIncome, getRentMonthsOfYear, getShopRentPeriod, parseMonthParam, parseYearParam, sumAmounts, type Income } from '@/lib/calculations';
 
 /** The PDF shows the same columns as the form in the admin panel. */
-function buildReport(resource: string, title: string, rows: RecordsReport['rows'], month: number, year: number): RecordsReport {
+function buildReport(resource: string, title: string, rows: RecordsReport['rows'], month: number, year: number, totals = [{ label: 'Total Amount', value: sumAmounts(rows) }]): RecordsReport {
   const periodLabel = buildPeriodLabel(month, year);
   const columns = toReportColumns(getResourceConfig(resource)?.fields ?? []);
-  return { title, periodLabel, columns, rows, totals: [{ label: 'Total Amount', value: sumAmounts(rows) }], fileName: toFileName(title, periodLabel) };
+  return { title, periodLabel, columns, rows, totals, fileName: toFileName(title, periodLabel) };
 }
 
 export async function loadIncomePage(locale: Locale, filters: Filters): Promise<RecordsPage | null> {
-  const [all, shops, donations, texts] = await Promise.all([loadPublicPage('income', getIncomeRecords), getShopRecords(), getDonationRecords(), getPageTexts(locale)]);
+  const [all, shops, donations, texts, names] = await Promise.all([
+    loadPublicPage('income', getIncomeRecords), getShopRecords(), getDonationRecords(), getPageTexts(locale), getTranslations({ locale, namespace: 'income' })
+  ]);
   if (!all || !shops || !donations) return null;
   const { t, common, money, count, text } = texts;
 
@@ -27,10 +31,19 @@ export async function loadIncomePage(locale: Locale, filters: Filters): Promise<
   const year = parseYearParam(filters.year, current.year);
   const records = all.filter((row) => matches(row, 'source', filters.source) && isInFilter(row, month, year));
 
-  // "Income" is donations plus shop rent, not the Income Records listed below.
+  // The figures are for one month and its year, also when all months are listed.
   const period = { month: month || current.month, year: year || current.year };
-  const { total, shopReceived, donationsReceived, shopPeriod } = getMonthlyIncome(period, donations, shops);
-  const parts = `(${common('shop')} + ${common('donations')})`;
+  const sources = { donations, shopRecords: shops, otherIncome: all };
+  const figure = (income: Income, when: string, rentWhen: string) => ({
+    label: names('total', { period: when }),
+    value: money(income.total),
+    parts: [
+      { label: names('donations', { period: when }), value: money(income.donations) },
+      { label: names('rent', { period: rentWhen }), value: money(income.shopRent) },
+      { label: names('other', { period: when }), value: money(income.other) }
+    ]
+  });
+  const [from, to] = getRentMonthsOfYear(period.year).map((rentMonth) => formatPeriod(rentMonth, locale));
 
   return {
     title: t('income.title'),
@@ -42,16 +55,14 @@ export async function loadIncomePage(locale: Locale, filters: Filters): Promise<
       texts.years(year, all.map((row) => Number(row.year) || current.year))
     ],
     figures: [
-      { label: `${formatPeriod(period, locale)} ${parts}`, value: money(total) },
-      { label: `${common('year')} ${period.year} ${parts}`, value: money(getYearlyIncome(period.year, donations, shops)) },
-      { label: `${common('shopReceived')} (${formatPeriod(shopPeriod, locale)})`, value: money(shopReceived) },
-      { label: `${common('donationsReceived')} (${formatPeriod(period, locale)})`, value: money(donationsReceived) },
-      { label: common('entries'), value: count(records.length) }
+      figure(getIncome(period, sources), formatPeriod(period, locale), formatPeriod(getShopRentPeriod(period), locale)),
+      figure(getIncome({ month: 0, year: period.year }, sources), names('year', { year: String(period.year) }), names('range', { from, to })),
+      { label: names('entries'), value: count(records.length) }
     ],
     columns: [{ key: 'date', label: common('month') }, { key: 'title', label: common('title') }, { key: 'source', label: common('source') }, { key: 'amount', label: common('amount'), isAmount: true }],
     rows: records.map((row) => ({ date: texts.period(row), title: text(row.title), source: text(row.source), amount: money(row.amount) })),
     total: { label: common('listedTotal'), values: { amount: money(sumAmounts(records)) } },
-    report: buildReport('income-records', 'Income Report', records, month, year)
+    report: buildReport('income-records', 'Income Report', records, month, year, buildIncomeTotals(sumAmounts(records), { month, year }, getIncome({ month, year }, sources)))
   };
 }
 

@@ -24,7 +24,8 @@ describe('the sky over the courtyard', () => {
     const height = (clock: string) => getSky(plan, at(clock)).height;
     const climb = ['07:16', '07:30', '10:00', '12:21', '13:30'].map(height);
     expect(climb).toEqual([...climb].sort((a, b) => a - b));
-    expect([climb[0], climb.at(-1)]).toEqual([0, 1]);
+    expect(climb[0]).toBeCloseTo(0, 1);
+    expect(climb.at(-1)).toBe(1);
     expect(height('12:21')).toBeGreaterThan(0.9);
     const fall = ['13:30', '15:00', '16:15', '17:30', '17:51', '18:03'].map(height);
     expect(fall).toEqual([...fall].sort((a, b) => b - a));

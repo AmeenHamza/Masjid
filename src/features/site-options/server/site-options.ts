@@ -2,7 +2,7 @@ import 'server-only';
 import type { ClientSession } from 'mongoose';
 import { unstable_cache } from 'next/cache';
 import { recordHistory, type AdminActor } from '@/features/history/server/audit';
-import { KARACHI_CENTRE } from '@/features/prayer-times/sun';
+import { MASJID_PLACE } from '@/features/prayer-times/sun';
 import { loadOrNull } from '@/features/public-site/server/load-or-null';
 import { publicCache } from '@/features/public-site/server/public-cache';
 import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
@@ -19,7 +19,7 @@ export async function readSiteOptions(): Promise<Options> {
   const place = saved?.latitude !== undefined && saved.longitude !== undefined ? { latitude: saved.latitude, longitude: saved.longitude } : null;
   return {
     unmarked: saved?.unmarkedAttendance ?? 'Present',
-    maghrib: { mode: saved?.maghribMode ?? 'automatic', ...(place ?? KARACHI_CENTRE), minutes: saved?.maghribMinutes ?? 0, isPlaceholder: !place }
+    maghrib: { mode: saved?.maghribMode ?? 'automatic', ...(place ?? MASJID_PLACE), minutes: saved?.maghribMinutes ?? 0 }
   };
 }
 

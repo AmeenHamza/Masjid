@@ -32,7 +32,7 @@ checks them with `requirePermission`; hiding a button is only for convenience.
 
 A hidden page answers "does not exist", leaves the menu, Home and the sitemap,
 and its records are not sent to browsers. The Income page is a summary of its
-own and also lists shop rent and donations; the Ramadan page also lists fitrah.
+own and also lists shop rent and donations, and other income goes with it; the Ramadan page also lists fitrah.
 Hide those too if those records must not be seen.
 
 The sections of Home can be hidden and moved there too, see `home-page.md`.

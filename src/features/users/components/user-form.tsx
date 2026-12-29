@@ -26,7 +26,8 @@ export function UserForm({ user, isSelf, onSaved, onCancel }: Props) {
   const t = useTranslations('users');
   const common = useTranslations('common');
   const [accessLevel, setAccessLevel] = useState(user?.accessLevel ?? 'limited');
-  const [permissions, setPermissions] = useState<readonly string[]>(user?.permissions ?? PRESETS.admin);
+  // A new user starts with nothing, so every access is given on purpose.
+  const [permissions, setPermissions] = useState<readonly string[]>(user?.permissions ?? []);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 

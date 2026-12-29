@@ -10,6 +10,8 @@ export type FieldConfig = {
   accept?: string;
   /** Fills the whole width of the form. */
   isWide?: boolean;
+  /** Too much for the list. It is in View Details, in the search and in the exported file. */
+  isDetail?: boolean;
 };
 
 export type ResourceConfig = {
@@ -32,6 +34,7 @@ const checkbox = field('checkbox');
 const url = field('url');
 
 const required = { required: true };
+const detail = { isDetail: true };
 const ATTENDANCE = { options: ['Present', 'Absent'] };
 const PERIOD = [number('month', 'Month', required), number('year', 'Year', required)];
 
@@ -53,7 +56,7 @@ export const adminResources: ResourceConfig[] = [
     date('date', 'Date'),
     number('amount', 'Amount', required),
     ...PERIOD,
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('expense-records', 'Expense Records', ['title', 'category', 'note'], [
     text('title', 'Title', required),
@@ -61,13 +64,13 @@ export const adminResources: ResourceConfig[] = [
     date('date', 'Date'),
     number('amount', 'Amount', required),
     ...PERIOD,
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('madrasa-records', 'Madrasa Records', ['studentName', 'fatherName', 'contactNumber', 'darja', 'class', 'teacherName'], [
     text('studentName', 'Student Name', required),
     text('fatherName', 'Father Name', required),
     text('contactNumber', 'Contact Number'),
-    date('admissionDate', 'Admission Date'),
+    date('admissionDate', 'Admission Date', detail),
     text('darja', 'Darja'),
     text('class', 'Class'),
     text('teacherName', 'Teacher Name')
@@ -76,7 +79,7 @@ export const adminResources: ResourceConfig[] = [
     text('itemName', 'Item Name', required),
     select('category', 'Category', { required: true, options: ['Bedding', 'Foundation', 'Expansion', 'Repairs', 'Other'] }),
     number('quantity', 'Quantity', required),
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('staff-records', 'Imam / Muazzin & Staff', ['staffName', 'role', 'note'], [
     text('staffName', 'Staff Name', required),
@@ -87,14 +90,14 @@ export const adminResources: ResourceConfig[] = [
     select('asrAttendance', 'Asr Attendance', ATTENDANCE),
     select('maghribAttendance', 'Maghrib Attendance', ATTENDANCE),
     select('ishaAttendance', 'Isha Attendance', ATTENDANCE),
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('shop-records', 'Shop Records', ['shopName', 'ownerName', 'contactNumber', 'serialNumber', 'date', 'month', 'year', 'note'], [
     text('shopName', 'Shop Name', required),
     text('ownerName', 'Rental Name', required),
     date('buyDate', 'Date', required),
     ...PERIOD,
-    longText('note', 'Note'),
+    longText('note', 'Note', detail),
     number('monthlyRent', 'Monthly Rent (Rs)', required),
     checkbox('vacated', 'Shop Vacated')
   ]),
@@ -104,21 +107,21 @@ export const adminResources: ResourceConfig[] = [
     date('date', 'Date'),
     number('amount', 'Amount', required),
     ...PERIOD,
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('ramadan-donations', 'Ramadan Donations', ['donorName', 'date', 'note'], [
     text('donorName', 'Donor Name', required),
     date('date', 'Date'),
     number('amount', 'Amount', required),
     ...PERIOD,
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('ramadan-expenses', 'Ramadan Expenses', ['title', 'date', 'note'], [
     text('title', 'Title', required),
     date('date', 'Date'),
     number('amount', 'Amount', required),
     ...PERIOD,
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('fitrah-records', 'Ramadan Records', ['familyName', 'note'], [
     text('familyName', 'Family Name', required),
@@ -126,11 +129,11 @@ export const adminResources: ResourceConfig[] = [
     number('membersCount', 'Members Count', required),
     number('amount', 'Amount', required),
     number('year', 'Year', required),
-    longText('note', 'Note')
+    longText('note', 'Note', detail)
   ]),
   resource('projects', 'Projects', ['title', 'description'], [
     text('title', 'Title', required),
-    longText('description', 'Description', required),
+    longText('description', 'Description', { ...required, ...detail }),
     select('status', 'Status', { required: true, options: ['Complete', 'Incomplete', 'Upcoming'] }),
     number('targetAmount', 'Target Amount'),
     number('collectedAmount', 'Collected Amount'),
@@ -158,12 +161,12 @@ export const adminResources: ResourceConfig[] = [
     date('endDate', 'Last day', required),
     text('titleEn', 'Title in English', required),
     text('titleUr', 'Title in Urdu', required),
-    longText('textEn', 'Text in English'),
-    longText('textUr', 'Text in Urdu'),
-    number('amount', 'Amount in rupees (optional)'),
-    text('buttonLink', 'Button opens (optional)'),
-    text('buttonEn', 'Button in English'),
-    text('buttonUr', 'Button in Urdu')
+    longText('textEn', 'Text in English', detail),
+    longText('textUr', 'Text in Urdu', detail),
+    number('amount', 'Amount in rupees (optional)', detail),
+    text('buttonLink', 'Button opens (optional)', detail),
+    text('buttonEn', 'Button in English', detail),
+    text('buttonUr', 'Button in Urdu', detail)
   ]),
   resource('settings', 'Settings', ['masjidName', 'address'], [
     text('masjidName', 'Masjid Name', required),

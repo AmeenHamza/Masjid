@@ -1,6 +1,6 @@
-export type MoneyPart = { label: string; amount: number; tone: 'rent' | 'donations' | 'spent' };
+export type MoneyPart = { label: string; amount: number; tone: 'rent' | 'donations' | 'other' | 'spent' };
 
-const TONES = { rent: 'bg-brand', donations: 'bg-info', spent: 'bg-spent' };
+const TONES = { rent: 'bg-brand', donations: 'bg-info', other: 'bg-warn', spent: 'bg-spent' };
 /** A narrower part has no room for its words on a phone; they then stand below the bar only. */
 const ROOM_FOR_WORDS = 0.42;
 

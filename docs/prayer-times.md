@@ -12,7 +12,7 @@ Fajr, Zohar, Asr, Isha and Juma stay as an admin sets them under Admin, Prayer T
 
 Admin, Prayer Times, "How Maghrib is set":
 
-- **Place.** Until it is entered, the centre of Karachi (24.8607, 67.0011) is used. **This is a placeholder**, not the masjid. In Google Maps, press and hold on the masjid and copy the two numbers.
+- **Place.** 24.8229311, 67.1316425 (Google Maps: Noorani Masjid, Karachi), given by the owner. It is also used for sunrise, and for the button "Get directions" when no Google Maps link is set under Home Page Texts.
 - **Minutes to add**, from -30 to 30.
 - **By hand.** Maghrib then stays until somebody changes it, and appears in the form with the other times. It must be within an hour of sunset, which catches 5:52 AM typed for 5:52 PM.
 
@@ -20,11 +20,12 @@ Every change is in the activity log.
 
 ## The comparison
 
-One-off checks in December 2026, for the centre of Karachi:
+One-off checks in December 2026:
 
 | Compared with | Days | Biggest difference |
 | --- | --- | --- |
-| Public API api.aladhan.com, University of Karachi method | 699 days: all of 2026, and 2027 without January | 1 minute, on 14 days. The same minute on the other 685 |
+| Public API api.aladhan.com for the masjid's place, Maghrib | 730 days: all of 2026 and 2027 | 1 minute, on 10 days (4 of them in 2026). The same minute on the other 720 |
+| The same, sunrise | 730 days | 1 minute, on 14 days |
 | The package `astronomy-engine`, also in the automated tests | Every day of 2026 to 2033 | Less than 1 minute |
 
 The masjid may have used a printed timetable that adds a few minutes for safety. If so, use "Minutes to add".

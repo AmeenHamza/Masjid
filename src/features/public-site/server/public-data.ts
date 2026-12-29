@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache';
 import { connectToDatabase } from '@/server/db/connect';
 import { loadOrNull } from '@/features/public-site/server/load-or-null';
 import { publicCache } from '@/features/public-site/server/public-cache';
-import { getCurrentPeriod, getShopBalances, getShopRentPeriod, getTodayKey, isInPeriod, sumBy } from '@/lib/calculations';
+import { getCurrentPeriod, getIncome, getShopBalances, getShopRentPeriod, getTodayKey } from '@/lib/calculations';
 import { HeroSlide } from '@/features/content/models/HeroSlide';
 import { MasjidSettings } from '@/features/settings/models/MasjidSettings';
 import { buildPrayerTimes, readActiveTimes, type PublicPrayerTimes } from '@/features/prayer-times/server/shown-times';
@@ -87,9 +87,10 @@ const getSummaryMetricsCached = unstable_cache(async (month: number, year: numbe
   const current = { month, year };
   const settled = getShopRentPeriod(current);
 
-  const [expenseAgg, donationAgg, projectCount, shopRecords, fitrahAgg] = await Promise.all([
+  const [expenseAgg, donations, otherIncome, projectCount, shopRecords, fitrahAgg] = await Promise.all([
     ExpenseRecord.aggregate([{ $match: current }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
-    Donation.aggregate([{ $match: current }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+    Donation.find(current).select('month year amount').lean(),
+    IncomeRecord.find(current).select('month year amount').lean(),
     Project.countDocuments(),
     ShopRecord.find().select('shopName ownerName month year paymentAmount debtAmount vacated').lean(),
     // FitrahRecord has no month field (Fitrah/Zakat are tracked per year only).
@@ -97,18 +98,17 @@ const getSummaryMetricsCached = unstable_cache(async (month: number, year: numbe
   ]);
 
   const shops = shopRecords as unknown as Array<Record<string, unknown>>;
-  const shopRentReceived = sumBy(shops.filter((record) => isInPeriod(record, settled)), 'paymentAmount');
+  const income = getIncome(current, { donations: donations as object[], shopRecords: shops, otherIncome: otherIncome as object[] });
   const balances = getShopBalances(shops, settled);
-  const donations = donationAgg[0]?.total ?? 0;
 
   return {
-    // Donations plus shop rent; the separate Income Records are deliberately not included.
-    totalIncome: donations + shopRentReceived,
+    totalIncome: income.total,
+    otherIncome: income.other,
     yearlyExpense: expenseAgg[0]?.total ?? 0,
-    totalDonation: donations,
+    totalDonation: income.donations,
     activeProjects: projectCount,
-    totalShopRentReceived: shopRentReceived,
-    monthlyShopIncome: shopRentReceived,
+    totalShopRentReceived: income.shopRent,
+    monthlyShopIncome: income.shopRent,
     totalShopBalance: balances.total,
     vacatedShopBalance: balances.vacated,
     shopsWithoutEntry: balances.withoutEntry.length,
