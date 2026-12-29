@@ -48,7 +48,7 @@ During a Vercel **Preview** build, `scripts/setup-preview.ts` prepares the test 
 | `PREVIEW_ADMIN_EMAIL` | A valid email address |
 | `PREVIEW_ADMIN_PASSWORD` | 12 to 72 characters, no space at the start or end, not a published example |
 
-It never changes or deletes anything, and never runs in Production. The build log shows the result in lines starting with `[preview setup]`. If it fails, the build stops with the reason. Changing the password setting later does not change an existing admin, so both settings can be removed after the first login.
+It never changes or deletes anything, and never runs in Production. The build log shows the result in lines starting with `[preview setup]`. If the database is not a test one or cannot be reached, the build stops with the reason. If the admin email or password is missing or breaks a rule, no admin is created, one line starting with `WARNING` says why, and the build goes on. Changing the password setting later does not change an existing admin, so both settings can be removed after the first login.
 
 ## Settings for the live site
 

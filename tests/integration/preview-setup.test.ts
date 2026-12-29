@@ -116,6 +116,33 @@ describe('preview database setup', () => {
     expect(await collection('adminusers').countDocuments()).toBe(1);
   });
 
+  it.each<[string, Record<string, string>, string]>([
+    ['a short password', { ...ADMIN, PREVIEW_ADMIN_PASSWORD: 's3cret-11ch' }, 'PREVIEW_ADMIN_PASSWORD must be at least 12 characters.'],
+    ['a wrong email', { ...ADMIN, PREVIEW_ADMIN_EMAIL: 's3cret.example' }, 'PREVIEW_ADMIN_EMAIL is not a valid email address.'],
+    ['no password', { PREVIEW_ADMIN_EMAIL: 's3cret@example.test' }, 'PREVIEW_ADMIN_EMAIL is set but PREVIEW_ADMIN_PASSWORD is not.'],
+    ['no email', { PREVIEW_ADMIN_PASSWORD: 's3cret-long-enough' }, 'PREVIEW_ADMIN_PASSWORD is set but PREVIEW_ADMIN_EMAIL is not.'],
+    ['neither', {}, 'Set PREVIEW_ADMIN_EMAIL and PREVIEW_ADMIN_PASSWORD']
+  ])('warns once, creates no admin and carries on with %s', async (_, settings, reason) => {
+    const { code, log } = await preview(settings);
+    expect(code).toBe(0);
+    const warnings = log.split('\n').filter((line) => line.includes('WARNING'));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('[preview setup] WARNING: No admin was created.');
+    expect(warnings[0]).toContain(reason);
+    expect(log).not.toContain('s3cret');
+    expect(log).toContain('Made-up sample data added.');
+    expect(await collection('adminusers').countDocuments()).toBe(0);
+
+    // Once the settings are right, the next build creates the admin; a later mistake leaves that admin alone.
+    if (settings.PREVIEW_ADMIN_PASSWORD !== 's3cret-11ch') return;
+    expect((await preview(ADMIN)).log).toContain('First admin created');
+    const admins = await collection('adminusers').find().toArray();
+    const later = await preview(settings);
+    expect(later).toMatchObject({ code: 0 });
+    expect(later.log).toContain('already exists was not changed');
+    expect(await collection('adminusers').find().toArray()).toEqual(admins);
+  });
+
   it('does nothing outside Preview', async () => {
     for (const VERCEL_ENV of ['production', 'development', '']) {
       expect(await setUp({ VERCEL_ENV, TEST_MONGO_URI: server.uri, MONGO_URI: server.uri, ...ADMIN })).toEqual({ code: 0, log: '' });
@@ -130,7 +157,9 @@ describe('preview database setup', () => {
       [{ TEST_MONGO_URI: 'mongodb+srv://user:s3cret@host.invalid/masjid_dev' }, 'must end in _test'],
       [{ TEST_MONGO_URI: 'mongodb+srv://user:pa/s3cret@host.invalid/masjid_test' }, 'URL-encoded'],
       [{ TEST_MONGO_URI: 'mongodb://user:s3cret@127.0.0.1:1/?serverSelectionTimeoutMS=300' }, 'Could not reach the test database'],
-      [{ ...ADMIN, PREVIEW_ADMIN_PASSWORD: 's3cret' }, 'at least 12 characters']
+      // A wrong admin password must not hide a real problem.
+      [{ ...ADMIN, PREVIEW_ADMIN_PASSWORD: 's3cret', TEST_MONGO_URI: 'mongodb://user:s3cret@127.0.0.1:1/?serverSelectionTimeoutMS=300' }, 'Could not reach the test database'],
+      [{ ...ADMIN, PREVIEW_ADMIN_PASSWORD: 's3cret', TEST_MONGO_URI: 'mongodb+srv://user:s3cret@host.invalid/live' }, 'Refusing to use the database']
     ];
     const results = await Promise.all(cases.map(([settings]) => preview(settings)));
     results.forEach(({ code, log }, index) => {

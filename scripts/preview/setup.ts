@@ -16,7 +16,7 @@ export async function setUpPreviewDatabase(): Promise<string[]> {
   if (!resolveDatabase().dbName?.toLowerCase().endsWith('_test')) {
     throw new PreviewSetupError('The database named in TEST_MONGO_URI must end in _test.');
   }
-  const firstAdmin = readFirstAdmin(process.env);
+  const firstAdmin = checkFirstAdmin();
 
   // Lets the sample data join the transaction below without passing it around.
   mongoose.set('transactionAsyncLocalStorage', true);
@@ -87,10 +87,23 @@ async function renewSamplePictures() {
   return renewed ? `New sample pictures in ${renewed} untouched sample records.` : 'No sample picture needed renewing.';
 }
 
-async function addFirstAdmin(admin: ReturnType<typeof readFirstAdmin>) {
-  if (await AdminUser.exists({})) return 'An admin already exists. No admin was added or changed.';
+/** A login that breaks the rules is never used, but does not stop the build either: the pages can be looked at without it. */
+function checkFirstAdmin(): { admin: ReturnType<typeof readFirstAdmin>; problem?: string } {
+  try {
+    return { admin: readFirstAdmin(process.env) };
+  } catch (error) {
+    // These messages name the setting and the rule, never the value.
+    if (error instanceof PreviewSetupError) return { admin: null, problem: error.message };
+    throw error;
+  }
+}
+
+async function addFirstAdmin({ admin, problem }: ReturnType<typeof checkFirstAdmin>) {
+  const exists = await AdminUser.exists({});
+  if (problem) return `WARNING: No admin was created. ${problem} ${exists ? 'The admin that already exists was not changed.' : 'There is no admin yet: correct it in Vercel, then redeploy.'}`;
+  if (exists) return 'An admin already exists. No admin was added or changed.';
   if (!admin) {
-    return 'There is no admin yet. Set PREVIEW_ADMIN_EMAIL and PREVIEW_ADMIN_PASSWORD in Vercel for Preview only, then redeploy.';
+    return 'WARNING: No admin was created. There is no admin yet. Set PREVIEW_ADMIN_EMAIL and PREVIEW_ADMIN_PASSWORD in Vercel for Preview only, then redeploy.';
   }
 
   try {
