@@ -23,7 +23,19 @@ While a text is missing, previews show a marked sample (`sample-content.ts`). Th
 
 ## Islamic date
 
-It is calculated with the Umm al-Qura calendar and can differ from the local moon by a day. The admin picks today's date from a list of five; the following days move with it. Check it again when a new month starts.
+A month begins after the first evening on which the crescent can be seen from Karachi. `scripts/make-moon-table.ts` works that out by the rule of B. D. Yallop and prints `moon-table.ts`, which reaches to the year 1480 (2058).
+
+Compared with 31 months announced by the Ruet-e-Hilal Committee between 2024 and 2026, it was right for 27. In the other four, all in August and September, the announced month began a day later. The Saudi calendar was right for 3, and the Saudi calendar plus one day for 24.
+
+The admin picks today's date from a list. The correction belongs to one month: it lasts until that month ends, because the next one begins with a new sighting.
+
+## Attendance
+
+Until a prayer's time has come it shows "Later", whatever is saved, also in the month view, its totals and its PDF (`prayer-due.ts`). A prayer that has passed and was not marked still counts as present.
+
+## Movements
+
+`motion.tsx` lets each part move once, by the clock, when it comes onto the screen. Nothing follows the scroll position, and without JavaScript or with reduced motion everything is finished from the start.
 
 ## Stored data
 

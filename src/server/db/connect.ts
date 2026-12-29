@@ -14,6 +14,13 @@ const cached = (global.mongooseConnection ??= { conn: null, promise: null });
 /** One page asks for several things. After the first has waited in vain, the others fail at once instead of waiting as long again. */
 const RETRY_AFTER_MS = 3_000;
 
+/**
+ * The driver waits 30 seconds for a server and without end for an answer. The
+ * host also puts a sleeping function's connections to sleep: when it wakes up
+ * they may be dead without anyone noticing, so old ones are not used again.
+ */
+const TIME_LIMITS = { serverSelectionTimeoutMS: 5_000, connectTimeoutMS: 5_000, socketTimeoutMS: 15_000, waitQueueTimeoutMS: 5_000, maxIdleTimeMS: 60_000 };
+
 export async function connectToDatabase() {
   // Checked on every call, before any network traffic.
   const { uri, dbName } = resolveDatabase();
@@ -21,9 +28,9 @@ export async function connectToDatabase() {
   if (cached.conn) return cached.conn;
   if (!cached.promise && cached.failure && Date.now() - cached.failure.at < RETRY_AFTER_MS) throw cached.failure.error;
 
-  // The default wait of 30 seconds is longer than a visitor, or the host, allows a page to take.
-  const timeout = uri.includes('serverSelectionTimeoutMS') ? {} : { serverSelectionTimeoutMS: 5000 };
-  cached.promise ??= mongoose.connect(uri, { bufferCommands: false, dbName, ...timeout });
+  // An option written into the address wins.
+  const limits = Object.fromEntries(Object.entries(TIME_LIMITS).filter(([name]) => !uri.includes(name)));
+  cached.promise ??= mongoose.connect(uri, { bufferCommands: false, dbName, ...limits });
 
   try {
     cached.conn = await cached.promise;

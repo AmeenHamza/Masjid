@@ -8,6 +8,9 @@ import { locales } from '@/i18n/config';
  */
 export const generateStaticParams = () => locales.map((locale) => ({ locale }));
 
+/** The last resort: the host ends the work on a page after this many seconds. */
+export const maxDuration = 20;
+
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return children;
 }

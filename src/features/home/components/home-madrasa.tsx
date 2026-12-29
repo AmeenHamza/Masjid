@@ -23,7 +23,7 @@ export async function HomeMadrasa({ band, content: { values, isSample }, locale,
     <HomeBand band={band} isOverlapping>
       <div className="grid gap-x-20 gap-y-10 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:max-lg:gap-x-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="relative -mt-36 w-[86%] self-start max-w-xl md:-mt-52 md:w-full">
-          <ArchLine className="absolute -end-5 -top-5 h-full w-full text-brand md:-end-8 md:-top-6" />
+          <ArchLine className="absolute -inset-x-3 -top-5 bottom-0 h-[calc(100%+1.25rem)] w-[calc(100%+1.5rem)] text-brand md:-inset-x-5 md:-top-8 md:h-[calc(100%+2rem)] md:w-[calc(100%+2.5rem)]" />
           {picture
             ? <div className="foil-arch open-arch relative aspect-[4/5] bg-sunken"><Picture src={picture} alt="" sizes="(min-width: 768px) 45vw, 86vw" /></div>
             : <LatticeArch className="relative w-full text-brand" />}

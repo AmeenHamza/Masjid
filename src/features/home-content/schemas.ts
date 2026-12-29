@@ -42,7 +42,7 @@ const donateSchema = z.object({
 const eachOf = <Key extends string>(keys: readonly Key[], max: number) => Object.fromEntries(keys.map((key) => [key, words(max)])) as Record<Key, ReturnType<typeof words>>;
 
 export const CONTENT_SCHEMAS = {
-  'islamic-date': z.object({ hijriOffset: z.number().int().min(-MAX_HIJRI_OFFSET).max(MAX_HIJRI_OFFSET) }),
+  'islamic-date': z.object({ hijriOffset: z.number().int().min(-MAX_HIJRI_OFFSET).max(MAX_HIJRI_OFFSET), hijriMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }),
   madrasa: z.object({ textEn: words(800), textUr: words(800), imageUrl: address, linkUrl: address }),
   history: z.object({
     textEn: words(1500),

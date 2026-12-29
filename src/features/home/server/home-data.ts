@@ -1,5 +1,6 @@
 import 'server-only';
 import { getAnnouncements } from '@/features/announcements/server/public-announcements';
+import { readHijriCorrection } from '@/features/home-content/read-text';
 import { chooseContent, getHomeContent } from '@/features/home-content/server/public-content';
 import { ACCOUNT_PAGES } from '@/features/home/plan-sections';
 import { getSunTimes } from '@/features/prayer-times/server/sun-times';
@@ -33,7 +34,7 @@ export async function getHomeData(locale: Locale) {
     shows, prayers, sun, metrics, projects, gallery, heroSlides,
     announcement: announcements?.[0],
     staff: roles && roles.filter((role) => role.staffName),
-    hijriOffset: Number(content?.['islamic-date']?.hijriOffset ?? 0),
+    hijri: readHijriCorrection(content?.['islamic-date']),
     mapUrl: String(content?.visit?.mapUrl ?? ''),
     madrasa: chooseContent(content, 'madrasa'),
     history: chooseContent(content, 'history'),

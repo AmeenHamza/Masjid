@@ -69,7 +69,7 @@ export async function Courtyard({ locale, name, address, prayers }: Props) {
           </div>
         </section>
       ) : (
-        <section className="relative flex min-h-[47.5rem] flex-col overflow-hidden sky-floor">
+        <section className="relative flex min-h-[max(47.5rem,50vw)] flex-col overflow-hidden sky-floor">
           <CourtyardPicture />
           {words}
           {choice}

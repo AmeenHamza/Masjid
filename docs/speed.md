@@ -51,3 +51,12 @@ A protected preview answers with a login page. Create a "Protection Bypass for A
 
 - The build log of a preview says where the test database is: `[preview setup] The test database is in AWS AP_SOUTH_1 …`. The time beside it is from the build computer, which may be elsewhere.
 - Logged in as Super Admin, open `/api/admin/speed` on the deployment. It shows where the site runs, where the database is, and how many milliseconds one question takes. Up to about 5 is the same city; about 200 is another continent.
+
+## When the database does not answer
+
+A sleeping server can wake up with dead database connections. Before the limits below, a page then waited more than 50 seconds.
+
+- All records of one page together get 6 seconds (`load-or-null.ts`). What is missing then is shown as not available, and the page asks again every 6 seconds.
+- Connections that rested for a minute are not used again, and no answer is awaited longer than 15 seconds (`connect.ts`).
+- The host ends the work on a public page after 20 seconds.
+- Each build starts without records stored by an earlier build.

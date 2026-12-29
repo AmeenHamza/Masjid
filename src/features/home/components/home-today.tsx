@@ -7,18 +7,18 @@ import { HomeBand } from '@/features/home/components/home-band';
 import type { Band } from '@/features/home/plan-sections';
 import { formatPrayerTime } from '@/features/prayer-times/prayer-activity';
 import type { Locale } from '@/i18n/config';
-import { formatLongDate, getHijriDate, getTodayKey } from '@/lib/calculations';
+import { formatLongDate, getHijriDate, getTodayKey, type HijriCorrection } from '@/lib/calculations';
 
-type Props = { band: Band; locale: Locale; hijriOffset: number; sunrise?: string | null; juma?: string; announcement?: ShownAnnouncement };
+type Props = { band: Band; locale: Locale; hijri: HijriCorrection | null; sunrise?: string | null; juma?: string; announcement?: ShownAnnouncement };
 
 /** Today's date in both calendars, sunrise, Juma and the newest announcement. */
-export async function HomeToday({ band, locale, hijriOffset, sunrise, juma, announcement }: Props) {
+export async function HomeToday({ band, locale, hijri, sunrise, juma, announcement }: Props) {
   const [t, tHijri] = await Promise.all([getTranslations({ locale, namespace: 'home' }), getTranslations({ locale, namespace: 'hijri' })]);
   const today = getTodayKey();
-  const { day, month, year } = getHijriDate(today, hijriOffset);
+  const { day, month, year } = getHijriDate(today, hijri);
 
   return (
-    <HomeBand band={band} isOverlapping>
+    <HomeBand band={band} isNear>
       <div className={`grid gap-x-16 gap-y-12 ${announcement ? 'lg:grid-cols-[3fr_2fr]' : 'lg:grid-cols-[3fr_2fr] lg:items-end'}`}>
         <div>
           <h2 className="text-lg font-medium text-brand">{t('today')}</h2>
@@ -26,7 +26,7 @@ export async function HomeToday({ band, locale, hijriOffset, sunrise, juma, anno
           <p className="mt-3 text-lg">{formatLongDate(today, locale)}</p>
           {announcement ? <TodayTimes sunrise={sunrise} juma={juma} locale={locale} className="mt-10" /> : null}
         </div>
-        {announcement ? <Newest announcement={announcement} heading={t('newest')} /> : <TodayTimes sunrise={sunrise} juma={juma} locale={locale} />}
+        {announcement ? <Newest announcement={announcement} heading={t('newest')} hangs={!band.hasRoomBelow} /> : <TodayTimes sunrise={sunrise} juma={juma} locale={locale} />}
       </div>
     </HomeBand>
   );
@@ -53,10 +53,10 @@ const TodayTime = ({ drawing, name, time }: { drawing: ReactNode; name: string; 
   </div>
 );
 
-/** A notice on the wall, which hangs over the edge of the section. */
-function Newest({ announcement: { title, text, amount, button }, heading }: { announcement: ShownAnnouncement; heading: string }) {
+/** A notice on the wall. It hangs whole over the edge of the section, unless a picture of the next one reaches up to there. */
+function Newest({ announcement: { title, text, amount, button }, heading, hangs }: { announcement: ShownAnnouncement; heading: string; hangs: boolean }) {
   return (
-    <div className="reveal relative z-10 self-end text-brand-deep lg:-mb-44 lg:mt-10 dark:text-brand-tint">
+    <div className={`reveal relative z-10 self-end text-brand-deep lg:mt-10 dark:text-brand-tint ${hangs ? 'lg:-mb-40' : ''}`}>
       <div aria-hidden="true" className="carved-edge" />
       <div className="bg-current">
         <div className="px-6 pb-8 pt-7 text-on-brand md:px-9 dark:text-ink">

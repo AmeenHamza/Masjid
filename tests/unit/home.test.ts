@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load, revalidateTag: () => undefined }));
@@ -10,23 +13,18 @@ import { CONTENT_FIELDS, DONATE_PART } from '@/features/home-content/parts';
 import { readText } from '@/features/home-content/read-text';
 import { SAMPLE_CONTENT } from '@/features/home-content/sample-content';
 import { CONTENT_SCHEMAS, isValidIban } from '@/features/home-content/schemas';
+import { ArchLine, DoorwayLine } from '@/features/home/components/drawings';
+import { NightCourtyard } from '@/features/home/components/night-courtyard';
 import { chooseContent } from '@/features/home-content/server/public-content';
 import { completeOrder, HOME_SECTIONS, MOVABLE_SECTIONS } from '@/features/visibility/public-parts';
-import { formatLongDate, getHijriDate } from '@/lib/calculations';
+import { formatLongDate } from '@/lib/calculations';
 
 afterEach(() => vi.unstubAllEnvs());
 
 /** The example of the IBAN registry, not an account of the masjid. */
 const EXAMPLE_IBAN = 'PK36SCBL0000001123456702';
 
-describe('the Islamic date', () => {
-  it('is calculated, and moved by the days the admin chose', () => {
-    expect(getHijriDate('2026-12-29')).toEqual({ day: 20, month: 7, year: 1448 });
-    expect(getHijriDate('2026-12-29', -1)).toEqual({ day: 19, month: 7, year: 1448 });
-    expect(getHijriDate('2026-02-18')).toEqual({ day: 1, month: 9, year: 1447 });
-    // Over the end of a month, whatever its length.
-    expect(getHijriDate('2026-02-18', -1).month).toBe(8);
-  });
+describe('the names of the dates', () => {
   it('has a name for every month, and the normal date names its weekday', () => {
     expect(Object.keys(en.hijri.months)).toHaveLength(12);
     expect(Object.keys(ur.hijri.months)).toHaveLength(12);
@@ -128,5 +126,27 @@ describe('texts in two languages', () => {
       expect(HOME_SECTIONS.filter((section) => !(section in messages.visibility.parts))).toEqual([]);
       expect(Object.keys(messages.homeContent)).toContain(DONATE_PART);
     }
+  });
+});
+
+describe('the shapes and movements of the page', () => {
+  const css = readFileSync('src/app/home.css', 'utf8');
+  it('never depend on how far a visitor has scrolled', () => {
+    expect(css).not.toContain('animation-timeline');
+    // Everything that starts unfinished does so only while it waits below the screen.
+    const moving = css.slice(css.indexOf('@media screen and (prefers-reduced-motion: no-preference)'));
+    for (const [, selector] of moving.matchAll(/([^{}]+)\{[^{}]*(?:translate: 0 28px|inset\(0 42%\)|scale: 0 1)/g)) expect(selector).toContain('[data-waiting]');
+  });
+  it('draws each arch as one line without gaps', () => {
+    const line = renderToStaticMarkup(createElement(ArchLine, { isClosed: true }));
+    expect(line).not.toMatch(/dash|pathLength|trace/);
+    expect(line.match(/<path/g)).toHaveLength(1);
+    expect(line).toContain('V100Z');
+    expect(renderToStaticMarkup(createElement(DoorwayLine, { className: '' }))).not.toMatch(/dash|pathLength|trace/);
+  });
+  it('shows the palms of the footer whole, apart from the wall that is cut to the screen', () => {
+    const [first, second, wall] = renderToStaticMarkup(createElement(NightCourtyard)).split('<svg').slice(1);
+    for (const palm of [first, second]) expect(palm).toContain('viewBox="-108 -294 216 294"');
+    expect(wall).not.toContain('#24513F');
   });
 });

@@ -4,13 +4,14 @@ import { Notice } from '@/components/ui/feedback';
 import { HomeBand } from '@/features/home/components/home-band';
 import type { Band } from '@/features/home/plan-sections';
 import { PRAYER_ORDER, type PrayerKey, type RoleTodayStatus } from '@/features/staff/attendance';
+import type { DueTimes } from '@/features/staff/prayer-due';
 import { AttendanceArcade } from '@/features/staff/components/attendance-arcade';
 import { AttendanceDetails } from '@/features/staff/components/attendance-details';
 import type { AttendanceTexts } from '@/features/staff/components/attendance-month';
 import type { Locale } from '@/i18n/config';
 
 /** Who leads and serves the masjid today, as a board with one row for each. Null means the records cannot be read. */
-export async function StaffAttendanceSection({ band, staff, locale }: { band: Band; staff: RoleTodayStatus[] | null; locale: Locale }) {
+export async function StaffAttendanceSection({ band, staff, due, locale }: { band: Band; staff: RoleTodayStatus[] | null; due: DueTimes; locale: Locale }) {
   const [t, tPrayers, tPages] = await Promise.all([
     getTranslations({ locale, namespace: 'staffAttendance' }),
     getTranslations({ locale, namespace: 'prayers' }),
@@ -20,6 +21,7 @@ export async function StaffAttendanceSection({ band, staff, locale }: { band: Ba
     details: t('details'),
     present: t('present'),
     absent: t('absent'),
+    later: t('later'),
     month: t('month'),
     year: t('year'),
     totals: t('totals'),
@@ -32,6 +34,8 @@ export async function StaffAttendanceSection({ band, staff, locale }: { band: Ba
     reportFailed: tPages('downloadFailed'),
     prayers: Object.fromEntries(PRAYER_ORDER.map((prayer) => [prayer, tPrayers(prayer)])) as Record<PrayerKey, string>
   };
+
+  const words = { Present: texts.present, Absent: texts.absent, Later: texts.later };
 
   return (
     <HomeBand band={band}>
@@ -46,7 +50,7 @@ export async function StaffAttendanceSection({ band, staff, locale }: { band: Ba
                   <h3 className="text-heading"><Words>{member.staffName}</Words></h3>
                   <AttendanceDetails role={member.role} heading={`${t(`roles.${member.role}`)} — ${member.staffName}`} locale={locale} texts={texts} />
                 </div>
-                <AttendanceArcade prayers={member.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} />
+                <AttendanceArcade prayers={member.prayers} dateKey={member.dateKey} due={due} renderedAt={Date.now()} names={texts.prayers} words={words} />
               </li>
             ))}
           </ul>

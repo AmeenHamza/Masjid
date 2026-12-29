@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -36,6 +37,16 @@ function setUp(settings: Record<string, string>) {
 const preview = (settings: Record<string, string> = {}) => setUp({ VERCEL_ENV: 'preview', TEST_MONGO_URI: server.uri, ...settings });
 const collection = (name: string) => client.useDb('masjid_test').collection(name);
 const databaseNames = async () => (await client.db!.admin().listDatabases()).databases.map((entry) => entry.name);
+
+describe('before every build', () => {
+  it.each(['production', 'preview'])('forgets the records stored by an earlier build (%s)', async (environment) => {
+    const stored = '.next/cache/fetch-cache/record-of-an-earlier-build';
+    mkdirSync('.next/cache/fetch-cache', { recursive: true });
+    writeFileSync(stored, '{}');
+    await setUp({ VERCEL_ENV: environment, TEST_MONGO_URI: environment === 'preview' ? server.uri : '' });
+    expect(existsSync(stored)).toBe(false);
+  });
+});
 
 describe('preview database setup', () => {
   it('fills an empty database once, then changes nothing', async () => {

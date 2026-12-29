@@ -15,8 +15,8 @@ export async function ProjectProgress({ project, locale, isShort = false }: Prop
   return (
     <div className="mt-auto">
       {percent === null ? <div className="h-[3px] bg-line-strong" /> : (
-        <div role="progressbar" aria-label={project.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={done} className={`border-b-[3px] border-line-strong bg-sunken ${isShort ? 'h-2' : 'h-3'}`}>
-          <div className="draw-in h-full bg-brand" style={{ width: `${done}%` }} />
+        <div role="progressbar" aria-label={project.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={done} className={`draw-in border-b-[3px] border-line-strong bg-sunken ${isShort ? 'h-2' : 'h-3'}`}>
+          <div className="h-full bg-brand" style={{ width: `${done}%` }} />
         </div>
       )}
       <div className={`flex flex-wrap justify-between gap-x-8 ${isShort ? 'pt-2 text-sm' : 'pt-3.5'}`}>

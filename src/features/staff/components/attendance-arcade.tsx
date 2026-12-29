@@ -1,23 +1,41 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { SmallArch } from '@/features/home/components/drawings';
 import { PRAYER_ORDER, type AttendanceStatus, type PrayerKey } from '@/features/staff/attendance';
+import { hideComingPrayers, type DueTimes, type ShownStatus } from '@/features/staff/prayer-due';
 
-type Props = { prayers: Record<PrayerKey, AttendanceStatus>; names: Record<PrayerKey, string>; present: string; absent: string };
+type Props = { prayers: Record<PrayerKey, AttendanceStatus>; dateKey: string; due: DueTimes; /** When the page was made. */ renderedAt: number; names: Record<PrayerKey, string>; words: Record<ShownStatus, string> };
 
-/** The five prayers of today as five doorways: filled with a tick when present, open with a cross when absent. */
-export function AttendanceArcade({ prayers, names, present, absent }: Props) {
+const MARKS = { Present: 'M22 54L32 64L51 42', Absent: 'M25 44L47 66M47 44L25 66' };
+const COLORS: Record<ShownStatus, string> = { Present: 'text-brand', Absent: 'text-danger', Later: 'text-soft' };
+const MINUTE_MS = 60_000;
+
+/** The five prayers of today as five doorways: filled with a tick when present, open with a cross when absent, and with the word "later" until its time has come. */
+export function AttendanceArcade({ prayers, dateKey, due, renderedAt, names, words }: Props) {
+  // The page is stored, so the browser looks at the clock itself.
+  const [now, setNow] = useState(renderedAt);
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    update();
+    const timer = window.setInterval(update, MINUTE_MS / 4);
+    return () => window.clearInterval(timer);
+  }, []);
+  const shown = hideComingPrayers(prayers, dateKey, due, now);
+
   return (
     <dl className="flex gap-1.5 text-center text-sm sm:gap-2">
       {PRAYER_ORDER.map((prayer) => {
-        const isPresent = prayers[prayer] === 'Present';
+        const status = shown[prayer];
         return (
-          <div key={prayer} className="flex min-w-0 flex-1 flex-col-reverse gap-1.5 sm:w-16 sm:flex-none">
+          <div key={prayer} data-status={status} className="flex min-w-0 flex-1 flex-col-reverse gap-1.5 sm:w-16 sm:flex-none">
             <dt>{names[prayer]}</dt>
-            <dd className={isPresent ? 'text-brand' : 'text-danger'}>
+            <dd className={`relative ${COLORS[status]}`}>
               <svg aria-hidden="true" viewBox="0 0 72 82" className="mx-auto h-16 w-auto max-w-full">
-                <SmallArch isFilled={isPresent} />
-                <path d={isPresent ? 'M22 54L32 64L51 42' : 'M25 44L47 66M47 44L25 66'} fill="none" strokeWidth="6" className={isPresent ? 'stroke-on-brand' : 'stroke-current'} />
+                <SmallArch isFilled={status === 'Present'} isFaint={status === 'Later'} />
+                {status === 'Later' ? null : <path d={MARKS[status]} fill="none" strokeWidth="6" className={status === 'Present' ? 'stroke-on-brand' : 'stroke-current'} />}
               </svg>
-              <span className="sr-only">{isPresent ? present : absent}</span>
+              <span className={status === 'Later' ? 'absolute inset-x-0 bottom-2.5' : 'sr-only'}>{words[status]}</span>
             </dd>
           </div>
         );

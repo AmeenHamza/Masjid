@@ -1,29 +1,30 @@
 import { startPdf, type PdfPage } from '@/features/reports/pdf-page';
 import { escapeHtml, printPage } from '@/features/reports/print-page';
 import type { ReportSettings } from '@/features/reports/use-report-settings';
-import { PRAYER_ORDER, type AttendanceStatus, type StaffAttendanceMonth } from '@/features/staff/attendance';
+import { PRAYER_ORDER } from '@/features/staff/attendance';
+import { countAbsent, type ShownMonth, type ShownStatus } from '@/features/staff/prayer-due';
 import { formatDate, getMonthName } from '@/lib/calculations';
 
 const PRAYER_NAMES = ['Fajr', 'Zohar', 'Asr', 'Maghrib', 'Isha'];
-const COLORS: Record<AttendanceStatus, [number, number, number]> = { Present: [4, 120, 87], Absent: [190, 18, 60] };
+const COLORS: Record<ShownStatus, [number, number, number]> = { Present: [4, 120, 87], Absent: [190, 18, 60], Later: [80, 90, 92] };
 const BLACK: [number, number, number] = [0, 0, 0];
 const NOTHING = 'No attendance found for this month.';
 const LINE = 6;
 
-type Cell = { text: string; status?: AttendanceStatus };
+type Cell = { text: string; status?: ShownStatus };
 
-const getTitle = (month: StaffAttendanceMonth) => `${month.role} Monthly Attendance${month.staffName ? ` - ${month.staffName}` : ''}`;
-const getPeriod = (month: StaffAttendanceMonth) => `${getMonthName(month.month)} ${month.year}`;
-const getSummaryTitle = (month: StaffAttendanceMonth) => `Monthly Summary (Total Days: ${month.summary.daysCounted})`;
+const getTitle = (month: ShownMonth) => `${month.role} Monthly Attendance${month.staffName ? ` - ${month.staffName}` : ''}`;
+const getPeriod = (month: ShownMonth) => `${getMonthName(month.month)} ${month.year}`;
+const getSummaryTitle = (month: ShownMonth) => `Monthly Summary (Total Days: ${month.summary.daysCounted})`;
 
-function getSummaryRows({ summary }: StaffAttendanceMonth): Cell[][] {
+function getSummaryRows(month: ShownMonth): Cell[][] {
   return (['Present', 'Absent'] as const).map((status) => [
     { text: status },
-    ...PRAYER_ORDER.map((prayer) => ({ text: String(status === 'Present' ? summary[prayer] : summary.daysCounted - summary[prayer]), status }))
+    ...PRAYER_ORDER.map((prayer) => ({ text: String(status === 'Present' ? month.summary[prayer] : countAbsent(month, prayer)), status }))
   ]);
 }
 
-const getDayRows = ({ days }: StaffAttendanceMonth): Cell[][] =>
+const getDayRows = ({ days }: ShownMonth): Cell[][] =>
   days.map((day) => [{ text: formatDate(day.dateKey) }, ...PRAYER_ORDER.map((prayer) => ({ text: day.prayers[prayer], status: day.prayers[prayer] }))]);
 
 function buildHtmlTable(rows: Cell[][]) {
@@ -31,7 +32,7 @@ function buildHtmlTable(rows: Cell[][]) {
   return `<table><thead><tr><th></th>${PRAYER_NAMES.map((name) => `<th>${name}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${cells(row)}</tr>`).join('')}</tbody></table>`;
 }
 
-export function printAttendance(settings: ReportSettings, month: StaffAttendanceMonth) {
+export function printAttendance(settings: ReportSettings, month: ShownMonth) {
   const days = month.days.length ? buildHtmlTable(getDayRows(month)) : `<p>${NOTHING}</p>`;
   printPage({ settings, title: getTitle(month), lines: [getPeriod(month)], body: `<h2>${getSummaryTitle(month)}</h2>${buildHtmlTable(getSummaryRows(month))}<h2>Daily Attendance Detail</h2>${days}` });
 }
@@ -59,7 +60,7 @@ function drawTable(page: PdfPage, title: string, rows: Cell[][]) {
   page.y += 6;
 }
 
-export async function downloadAttendancePdf(settings: ReportSettings, month: StaffAttendanceMonth) {
+export async function downloadAttendancePdf(settings: ReportSettings, month: ShownMonth) {
   const page = await startPdf(settings, getTitle(month), getPeriod(month));
   drawTable(page, getSummaryTitle(month), getSummaryRows(month));
   drawTable(page, 'Daily Attendance Detail', month.days.length ? getDayRows(month) : [[{ text: NOTHING }]]);

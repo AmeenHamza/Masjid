@@ -15,6 +15,7 @@ vi.mock('@/features/prayer-times/server/sun-times', () => ({ getMaghribTime: asy
 
 import * as contentApi from '@/app/api/admin/home-content/[part]/route';
 import * as historyApi from '@/app/api/admin/history/route';
+import { GET as getAttendance } from '@/app/api/public/staff-attendance/route';
 import * as visibilityApi from '@/app/api/admin/visibility/route';
 import { AdminUser } from '@/features/auth/models/AdminUser';
 import { authCookieName } from '@/features/auth/server/session';
@@ -59,6 +60,17 @@ async function becomeUserWith(...permissions: string[]) {
 
 const donate = { easypaisaTitle: 'Test Masjid', easypaisaNumber: '0300 0000000' };
 
+describe('attendance of today for visitors', () => {
+  it('sends "later" for prayers still to come, although all are saved', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-29T02:00:00+05:00') });
+    const response = await read(await getAttendance());
+    vi.useRealTimers();
+    expect(response.status).toBe(200);
+    expect(response.body.roles.length).toBeGreaterThan(0);
+    for (const role of response.body.roles) expect(new Set(Object.values(role.prayers))).toEqual(new Set(['Later']));
+  });
+});
+
 describe('who may write what', () => {
   it('lets an admin with the permission write the texts, and nobody else', async () => {
     await becomeUserWith('home-content:edit', 'home-content:view');
@@ -85,7 +97,8 @@ describe('who may write what', () => {
 
   it('refuses unknown parts, unknown days and wrong numbers', async () => {
     expect((await get('nonsense')).status).toBe(404);
-    expect((await save('islamic-date', { hijriOffset: 3 })).status).toBe(400);
+    expect((await save('islamic-date', { hijriOffset: 3, hijriMonth: '1448-07' })).status).toBe(400);
+    expect((await save('islamic-date', { hijriOffset: 1, hijriMonth: '1448-13' })).status).toBe(400);
     expect((await save('visit', { mapUrl: 'javascript:alert(1)' })).status).toBe(400);
     expect((await save('madrasa', { textEn: 'A', linkUrl: 'javascript:alert(1)' })).status).toBe(400);
     const wrong = await save('donate', { ...donate, easypaisaNumber: '12345' });
@@ -134,9 +147,9 @@ describe('what the Home page shows', () => {
   });
 
   it('moves the Islamic date by the saved days', async () => {
-    expect((await getHomeData('en')).hijriOffset).toBe(0);
-    await save('islamic-date', { hijriOffset: -1 });
-    expect((await getHomeData('en')).hijriOffset).toBe(-1);
+    expect((await getHomeData('en')).hijri).toBeNull();
+    await save('islamic-date', { hijriOffset: -1, hijriMonth: '1448-07' });
+    expect((await getHomeData('en')).hijri).toEqual({ hijriOffset: -1, hijriMonth: '1448-07' });
   });
 
   it('follows the saved order, which an old hidden list does not touch', async () => {

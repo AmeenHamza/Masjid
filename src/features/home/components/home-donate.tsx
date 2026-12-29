@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { Words } from '@/features/content/components/words';
 import { CopyButton } from '@/features/home/components/copy-button';
-import { ArchLine, Lantern } from '@/features/home/components/drawings';
+import { ArchLine, DoorwayLine, Lantern } from '@/features/home/components/drawings';
 import { HomeBand } from '@/features/home/components/home-band';
 import { SampleText } from '@/features/home/components/sample-text';
 import { groupNumber, listDonationMethods } from '@/features/home/donation-methods';
@@ -18,8 +18,9 @@ export async function HomeDonate({ band, content: { values, isSample }, locale }
 
   return (
     <HomeBand band={band}>
-      <div className="relative mx-auto max-w-4xl pt-44 sm:px-14 md:pt-56">
-        <ArchLine className="absolute inset-x-0 top-0 h-full w-full text-gold max-sm:h-48" />
+      <div className="relative mx-auto max-w-4xl pt-52 sm:px-14 sm:pb-6 md:pt-56">
+        <ArchLine isClosed className="absolute inset-x-0 top-0 h-44 w-full text-gold sm:hidden" />
+        <DoorwayLine className="absolute inset-x-0 top-0 h-full w-full text-gold max-sm:hidden" />
         <Lantern className="absolute start-1/2 top-3 h-28 -translate-x-1/2 text-gold md:top-4 md:h-40 rtl:translate-x-1/2" />
         <div className="text-center">
           <h2 className="reveal text-title">{t('donateHeading')}</h2>

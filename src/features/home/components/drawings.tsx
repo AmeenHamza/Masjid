@@ -3,11 +3,27 @@ import type { Service } from '@/features/home-content/parts';
 
 const HEAD = 'C0 44 7 42 8 35C9 26 18 25 21 18C24 10 31 8 35 0C39 8 46 10 49 18C52 25 61 26 62 35C63 42 70 44 70 52';
 
-/** The outline of an arch, stretched to the size of its box. */
-export function ArchLine({ className = '' }: { className?: string }) {
+/** The outline of an arch in one line, stretched to the size of its box. Closed, it stands on a floor. */
+export function ArchLine({ className = '', isClosed = false }: { className?: string; isClosed?: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="-1 -1 72 102" preserveAspectRatio="none" className={`trace ${className}`} fill="none" stroke="currentColor" strokeWidth="2">
-      <path pathLength="1" vectorEffect="non-scaling-stroke" d={`M0 100V52${HEAD}V100`} />
+    <svg aria-hidden="true" viewBox="-1 -1 72 102" preserveAspectRatio="none" className={className} fill="none" stroke="currentColor" strokeWidth="2">
+      <path vectorEffect="non-scaling-stroke" d={`M0 ${isClosed ? 100 : 101}V52${HEAD}V${isClosed ? '100Z' : '101'}`} />
+    </svg>
+  );
+}
+
+/** The line of a doorway of any length: its top keeps this height, so the words inside never meet the line. */
+const TOP_HEIGHT = 320;
+
+export function DoorwayLine({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" className={`overflow-visible ${className}`} fill="none" stroke="currentColor" strokeWidth="2">
+      <svg width="100%" height={TOP_HEIGHT} viewBox="0 0 70 52" preserveAspectRatio="none" overflow="visible">
+        <path vectorEffect="non-scaling-stroke" d={`M0 52${HEAD}`} />
+      </svg>
+      <line x1="0" x2="0" y1={TOP_HEIGHT - 1} y2="100%" />
+      <line x1="100%" x2="100%" y1={TOP_HEIGHT - 1} y2="100%" />
+      <line x1="0" x2="100%" y1="100%" y2="100%" strokeLinecap="square" />
     </svg>
   );
 }
@@ -25,8 +41,8 @@ export function LatticeArch({ className = '' }: { className?: string }) {
 }
 
 /** One doorway of the attendance board. */
-export function SmallArch({ isFilled }: { isFilled: boolean }) {
-  return <path d={`M1 78V52${HEAD}V78Z`} transform="translate(1 1) scale(.97)" fill={isFilled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="3" />;
+export function SmallArch({ isFilled, isFaint = false }: { isFilled: boolean; isFaint?: boolean }) {
+  return <path d={`M1 78V52${HEAD}V78Z`} transform="translate(1 1) scale(.97)" fill={isFilled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={isFaint ? 1.5 : 3} />;
 }
 
 /** A lamp hanging from the top of an arch. */

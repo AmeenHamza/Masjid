@@ -6,12 +6,13 @@ import { Field, Select } from '@/components/ui/control';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, Loading, Notice } from '@/components/ui/feedback';
 import { useReportSettings } from '@/features/reports/use-report-settings';
-import { PRAYER_ORDER, type PrayerKey, type StaffAttendanceMonth, type StaffRole } from '@/features/staff/attendance';
+import { PRAYER_ORDER, type PrayerKey, type StaffRole } from '@/features/staff/attendance';
+import { countAbsent, type ShownMonth } from '@/features/staff/prayer-due';
 import { AttendanceMarks } from '@/features/staff/components/attendance-marks';
 import type { Locale } from '@/i18n/config';
 import { formatDate, formatMonthName, getCurrentPeriod } from '@/lib/calculations';
 
-export type AttendanceTexts = Record<'details' | 'present' | 'absent' | 'month' | 'year' | 'totals' | 'none' | 'loading' | 'recordsUnavailable' | 'print' | 'download' | 'close' | 'reportFailed', string> & { prayers: Record<PrayerKey, string> };
+export type AttendanceTexts = Record<'details' | 'present' | 'absent' | 'later' | 'month' | 'year' | 'totals' | 'none' | 'loading' | 'recordsUnavailable' | 'print' | 'download' | 'close' | 'reportFailed', string> & { prayers: Record<PrayerKey, string> };
 
 export type AttendanceMonthProps = { role: StaffRole; heading: string; locale: Locale; texts: AttendanceTexts; onClose: () => void };
 
@@ -21,7 +22,7 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 export function AttendanceMonth({ role, heading, locale, texts, onClose }: AttendanceMonthProps) {
   const getSettings = useReportSettings();
   const [{ month, year }, setPeriod] = useState(() => getCurrentPeriod());
-  const [data, setData] = useState<StaffAttendanceMonth | null | 'loading'>('loading');
+  const [data, setData] = useState<ShownMonth | null | 'loading'>('loading');
   const [reportFailed, setReportFailed] = useState(false);
 
   useEffect(() => {
@@ -83,7 +84,7 @@ export function AttendanceMonth({ role, heading, locale, texts, onClose }: Atten
   );
 }
 
-function MonthDays({ month, locale, texts }: { month: StaffAttendanceMonth; locale: Locale; texts: AttendanceTexts }) {
+function MonthDays({ month, locale, texts }: { month: ShownMonth; locale: Locale; texts: AttendanceTexts }) {
   const { days, summary } = month;
   return (
     <>
@@ -93,7 +94,7 @@ function MonthDays({ month, locale, texts }: { month: StaffAttendanceMonth; loca
           <div key={prayer} className="bg-sunken py-2">
             <dt>{texts.prayers[prayer]}</dt>
             <dd className="font-semibold text-brand"><span className="sr-only">{texts.present}: </span>✓ {summary[prayer]}</dd>
-            <dd className="font-semibold text-danger"><span className="sr-only">{texts.absent}: </span>✕ {summary.daysCounted - summary[prayer]}</dd>
+            <dd className="font-semibold text-danger"><span className="sr-only">{texts.absent}: </span>✕ {countAbsent(month, prayer)}</dd>
           </div>
         ))}
       </dl>
@@ -101,7 +102,7 @@ function MonthDays({ month, locale, texts }: { month: StaffAttendanceMonth; loca
         {days.map((day) => (
           <li key={day.dateKey} className="gap-4 py-3 sm:grid sm:grid-cols-[9rem_1fr] sm:items-center">
             <p className="mb-1 font-semibold sm:mb-0">{formatDate(day.dateKey, locale === 'ur' ? { locale: 'ur-PK' } : {})}</p>
-            <AttendanceMarks prayers={day.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} />
+            <AttendanceMarks prayers={day.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} later={texts.later} />
           </li>
         ))}
       </ul>

@@ -23,9 +23,8 @@ export function PalmShape() {
 /** The sky alone, for the Urdu page, where the wall is made of the prayer times themselves. */
 export function SkyPicture() {
   return (
-    <div aria-hidden="true" className="absolute inset-0">
-      <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 h-full w-full"><SkyGradient end={1.8} /><rect width="1" height="1" fill="url(#sky)" /></svg>
-      <div className="sky-orb-disc" />
+    <div aria-hidden="true" className="sky-space sky-space-low absolute inset-0">
+      <Sky end={1.8} />
       <svg viewBox="-110 -295 230 230" className="absolute bottom-0 start-[4%] h-56 max-md:hidden"><g className="sky-palm"><PalmShape /></g></svg>
     </div>
   );
@@ -41,19 +40,27 @@ export function FloorPicture() {
 }
 
 /** On the low Urdu sky the bright colour ends below the picture, so white letters stay easy to read. */
-const SkyGradient = ({ end = 1 }: { end?: number }) => (
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2={end}>
-      <stop className="sky-top" offset="0" />
-      <stop className="sky-low" offset="0.72" />
-    </linearGradient>
-  </defs>
+const Sky = ({ end = 1 }: { end?: number }) => (
+  <>
+    <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2={end}>
+          <stop className="sky-top" offset="0" />
+          <stop className="sky-low" offset="0.72" />
+        </linearGradient>
+      </defs>
+      <rect width="1" height="1" fill="url(#sky)" />
+    </svg>
+    <div className="sky-orb" />
+  </>
 );
 
 /** The masjid's courtyard, drawn small enough to be part of the page. */
 export function CourtyardPicture() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 1280 760" preserveAspectRatio="xMaxYMax slice" className="absolute inset-x-0 bottom-32 top-0 h-[calc(100%-8rem)] w-full md:bottom-0 md:h-full">
+    <div aria-hidden="true" className="sky-space absolute inset-x-0 bottom-32 top-0 md:bottom-0">
+    <Sky />
+    <svg viewBox="0 0 1280 760" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full">
       <defs>
         <pattern id="merlon" width="32" height="34" patternUnits="userSpaceOnUse" y="406">
           <path className="sky-wall" d="M3 34V18C3 11 13 12 16 1C19 12 29 11 29 18V34Z" />
@@ -64,9 +71,6 @@ export function CourtyardPicture() {
         <path id="arch" d={ARCH} />
         <g id="palm"><PalmShape /></g>
       </defs>
-      <SkyGradient />
-      <rect width="1280" height="760" fill="url(#sky)" />
-      <circle className="sky-orb" r="38" />
       <rect y="406" width="1280" height="34" fill="url(#merlon)" />
       <rect className="sky-wall" y="438" width="1280" height="180" />
       <rect y="446" width="1280" height="4" fill="#4D6067" opacity="0.25" />
@@ -78,5 +82,6 @@ export function CourtyardPicture() {
       <g className="sky-palm"><use href="#palm" x="1010" y="640" /></g>
       <g className="sky-palm"><use href="#palm" x="1190" y="668" /></g>
     </svg>
+    </div>
   );
 }

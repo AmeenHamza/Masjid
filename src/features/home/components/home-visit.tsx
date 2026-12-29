@@ -19,7 +19,7 @@ export async function HomeVisit({ locale, site, mapUrl }: Props) {
       <div className="far-below relative">
         <div aria-hidden="true" className="night-stars absolute inset-x-0 top-0 h-24 md:start-[58%] md:h-full" />
         <svg aria-hidden="true" viewBox="0 0 60 60" className="absolute end-[--gutter] top-9 h-14 fill-gold md:top-20 md:h-28"><path d="M38 4A26 26 0 1 0 56 40A21 21 0 1 1 38 4Z" /></svg>
-        <address className="gutter relative pb-10 pt-28 not-italic md:pt-28">
+        <address className="gutter relative pb-16 pt-28 not-italic md:pb-24">
           <h2 className="reveal max-w-[16ch] text-title md:max-w-[20ch]">{t('visitHeading')}</h2>
           <p className="mt-7 text-subheading">{site.name}</p>
           <p className="mt-1 text-lg">{site.address}</p>

@@ -469,6 +469,7 @@
     "topic": "Subject",
     "homeOrder": "Order of Home",
     "hijriOffset": "Days added to the Islamic date",
+    "hijriMonth": "Month of this correction",
     "mapUrl": "Google Maps link",
     "bankName": "Bank name",
     "bankTitle": "Name on the bank account",
@@ -651,6 +652,7 @@
     "details": "Whole month",
     "present": "Present",
     "absent": "Absent",
+    "later": "Later",
     "roles": {
       "Imam": "Imam",
       "Muazzin": "Muazzin",
@@ -893,7 +895,7 @@
     "islamicToday": "What is the Islamic date today?",
     "islamic-date": {
       "title": "Islamic date",
-      "note": "The date is calculated and can differ from the moon sighted here. Choose the right one; all following days move with it."
+      "note": "The date follows when the crescent can be seen from Karachi. A month can still begin a day earlier or later. Choose the right date of today; it stays right until this month ends, and the next month is calculated again."
     },
     "madrasa": {
       "title": "Madrasa",

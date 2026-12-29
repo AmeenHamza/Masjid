@@ -9,12 +9,8 @@
   --sky-low: #ddedf0;
   --sky-ink: 16 40 44;
   --sky-orb: #fffdf2;
-  --sky-climb: 330px;
-  /* Below the horizon it sinks equally far on every screen, so that it never shows through the gaps of the wall. */
   --sun-up: max(0, var(--sun-height, 1));
   --sun-down: min(0, var(--sun-height, 1));
-  --sky-orb-y: calc(426px - var(--sun-up) * var(--sky-climb) - var(--sun-down) * 360px);
-  --sky-disc-top: calc(84% - var(--sun-up) * 62% - var(--sun-down) * 110%);
   --sky-lit: #3e6a5b;
   --sky-shade: #fff;
   --sky-shade-opacity: 0;
@@ -76,8 +72,9 @@
   --sky-low: #123b3d;
   --sky-ink: 255 255 255;
   --sky-orb: #e8eef0;
-  --sky-orb-y: 130px;
-  --sky-disc-top: 24%;
+  /* The moon stands high, whatever the sun does. */
+  --sun-up: 0.94;
+  --sun-down: 0;
   --sky-lit: #8fe0b8;
   --sky-shade: #06151b;
   --sky-shade-opacity: 0.56;
@@ -96,18 +93,29 @@
   stop-color: var(--sky-low);
 }
 
-.sky-orb {
-  fill: var(--sky-orb);
-  transform: translate(var(--sky-orb-x, 930px), var(--sky-orb-y));
+/*
+ * The way of the sun and the moon. It ends below the menu, and it runs beside
+ * the headline (on phones between the headline and the wall), so neither ever
+ * lies over words. The wall is part of a picture that grows with the screen, so
+ * its upper edge is worked out from the size of the sky.
+ */
+.sky-space {
+  container-type: size;
+  --orb: 76px;
+  --orb-ceiling: 116px;
+  --orb-horizon: calc(100cqh - max(27.66cqw, 46.58cqh) - var(--orb) * 0.25);
 }
 
-/* The Urdu sky has no fixed picture size, so its sun is placed in parts of the height. */
-.sky-orb-disc {
+.sky-space-low {
+  --orb-horizon: calc(100cqh - 60px);
+}
+
+.sky-orb {
   position: absolute;
-  inset-inline-end: 74%;
-  top: var(--sky-disc-top);
-  width: 76px;
-  height: 76px;
+  inset-inline-end: var(--orb-end, 9%);
+  top: calc(var(--orb-horizon) - var(--sun-up) * (var(--orb-horizon) - var(--orb-ceiling)) - var(--sun-down) * 480px);
+  width: var(--orb);
+  height: var(--orb);
   border-radius: 999px;
   background: var(--sky-orb);
 }
@@ -142,26 +150,16 @@
   opacity: var(--sky-shade-opacity);
 }
 
-/* Narrow screens show the right part of the picture: the sun moves in, and the moon goes below the text. */
 @media (max-width: 767px) {
-  :root {
-    --sky-orb-x: 1130px;
+  .sky-space {
+    --orb: 44px;
+    --orb-ceiling: 300px;
+    --orb-end: 58%;
   }
 
-  .sky-orb-disc {
-    inset-inline-end: 4%;
-    margin-top: 12%;
-    width: 44px;
-    height: 44px;
-  }
-
-  /* The letters fill the upper part, so the sun climbs less here. */
-  :root {
-    --sky-climb: 90px;
-  }
-
-  [data-scene='isha'] {
-    --sky-orb-y: 372px;
+  .sky-space-low {
+    --orb-ceiling: 256px;
+    --orb-end: 6%;
   }
 }
 
@@ -169,7 +167,6 @@
   .sky-top,
   .sky-low,
   .sky-orb,
-  .sky-orb-disc,
   .sky-wall,
   .sky-lit,
   .sky-shade,
