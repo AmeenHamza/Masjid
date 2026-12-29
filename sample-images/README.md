@@ -1,10 +1,11 @@
 # Sample images
 
-SAMPLE DATA. These three pictures were made with AI for the client preview. They are not photos of the masjid.
+SAMPLE DATA. The first three pictures were made with AI for the client preview, the last one is a drawing. They are not photos of the masjid.
 
 - `sample-courtyard.jpg`
 - `sample-prayer-hall.jpg`
 - `sample-madrasa.jpg`
+- `sample-foundation-stone.jpg`
 
 They are not part of the site: this folder is outside `public/`. The Vercel **Preview** build and `npm run dev:memory` copy them to `public/sample/` (ignored by git). A Production build removes that folder, so there the address `/sample/...` does not exist. They are never sent to Cloudinary.
 

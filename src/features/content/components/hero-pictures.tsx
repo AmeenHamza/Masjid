@@ -3,6 +3,7 @@ import { HeroSlider } from '@/features/content/components/hero-slider';
 import { SampleNote } from '@/features/content/components/sample-note';
 import { readTitle, writtenIn } from '@/features/content/written-words';
 import { Picture } from '@/features/public-site/components/picture';
+import type { Band } from '@/features/home/plan-sections';
 import type { Locale } from '@/i18n/config';
 
 export type Slide = { title: string; subtitle?: string; imageUrl: string; linkUrl?: string };
@@ -12,12 +13,12 @@ const MAX_SLIDES = 8;
 const safeLink = (url?: string) => (/^(https?:\/\/|\/(?![\/\\]))/i.test(url ?? '') ? url : undefined);
 
 /** The Hero Slides of the admin panel, across the whole width. */
-export async function HeroPictures({ slides, locale }: { slides: Slide[]; locale: Locale }) {
+export async function HeroPictures({ band, slides, locale }: { band: Band; slides: Slide[]; locale: Locale }) {
   const t = await getTranslations({ locale, namespace: 'home' });
   const shown = slides.slice(0, MAX_SLIDES);
 
   return (
-    <section aria-label={t('pictures')}>
+    <section aria-label={t('pictures')} className={band.hasRoomBelow ? 'pb-36 md:pb-56' : 'pb-16'}>
       <HeroSlider
         texts={{ previous: t('previousPicture'), next: t('nextPicture') }}
         slides={shown.map((slide, index) => {

@@ -1,10 +1,10 @@
-const ARCH = 'M0 130V52C0 44 7 42 8 35C9 26 18 25 21 18C24 10 31 8 35 0C39 8 46 10 49 18C52 25 61 26 62 35C63 42 70 44 70 52V130Z';
+export const ARCH = 'M0 130V52C0 44 7 42 8 35C9 26 18 25 21 18C24 10 31 8 35 0C39 8 46 10 49 18C52 25 61 26 62 35C63 42 70 44 70 52V130Z';
 const ARCHES = Array.from({ length: 12 }, (_, index) => 60 + index * 100);
 /** Doorways; the other arches have a lattice screen. */
 const DOORS = [360, 660, 960];
 const FLOOR_LINES = 'M640 608V760M520 608L400 760M400 608L160 760M280 608L-80 760M160 608L-320 760M760 608L880 760M880 608L1120 760M1000 608L1360 760M1120 608L1600 760';
 
-function PalmShape() {
+export function PalmShape() {
   return (
     <>
       <path d="M-6 0C-4 -70 -7 -130 2 -190L10 -190C6 -130 9 -70 10 0Z" fill="#6B5644" />

@@ -6,7 +6,7 @@ import { RequestError } from '@/server/request-error';
 export const runtime = 'nodejs';
 
 /** The sections with a picture or video field. */
-const UPLOAD_SECTIONS: Section[] = ['projects', 'gallery', 'hero-slides', 'settings'];
+const UPLOAD_SECTIONS: Section[] = ['projects', 'gallery', 'hero-slides', 'settings', 'home-content'];
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // allow up to 50MB for video uploads
 

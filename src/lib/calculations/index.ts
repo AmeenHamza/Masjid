@@ -10,3 +10,4 @@ export * from './shop-balances';
 export * from './families';
 export * from './rent-ledger';
 export * from './projects';
+export * from './hijri';

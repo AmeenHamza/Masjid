@@ -12,6 +12,8 @@ import { FitrahRecord } from '../../src/features/ramadan/models/FitrahRecord';
 import { RamadanDonation } from '../../src/features/ramadan/models/RamadanDonation';
 import { RamadanExpense } from '../../src/features/ramadan/models/RamadanExpense';
 import { ShopRecord } from '../../src/features/shops/models/ShopRecord';
+import { ATTENDANCE_FIELDS } from '../../src/features/staff/attendance';
+import { StaffRecord } from '../../src/features/staff/models/StaffRecord';
 import { calculateRentMonth, getCurrentPeriod, getPreviousPeriod, getTodayKey, type Period } from '../../src/lib/calculations';
 
 export const SAMPLE_ADMIN = { email: 'admin@example.test', password: 'local-sample-only' };
@@ -71,6 +73,19 @@ export const SAMPLE_COLLECTIONS: Array<{ model: Model<any>; records: () => objec
       { title: 'Sample: prayer hall', mediaType: 'image', url: '/sample/sample-prayer-hall.jpg', caption: 'Made-up picture', order: 2 },
       { title: 'Sample: madrasa', mediaType: 'image', url: '/sample/sample-madrasa.jpg', caption: 'Made-up picture', order: 3 }
     ]
+  },
+  {
+    model: StaffRecord,
+    records: () => [
+      { staffName: 'Sample Imam', role: 'Imam', absent: '' },
+      { staffName: 'Sample Muazzin', role: 'Muazzin', absent: 'asrAttendance' },
+      { staffName: 'Sample Khadim', role: 'Khadim', absent: '' }
+    ].map(({ absent, ...member }) => ({
+      ...member,
+      dateKey: getTodayKey(),
+      note: 'Made-up attendance',
+      ...Object.fromEntries(Object.values(ATTENDANCE_FIELDS).map((field) => [field, field === absent ? 'Absent' : 'Present']))
+    }))
   },
   {
     model: Announcement,

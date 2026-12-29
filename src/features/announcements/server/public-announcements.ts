@@ -2,7 +2,8 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { getDays, isRunning, type ShownAnnouncement, type StoredAnnouncement } from '@/features/announcements/announcement';
 import { Announcement } from '@/features/announcements/models/Announcement';
-import { loadOrNull, PUBLIC_CACHE_SECONDS } from '@/features/public-site/server/load-or-null';
+import { loadOrNull } from '@/features/public-site/server/load-or-null';
+import { publicCache } from '@/features/public-site/server/public-cache';
 import type { Locale } from '@/i18n/config';
 import { formatCurrency, getTodayKey } from '@/lib/calculations';
 import { connectToDatabase } from '@/server/db/connect';
@@ -18,7 +19,7 @@ const readRunning = unstable_cache(async (today: string) => {
     .select('-addedBy -createdAt -updatedAt')
     .lean<StoredAnnouncement[]>();
   return JSON.parse(JSON.stringify(items)) as StoredAnnouncement[];
-}, ['public-announcements'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-announcements'] });
+}, ['public-announcements'], publicCache('public-announcements'));
 
 /** Newest first. Nothing is shown while they cannot be read. */
 export async function getAnnouncements(locale: Locale): Promise<ShownAnnouncement[]> {

@@ -7,6 +7,7 @@ import {
   Hammer,
   HandCoins,
   History,
+  House,
   IdCard,
   Images,
   Landmark,
@@ -19,6 +20,7 @@ import {
   TrendingDown,
   TrendingUp,
   Users,
+  Wallet,
   type LucideIcon
 } from 'lucide-react';
 import { can, SECTIONS, type Access, type Section } from '@/features/auth/permissions';
@@ -42,10 +44,12 @@ export const adminLinks: AdminLink[] = [
   { href: '/admin/gallery', icon: Images, key: 'gallery', isAllowed: seen('gallery') },
   { href: '/admin/hero-slides', icon: GalleryHorizontal, key: 'heroSlides', isAllowed: seen('hero-slides') },
   { href: '/admin/announcements', icon: Megaphone, key: 'announcements', isAllowed: seen('announcements') },
+  { href: '/admin/home-content', icon: House, key: 'homeContent', isAllowed: seen('home-content') },
   { href: '/admin/notifications', icon: Bell, key: 'notifications', isAllowed: seen('notifications') },
   { href: '/admin/settings', icon: Settings, key: 'settings', isAllowed: seen('settings') },
   { href: '/admin/deleted-records', icon: Trash2, key: 'deletedRecords', isAllowed: (access) => SECTIONS.some((section) => can(access, section, 'restore')) },
   { href: '/admin/history', icon: History, key: 'history', isAllowed: seen('history') },
   { href: '/admin/users', icon: Users, key: 'users', isAllowed: (access) => access.isSuper },
+  { href: '/admin/donate-accounts', icon: Wallet, key: 'donateAccounts', isAllowed: (access) => access.isSuper },
   { href: '/admin/visibility', icon: Eye, key: 'visibility', isAllowed: (access) => access.isSuper }
 ];

@@ -35,6 +35,8 @@ and its records are not sent to browsers. The Income page is a summary of its
 own and also lists shop rent and donations; the Ramadan page also lists fitrah.
 Hide those too if those records must not be seen.
 
+The sections of Home can be hidden and moved there too, see `home-page.md`.
+
 ## New fields
 
 All additions are optional: `adminusers.accessLevel`, `.permissions`,

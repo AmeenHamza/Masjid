@@ -50,7 +50,7 @@ describe('sample pictures', () => {
   it('exist on previews and never on the live site', () => {
     const target = join(mkdtempSync(join(tmpdir(), 'sample-')), 'sample');
     expect(prepareSampleImages({ VERCEL_ENV: 'preview' }, target)).toBe(true);
-    expect(readdirSync(target)).toHaveLength(3);
+    expect(readdirSync(target)).toHaveLength(4);
     expect(prepareSampleImages({ VERCEL_ENV: 'production' }, target)).toBe(false);
     expect(existsSync(target)).toBe(false);
   });

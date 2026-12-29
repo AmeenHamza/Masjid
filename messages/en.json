@@ -149,7 +149,43 @@
     "allProjects": "All projects",
     "allPictures": "All pictures",
     "pictures": "Pictures",
-    "samplePictures": "Sample pictures. Real photos of the masjid will replace them."
+    "samplePictures": "Sample pictures. Real photos of the masjid will replace them.",
+    "sampleText": "Sample text. The masjid will write the real one.",
+    "sampleAccounts": "Sample only. Please do not send money: the real account numbers are not entered yet.",
+    "today": "Today",
+    "sunrise": "Sunrise",
+    "juma": "Juma prayer",
+    "newest": "Latest announcement",
+    "madrasaHeading": "Our madrasa",
+    "learnMore": "Learn more",
+    "askUs": "Visit or call us",
+    "otherProjects": "Other projects",
+    "donateHeading": "How to donate",
+    "donateText": "Send your donation to one of these accounts of the masjid. Please check the name before you send.",
+    "bank": "Bank transfer",
+    "easypaisa": "Easypaisa",
+    "jazzcash": "JazzCash",
+    "accountName": "Account name",
+    "accountNumber": "Account number",
+    "iban": "IBAN",
+    "mobileNumber": "Mobile number",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Please copy it by hand",
+    "historyHeading": "Our masjid",
+    "timeline": "Timeline",
+    "servicesHeading": "What happens here",
+    "visitHeading": "Come and pray with us",
+    "directions": "Get directions",
+    "call": "Call {phone}",
+    "opensMaps": "opens Google Maps",
+    "services": {
+      "prayers": "Prayers",
+      "madrasa": "Madrasa",
+      "nikah": "Nikah",
+      "gatherings": "Gatherings"
+    },
+    "sampleTextAndPicture": "Sample text and picture. The masjid will replace both."
   },
   "prayers": {
     "fajr": "Fajr",
@@ -237,10 +273,12 @@
       "shop-records": "Rent of every shop, month by month.",
       "projects": "Building work and other projects, with their progress.",
       "gallery": "Pictures and videos on the site.",
-      "hero-slides": "Large pictures on the Home page, below the projects.",
+      "hero-slides": "Large pictures on the Home page.",
       "announcements": "A strip or a window that visitors see between two dates.",
       "settings": "Name, address and reports of the whole site."
-    }
+    },
+    "homeContent": "Home Page Texts",
+    "donateAccounts": "Donation Accounts"
   },
   "auth": {
     "email": "Email",
@@ -428,7 +466,46 @@
     "buttonEn": "Button in English",
     "buttonUr": "Button in Urdu",
     "buttonLink": "Button opens",
-    "topic": "Subject"
+    "topic": "Subject",
+    "homeOrder": "Order of Home",
+    "hijriOffset": "Days added to the Islamic date",
+    "mapUrl": "Google Maps link",
+    "bankName": "Bank name",
+    "bankTitle": "Name on the bank account",
+    "bankAccount": "Bank account number",
+    "bankIban": "IBAN",
+    "easypaisaTitle": "Name on the Easypaisa account",
+    "easypaisaNumber": "Easypaisa number",
+    "jazzcashTitle": "Name on the JazzCash account",
+    "jazzcashNumber": "JazzCash number",
+    "noteEn": "Note in English",
+    "noteUr": "Note in Urdu",
+    "prayersEn": "Prayers in English",
+    "prayersUr": "Prayers in Urdu",
+    "madrasaEn": "Madrasa in English",
+    "madrasaUr": "Madrasa in Urdu",
+    "nikahEn": "Nikah in English",
+    "nikahUr": "Nikah in Urdu",
+    "gatheringsEn": "Gatherings in English",
+    "gatheringsUr": "Gatherings in Urdu",
+    "event1Year": "Timeline 1: year",
+    "event1En": "Timeline 1 in English",
+    "event1Ur": "Timeline 1 in Urdu",
+    "event2Year": "Timeline 2: year",
+    "event2En": "Timeline 2 in English",
+    "event2Ur": "Timeline 2 in Urdu",
+    "event3Year": "Timeline 3: year",
+    "event3En": "Timeline 3 in English",
+    "event3Ur": "Timeline 3 in Urdu",
+    "event4Year": "Timeline 4: year",
+    "event4En": "Timeline 4 in English",
+    "event4Ur": "Timeline 4 in Urdu",
+    "event5Year": "Timeline 5: year",
+    "event5En": "Timeline 5 in English",
+    "event5Ur": "Timeline 5 in Urdu",
+    "event6Year": "Timeline 6: year",
+    "event6En": "Timeline 6 in English",
+    "event6Ur": "Timeline 6 in Urdu"
   },
   "sections": {
     "prayer-times": "Prayer times",
@@ -451,7 +528,9 @@
     "visibility": "What Visitors See",
     "history": "Change History",
     "announcements": "Announcements",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "home-content": "Home page texts",
+    "donate-accounts": "Donation accounts"
   },
   "receiptSearch": {
     "title": "Search by Receipt No.",
@@ -520,7 +599,7 @@
     "pages": "Pages",
     "pagesNote": "A hidden page also disappears from the menu, from Home and from search engines. The Income page lists shop rent and donations too, and the Ramadan page lists fitrah.",
     "homeSections": "Parts of the Home page",
-    "homeNote": "These only change Home.",
+    "homeNote": "These only change Home. The arrows move a part up or down. A part without its real text stays hidden on the live site even when it is ticked.",
     "saved": "Saved. Visitors see the change right away.",
     "saveFailed": "This could not be saved. Please try again.",
     "parts": {
@@ -533,12 +612,21 @@
       "projects": "Projects",
       "gallery": "Gallery",
       "home-pictures": "Large pictures (Hero Slides)",
-      "home-prayer-times": "Prayer times",
-      "home-staff": "Staff attendance",
-      "home-totals": "Totals",
+      "home-prayer-times": "Prayer times (always first)",
+      "home-staff": "Imam, Muazzin and Khadim",
+      "home-totals": "Accounts",
       "home-projects": "Projects",
-      "home-gallery": "Gallery"
-    }
+      "home-gallery": "Gallery",
+      "home-today": "Today",
+      "home-madrasa": "Madrasa",
+      "home-donate": "How to donate",
+      "home-history": "Our masjid",
+      "home-services": "Services",
+      "home-visit": "Visit (always last)"
+    },
+    "moveUp": "Move {section} up",
+    "moveDown": "Move {section} down",
+    "moved": "{section} is now number {place}."
   },
   "notFound": {
     "title": "This page does not exist",
@@ -557,7 +645,7 @@
     "next": "Next"
   },
   "staffAttendance": {
-    "heading": "Today's staff attendance",
+    "heading": "Imam, Muazzin and Khadim today",
     "unavailable": "Attendance is not available right now.",
     "recordsUnavailable": "The records cannot be loaded right now. Please try again in a few minutes.",
     "details": "Whole month",
@@ -775,5 +863,60 @@
     "donations": "Donations",
     "running": "Running the masjid",
     "fitrah": "Fitrah and zakat received in {year}"
+  },
+  "hijri": {
+    "date": "{day} {month} {year} AH",
+    "months": {
+      "1": "Muharram",
+      "2": "Safar",
+      "3": "Rabi al-Awwal",
+      "4": "Rabi al-Thani",
+      "5": "Jumada al-Awwal",
+      "6": "Jumada al-Thani",
+      "7": "Rajab",
+      "8": "Shaban",
+      "9": "Ramadan",
+      "10": "Shawwal",
+      "11": "Dhul Qadah",
+      "12": "Dhul Hijjah"
+    },
+    "year": "{year} AH"
+  },
+  "homeContent": {
+    "title": "Home Page Texts",
+    "description": "What stands on the Home page, in English and Urdu. If only one language is filled in, visitors of both see that one.",
+    "saved": "Saved.",
+    "saveFailed": "This could not be saved. Please try again.",
+    "calculated": "calculated",
+    "daysAfter": "{count, plural, one {# day later} other {# days later}}",
+    "daysBefore": "{count, plural, one {# day earlier} other {# days earlier}}",
+    "islamicToday": "What is the Islamic date today?",
+    "islamic-date": {
+      "title": "Islamic date",
+      "note": "The date is calculated and can differ from the moon sighted here. Choose the right one; all following days move with it."
+    },
+    "madrasa": {
+      "title": "Madrasa",
+      "note": "Two or three sentences and one large picture, best taken upright. The section appears on the live site when a text is saved."
+    },
+    "history": {
+      "title": "Our masjid",
+      "note": "A short history, a picture of the foundation stone and up to six steps. The section appears on the live site when a text is saved."
+    },
+    "services": {
+      "title": "Services",
+      "note": "One or two sentences each. On the live site a service without a text is left out."
+    },
+    "visit": {
+      "title": "Directions",
+      "note": "In Google Maps open the masjid, press Share and copy the link. Without a link, the button searches for the name and address."
+    },
+    "donate": {
+      "title": "Accounts for donations",
+      "note": "Leave out what the masjid does not have. The section appears on the live site when the first number is saved."
+    },
+    "donatePage": "Donation Accounts",
+    "donateDescription": "Where visitors send money. Only super admins can open this page, and every change is written to the change history.",
+    "donateWarning": "Compare every number with the bank or the app before you save, then send a small amount to test it."
   }
 }

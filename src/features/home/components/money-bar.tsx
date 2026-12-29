@@ -20,7 +20,7 @@ export function MoneyBar({ label, total, parts, scale, money }: Props) {
             {isRoomy ? <PartWords part={part} money={money} /> : null}
           </div>
         ))}
-        {rest > 0.001 ? <div aria-hidden="true" style={{ flex: `${rest} 1 0` }} className="bg-surface" /> : null}
+        {rest > 0.001 ? <div aria-hidden="true" style={{ flex: `${rest} 1 0` }} className="bg-sunken" /> : null}
       </div>
       {isRoomy ? null : (
         <ul className="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-sm">

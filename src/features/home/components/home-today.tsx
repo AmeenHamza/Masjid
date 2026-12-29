@@ -1,0 +1,72 @@
+import { getTranslations } from 'next-intl/server';
+import { Words } from '@/features/content/components/words';
+import type { ReactNode } from 'react';
+import type { ShownAnnouncement } from '@/features/announcements/announcement';
+import { JumaDrawing, SunriseDrawing } from '@/features/home/components/drawings';
+import { HomeBand } from '@/features/home/components/home-band';
+import type { Band } from '@/features/home/plan-sections';
+import { formatPrayerTime } from '@/features/prayer-times/prayer-activity';
+import type { Locale } from '@/i18n/config';
+import { formatLongDate, getHijriDate, getTodayKey } from '@/lib/calculations';
+
+type Props = { band: Band; locale: Locale; hijriOffset: number; sunrise?: string | null; juma?: string; announcement?: ShownAnnouncement };
+
+/** Today's date in both calendars, sunrise, Juma and the newest announcement. */
+export async function HomeToday({ band, locale, hijriOffset, sunrise, juma, announcement }: Props) {
+  const [t, tHijri] = await Promise.all([getTranslations({ locale, namespace: 'home' }), getTranslations({ locale, namespace: 'hijri' })]);
+  const today = getTodayKey();
+  const { day, month, year } = getHijriDate(today, hijriOffset);
+
+  return (
+    <HomeBand band={band} isOverlapping>
+      <div className={`grid gap-x-16 gap-y-12 ${announcement ? 'lg:grid-cols-[3fr_2fr]' : 'lg:grid-cols-[3fr_2fr] lg:items-end'}`}>
+        <div>
+          <h2 className="text-lg font-medium text-brand">{t('today')}</h2>
+          <p className="reveal mt-1 text-display font-light tracking-[-0.03em] rtl:tracking-normal"><span className="block rtl:leading-[1.7]">{day} {tHijri(`months.${month}`)}</span> <span className="block text-title font-light tracking-normal text-soft">{tHijri('year', { year: String(year) })}</span></p>
+          <p className="mt-3 text-lg">{formatLongDate(today, locale)}</p>
+          {announcement ? <TodayTimes sunrise={sunrise} juma={juma} locale={locale} className="mt-10" /> : null}
+        </div>
+        {announcement ? <Newest announcement={announcement} heading={t('newest')} /> : <TodayTimes sunrise={sunrise} juma={juma} locale={locale} />}
+      </div>
+    </HomeBand>
+  );
+}
+
+async function TodayTimes({ sunrise, juma, locale, className = '' }: { sunrise?: string | null; juma?: string; locale: Locale; className?: string }) {
+  const t = await getTranslations({ locale, namespace: 'home' });
+  if (!sunrise && !juma) return null;
+  return (
+    <div className={`flex flex-wrap gap-x-14 gap-y-6 ${className}`}>
+      {sunrise ? <TodayTime drawing={<SunriseDrawing />} name={t('sunrise')} time={formatPrayerTime(sunrise, locale)} /> : null}
+      {juma ? <TodayTime drawing={<JumaDrawing />} name={t('juma')} time={formatPrayerTime(juma, locale)} /> : null}
+    </div>
+  );
+}
+
+const TodayTime = ({ drawing, name, time }: { drawing: ReactNode; name: string; time: string }) => (
+  <div className="flex items-center gap-4">
+    <span className="text-brand">{drawing}</span>
+    <dl>
+      <dt className="text-soft">{name}</dt>
+      <dd className="text-heading leading-none"><bdi dir="ltr" lang="en" className="whitespace-nowrap font-medium tabular-nums">{time}</bdi></dd>
+    </dl>
+  </div>
+);
+
+/** A notice on the wall, which hangs over the edge of the section. */
+function Newest({ announcement: { title, text, amount, button }, heading }: { announcement: ShownAnnouncement; heading: string }) {
+  return (
+    <div className="reveal relative z-10 self-end text-brand-deep lg:-mb-44 lg:mt-10 dark:text-brand-tint">
+      <div aria-hidden="true" className="carved-edge" />
+      <div className="bg-current">
+        <div className="px-6 pb-8 pt-7 text-on-brand md:px-9 dark:text-ink">
+          <h3 className="text-sm">{heading}</h3>
+          <p className="mt-2 text-heading font-medium"><Words>{title}</Words></p>
+          {amount ? <p className="mt-2 text-subheading font-semibold tabular-nums">{amount}</p> : null}
+          {text ? <p className="mt-3 line-clamp-6 whitespace-pre-line"><Words>{text}</Words></p> : null}
+          {button ? <a href={button.href} className="mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{button.label}</a> : null}
+        </div>
+      </div>
+    </div>
+  );
+}

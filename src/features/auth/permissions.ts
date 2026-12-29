@@ -21,6 +21,8 @@ export const SECTION_ACTIONS = {
   gallery: ALL,
   'hero-slides': ALL,
   announcements: ALL,
+  /** The texts of the Home page. The donation accounts are not part of it. */
+  'home-content': ['view', 'edit'],
   /** "add" sends a message to visitors. */
   notifications: ['view', 'add'],
   settings: ['view', 'edit'],

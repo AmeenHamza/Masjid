@@ -1,23 +1,21 @@
 import { getTranslations } from 'next-intl/server';
+import { Words } from '@/features/content/components/words';
 import { Notice } from '@/components/ui/feedback';
-import { PRAYER_ORDER, type PrayerKey } from '@/features/staff/attendance';
+import { HomeBand } from '@/features/home/components/home-band';
+import type { Band } from '@/features/home/plan-sections';
+import { PRAYER_ORDER, type PrayerKey, type RoleTodayStatus } from '@/features/staff/attendance';
+import { AttendanceArcade } from '@/features/staff/components/attendance-arcade';
 import { AttendanceDetails } from '@/features/staff/components/attendance-details';
-import { AttendanceMarks } from '@/features/staff/components/attendance-marks';
 import type { AttendanceTexts } from '@/features/staff/components/attendance-month';
-import { getPublicStaffAttendance } from '@/features/staff/server/public-attendance';
-import { writtenIn } from '@/features/content/written-words';
 import type { Locale } from '@/i18n/config';
 
-export async function StaffAttendanceSection({ locale }: { locale: Locale }) {
-  const [roles, t, tPrayers, tPages] = await Promise.all([
-    getPublicStaffAttendance(),
+/** Who leads and serves the masjid today, as a board with one row for each. Null means the records cannot be read. */
+export async function StaffAttendanceSection({ band, staff, locale }: { band: Band; staff: RoleTodayStatus[] | null; locale: Locale }) {
+  const [t, tPrayers, tPages] = await Promise.all([
     getTranslations({ locale, namespace: 'staffAttendance' }),
     getTranslations({ locale, namespace: 'prayers' }),
     getTranslations({ locale, namespace: 'recordsPage' })
   ]);
-  const assigned = roles?.filter((role) => role.staffName);
-  if (assigned && !assigned.length) return null;
-
   const texts: AttendanceTexts = {
     details: t('details'),
     present: t('present'),
@@ -36,20 +34,24 @@ export async function StaffAttendanceSection({ locale }: { locale: Locale }) {
   };
 
   return (
-    <section className="gutter py-16 md:py-[5.5rem]">
-      <h2 className="mb-8 text-heading">{t('heading')}</h2>
-      {!assigned ? <Notice tone="warn" role="status">{t('unavailable')}</Notice> : (
-        <ul className="slabs">
-          {assigned.map((role) => (
-            <li key={role.role} className="p-6">
-              <h3 {...writtenIn(role.staffName)} className="text-subheading">{role.staffName}</h3>
-              <p className="mb-4 text-sm text-soft">{t(`roles.${role.role}`)}</p>
-              <AttendanceMarks prayers={role.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} />
-              <AttendanceDetails role={role.role} heading={`${t(`roles.${role.role}`)} — ${role.staffName}`} locale={locale} texts={texts} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <HomeBand band={band}>
+      <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+        <h2 className="text-heading lg:order-last lg:pt-6">{t('heading')}</h2>
+        {!staff ? <Notice tone="warn" role="status">{t('unavailable')}</Notice> : (
+          <ul className="divide-y divide-line-strong/40">
+            {staff.map((member) => (
+              <li key={member.role} className="grid items-center gap-x-10 gap-y-4 py-7 first:pt-0 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <div>
+                  <p className="text-soft">{t(`roles.${member.role}`)}</p>
+                  <h3 className="text-heading"><Words>{member.staffName}</Words></h3>
+                  <AttendanceDetails role={member.role} heading={`${t(`roles.${member.role}`)} — ${member.staffName}`} locale={locale} texts={texts} />
+                </div>
+                <AttendanceArcade prayers={member.prayers} names={texts.prayers} present={texts.present} absent={texts.absent} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </HomeBand>
   );
 }

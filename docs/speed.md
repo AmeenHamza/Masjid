@@ -12,14 +12,17 @@ Measured on the production build on one computer: a phone that is four times slo
 | Gallery | 7 → 3 ms | 872 → 836 ms | 149 → 119 KB | 316 → 182 KB |
 | Home in Urdu | 18 → 3 ms | 744 → 616 ms | 359 → 118 KB | 528 → 185 KB |
 
+The table is from before the longer Home page. With all its sections: Home 1.0 s, Home in Urdu 1.2 s to the largest content, 132 KB JavaScript, 206 and 387 KB in all.
+
 Nothing moves while loading (layout shift 0), before and after.
 
 ## How it works
 
 - Every public page is stored ready-made in English and Urdu (`src/app/[locale]/(public)`). `src/i18n/address-rules.ts` says which copy an address opens. These are routing rules, not a middleware, so no program runs in front of a stored page.
-- Saving in the admin panel throws away the stored pages that show those records (`revalidate-public.ts`), so the next visitor gets the new ones. Changes made directly in the database appear after five minutes at most.
+- Saving in the admin panel throws away the stored pages that show those records (`revalidate-public.ts`), so the next visitor gets the new ones. It does so again two seconds later under a second tag (`public-cache.ts`), for a page that was being made at that very moment. Changes made directly in the database appear after five minutes at most.
 - A page with a filter in its address is put together on request; only its records are stored.
 - An open page asks for newer figures every minute (`keep-fresh.tsx`).
+- Sections of Home that are still far below the screen are laid out only when they come near (`far-below` in `home.css`), and their pictures are loaded then.
 - PDF code is only loaded when somebody presses a PDF button.
 - Pages are also made while building. The build therefore reads (never writes) the database of that deployment. If it cannot, the page says "not available" and is made again after five seconds.
 

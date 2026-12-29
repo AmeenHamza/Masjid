@@ -1,11 +1,12 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import { loadOrNull, PUBLIC_CACHE_SECONDS } from '@/features/public-site/server/load-or-null';
+import { loadOrNull } from '@/features/public-site/server/load-or-null';
+import { publicCache } from '@/features/public-site/server/public-cache';
 import type { StaffRole } from '@/features/staff/attendance';
 import { getStaffAttendanceMonth, getStaffAttendanceOverview } from '@/features/staff/server/staff-attendance';
 import { getTodayKey } from '@/lib/calculations';
 
-const options = { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-staff-records'] };
+const options = publicCache('public-staff-records');
 
 // The day is part of the key, so nothing of yesterday is ever shown as today.
 const readToday = unstable_cache((_today: string) => getStaffAttendanceOverview(), ['public-staff-today'], options);

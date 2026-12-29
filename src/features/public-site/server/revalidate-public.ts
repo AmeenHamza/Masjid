@@ -1,5 +1,6 @@
 import 'server-only';
 import { revalidateTag } from 'next/cache';
+import { secondTag } from '@/features/public-site/server/public-cache';
 import { runLater } from '@/server/run-later';
 
 // Maps an admin resource collection key to the public-data cache tag(s) that
@@ -20,6 +21,8 @@ const collectionTags: Record<string, string[]> = {
   'hero-slides': ['public-hero-slides'],
   announcements: ['public-announcements'],
   settings: ['public-site-settings'],
+  visibility: ['public-visibility'],
+  'home-content': ['public-home-content'],
   'staff-records': ['public-staff-records']
 };
 
@@ -32,6 +35,6 @@ export function revalidatePublicData(collection: string) {
   for (const tag of tags) revalidateTag(tag);
   runLater('Second clearing of public pages', async () => {
     await new Promise((resolve) => setTimeout(resolve, SECOND_CALL_MS));
-    for (const tag of tags) revalidateTag(tag);
+    for (const tag of tags) revalidateTag(secondTag(tag));
   });
 }

@@ -21,7 +21,7 @@ export default async function ProjectsPage({ params }: Props) {
 
   return (
     <PublicFrame locale={locale} title={t('projects.title')} subtitle={t('projects.subtitle')}>
-      {projects ? <ProjectCards titleTag="h2" projects={projects} locale={locale} /> : <UnavailableNotice locale={locale} />}
+      {projects ? <ProjectCards projects={projects} locale={locale} /> : <UnavailableNotice locale={locale} />}
     </PublicFrame>
   );
 }

@@ -1,0 +1,56 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
+import { Field, Select } from '@/components/ui/control';
+import { LoadState } from '@/features/admin/components/load-state';
+import { useData } from '@/features/admin/hooks/use-data';
+import { send } from '@/features/admin/send';
+import { CONTENT_API } from '@/features/home-content/components/content-card';
+import { getHijriDate, getTodayKey, MAX_HIJRI_OFFSET } from '@/lib/calculations';
+
+const OFFSETS = Array.from({ length: MAX_HIJRI_OFFSET * 2 + 1 }, (_, index) => index - MAX_HIJRI_OFFSET);
+
+/** The admin picks today's date as it is locally, instead of having to work out the difference. */
+export function IslamicDateCard({ canEdit }: { canEdit: boolean }) {
+  const t = useTranslations('homeContent');
+  const tHijri = useTranslations('hijri');
+  const common = useTranslations('common');
+  const { data, status } = useData<{ values: { hijriOffset?: number } }>(`${CONTENT_API}/islamic-date`);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const offset = chosen ?? data?.values.hijriOffset ?? 0;
+
+  async function save() {
+    setBusy(true);
+    const { ok } = await send(`${CONTENT_API}/islamic-date`, 'PATCH', { hijriOffset: offset });
+    if (ok) toast.success(t('saved'));
+    else toast.error(t('saveFailed'));
+    setBusy(false);
+  }
+
+  const describe = (days: number) => {
+    const { day, month, year } = getHijriDate(getTodayKey(), days);
+    return `${tHijri('date', { day: String(day), month: tHijri(`months.${month}`), year: String(year) })} (${days ? t(days > 0 ? 'daysAfter' : 'daysBefore', { count: Math.abs(days) }) : t('calculated')})`;
+  };
+
+  return (
+    <Card>
+      <CardTitle note={t('islamic-date.note')}>{t('islamic-date.title')}</CardTitle>
+      <LoadState status={status} />
+      {data ? (
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label={t('islamicToday')} className="flex-[1_1_18rem] sm:max-w-md">
+            <Select name="hijriOffset" value={offset} disabled={!canEdit} onChange={(event) => setChosen(Number(event.target.value))}>
+              {OFFSETS.map((days) => <option key={days} value={days}>{describe(days)}</option>)}
+            </Select>
+          </Field>
+          {canEdit ? <Button onClick={save} busy={busy}>{common('save')}</Button> : null}
+        </div>
+      ) : null}
+    </Card>
+  );
+}

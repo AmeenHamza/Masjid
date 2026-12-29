@@ -2,9 +2,6 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { isDatabaseConfigured } from '@/server/environment';
 
-/** Saving in the admin panel renews the pages at once; this only catches changes made elsewhere. */
-export const PUBLIC_CACHE_SECONDS = 300;
-
 /** A page that has to say "unavailable" is itself only kept this long: a page lives as long as its shortest-lived data. */
 const markAsShortLived = unstable_cache(async () => true, ['unavailable'], { revalidate: 5 });
 

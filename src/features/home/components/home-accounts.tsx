@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { buttonStyle } from '@/components/ui/button-style';
+import { HomeBand } from '@/features/home/components/home-band';
 import { MoneyBar, type MoneyPart } from '@/features/home/components/money-bar';
+import { ACCOUNT_PAGES, type Band } from '@/features/home/plan-sections';
 import type { HomeData } from '@/features/home/server/home-data';
 import { UnavailableNotice } from '@/features/public-site/components/unavailable';
 import type { Locale } from '@/i18n/config';
 import { formatCurrency, formatPeriod, getCurrentPeriod, getShopRentPeriod } from '@/lib/calculations';
 
 /** What came in and what was spent this month, drawn to the same scale, and what the shops still owe. */
-export async function HomeAccounts({ data: { metrics, shows }, locale }: { data: HomeData; locale: Locale }) {
+export async function HomeAccounts({ band, data: { metrics, shows }, locale }: { band: Band; data: HomeData; locale: Locale }) {
   const [t, common, balances] = await Promise.all([
     getTranslations({ locale, namespace: 'accounts' }),
     getTranslations({ locale, namespace: 'common' }),
@@ -18,8 +20,7 @@ export async function HomeAccounts({ data: { metrics, shows }, locale }: { data:
   const current = getCurrentPeriod();
   const month = formatPeriod(current, locale);
   const rentMonth = formatPeriod(metrics?.shopPeriod ?? getShopRentPeriod(current), locale);
-  const pages = (['income', 'expense', 'donations', 'shop', 'fitrah'] as const).filter((page) => shows(page));
-  if (!pages.length) return null;
+  const pages = ACCOUNT_PAGES.filter((page) => shows(page));
 
   const received: MoneyPart[] = metrics ? [
     ...(shows('shop') ? [{ label: t('rent', { period: rentMonth }), amount: metrics.totalShopRentReceived, tone: 'rent' as const }] : []),
@@ -30,7 +31,7 @@ export async function HomeAccounts({ data: { metrics, shows }, locale }: { data:
   const scale = Math.max(receivedTotal, spent);
 
   return (
-    <section className="gutter flex flex-wrap gap-x-16 gap-y-12 py-16 md:py-[5.5rem]">
+    <HomeBand band={band}><div className="flex flex-wrap gap-x-16 gap-y-12">
       <div className="flex-[1_1_18rem]">
         <h2 className="text-heading">{t('heading')}</h2>
         <p className="mt-4 max-w-[38ch]">{t('period', { period: month })}{shows('shop') ? ` ${t('rentPeriod', { period: rentMonth })}` : ''}</p>
@@ -55,7 +56,7 @@ export async function HomeAccounts({ data: { metrics, shows }, locale }: { data:
           </dl>
         </div>
       ) : <div className="flex-[2_1_32rem] max-sm:basis-full"><UnavailableNotice locale={locale} /></div>}
-    </section>
+    </div></HomeBand>
   );
 }
 

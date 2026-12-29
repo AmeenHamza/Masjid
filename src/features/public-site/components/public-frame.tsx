@@ -7,10 +7,10 @@ import { SiteHeader } from '@/features/public-site/components/site-header';
 import { getSiteIdentity } from '@/features/public-site/server/site-identity';
 import type { Locale } from '@/i18n/config';
 
-type Props = { locale: Locale; children: ReactNode; /** The name of the page. The Home page has none: its courtyard begins behind the header. */ title?: string; subtitle?: string };
+type Props = { locale: Locale; children: ReactNode; /** The name of the page. The Home page has none: its courtyard begins behind the header. */ title?: string; subtitle?: string; /** The page already ends with the address, under the night sky. */ isAfterVisit?: boolean };
 
 /** Header, footer and the wall with its carved edge, shared by every public page. */
-export async function PublicFrame({ locale, children, title, subtitle }: Props) {
+export async function PublicFrame({ locale, children, title, subtitle, isAfterVisit = false }: Props) {
   const site = await getSiteIdentity(locale);
   return (
     <>
@@ -30,7 +30,7 @@ export async function PublicFrame({ locale, children, title, subtitle }: Props) 
           </main>
         ) : <main id="main">{children}</main>}
       </div>
-      <SiteFooter locale={locale} site={site} isOnWall={Boolean(title)} />
+      <SiteFooter locale={locale} site={site} isOnWall={Boolean(title)} isAfterVisit={isAfterVisit} />
     </>
   );
 }

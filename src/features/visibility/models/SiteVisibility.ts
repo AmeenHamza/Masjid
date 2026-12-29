@@ -5,7 +5,9 @@ import { createModel } from '@/server/db/model';
 const SiteVisibilitySchema = new Schema(
   {
     _id: { type: String, default: 'site' },
-    hidden: { type: [String], default: [] }
+    hidden: { type: [String], default: [] },
+    /** Absent until somebody changes the order of the Home page. */
+    homeOrder: { type: [String], default: undefined }
   },
   { timestamps: true, versionKey: false }
 );

@@ -1,52 +1,48 @@
-import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { HeroPictures } from '@/features/content/components/hero-pictures';
-import { PictureGallery } from '@/features/content/components/picture-gallery';
-import { ProjectCards } from '@/features/content/components/project-cards';
 import { Courtyard } from '@/features/courtyard/components/courtyard';
 import { HomeAccounts } from '@/features/home/components/home-accounts';
-import { getHomeData } from '@/features/home/server/home-data';
+import { HomeDonate } from '@/features/home/components/home-donate';
+import { HomeGallery } from '@/features/home/components/home-gallery';
+import { HomeHistory } from '@/features/home/components/home-history';
+import { HomeMadrasa } from '@/features/home/components/home-madrasa';
+import { HomeProjects } from '@/features/home/components/home-projects';
+import { HomeServices } from '@/features/home/components/home-services';
+import { HomeToday } from '@/features/home/components/home-today';
+import { HomeVisit, VISIT_ID } from '@/features/home/components/home-visit';
+import { planSections, type Band } from '@/features/home/plan-sections';
+import { getHomeData, listShownSections } from '@/features/home/server/home-data';
 import { PublicFrame } from '@/features/public-site/components/public-frame';
-import { UnavailableNotice } from '@/features/public-site/components/unavailable';
 import { getSiteIdentity } from '@/features/public-site/server/site-identity';
 import { StaffAttendanceSection } from '@/features/staff/components/staff-attendance-section';
+import type { MovableSection } from '@/features/visibility/public-parts';
 import type { Locale } from '@/i18n/config';
 
-const PREVIEW_ITEMS = { projects: 2, gallery: 3 };
-
+/** The hero opens the page and the visit section closes it. What stands between them, and in which order, a super admin decides. */
 export async function HomePage({ locale }: { locale: Locale }) {
-  const [data, site, t] = await Promise.all([getHomeData(), getSiteIdentity(locale), getTranslations({ locale, namespace: 'home' })]);
-  const { shows, projects, gallery, heroSlides } = data;
+  const [data, site] = await Promise.all([getHomeData(locale), getSiteIdentity(locale)]);
+  const { shows, prayers, madrasa, history, services, donate } = data;
+  const showsTimes = shows('home-prayer-times');
+  const showsVisit = data.isKnown && shows('home-visit');
+
+  const sections: Record<MovableSection, (band: Band) => ReactNode> = {
+    'home-today': (band) => <HomeToday band={band} locale={locale} hijriOffset={data.hijriOffset} sunrise={data.sun?.sunrise} juma={showsTimes ? prayers.juma : ''} announcement={data.announcement} />,
+    'home-staff': (band) => <StaffAttendanceSection band={band} staff={data.staff} locale={locale} />,
+    'home-totals': (band) => <HomeAccounts band={band} data={data} locale={locale} />,
+    'home-madrasa': (band) => madrasa && <HomeMadrasa band={band} content={madrasa} locale={locale} visitHref={showsVisit ? `#${VISIT_ID}` : undefined} />,
+    'home-projects': (band) => <HomeProjects band={band} projects={data.projects} locale={locale} />,
+    'home-donate': (band) => donate && <HomeDonate band={band} content={donate} locale={locale} />,
+    'home-history': (band) => history && <HomeHistory band={band} content={history} locale={locale} />,
+    'home-services': (band) => services && <HomeServices band={band} content={services} locale={locale} />,
+    'home-pictures': (band) => <HeroPictures band={band} slides={data.heroSlides ?? []} locale={locale} />,
+    'home-gallery': (band) => <HomeGallery band={band} items={data.gallery} locale={locale} />
+  };
 
   return (
-    <PublicFrame locale={locale}>
-      <Courtyard locale={locale} name={site.name} address={site.address} prayers={shows('home-prayer-times') ? data.prayers : undefined} />
-      {shows('home-totals') ? <HomeAccounts data={data} locale={locale} /> : null}
-      {shows('projects', 'home-projects') ? (
-        <HomeSection title={t('projectsHeading')} href="/projects" more={t('allProjects')} isWall>
-          {projects ? <ProjectCards titleTag="h3" projects={projects.slice(0, PREVIEW_ITEMS.projects)} locale={locale} /> : <UnavailableNotice locale={locale} />}
-        </HomeSection>
-      ) : null}
-      {shows('home-pictures') && heroSlides?.length ? <HeroPictures slides={heroSlides} locale={locale} /> : null}
-      {data.isKnown && shows('home-staff') ? <StaffAttendanceSection locale={locale} /> : null}
-      {shows('gallery', 'home-gallery') ? (
-        <HomeSection title={t('galleryHeading')} href="/gallery" more={t('allPictures')}>
-          {gallery ? <PictureGallery items={gallery.slice(0, PREVIEW_ITEMS.gallery)} locale={locale} /> : <UnavailableNotice locale={locale} />}
-        </HomeSection>
-      ) : null}
+    <PublicFrame locale={locale} isAfterVisit={showsVisit}>
+      <Courtyard locale={locale} name={site.name} address={site.address} prayers={showsTimes ? prayers : undefined} />
+      {planSections(listShownSections(data)).map(({ section, band }) => <div key={section} data-section={section}>{sections[section](band)}</div>)}
+      {showsVisit ? <HomeVisit locale={locale} site={site} mapUrl={data.mapUrl} /> : null}
     </PublicFrame>
-  );
-}
-
-function HomeSection({ title, href, more, isWall, children }: { title: string; href: string; more: string; isWall?: boolean; children: ReactNode }) {
-  return (
-    <section className={`gutter py-16 md:py-[5.5rem] ${isWall ? 'bg-surface' : ''}`}>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <h2 className="text-heading">{title}</h2>
-        <Link href={href} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">{more}</Link>
-      </div>
-      {children}
-    </section>
   );
 }

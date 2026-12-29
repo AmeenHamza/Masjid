@@ -44,7 +44,7 @@ export function RecordField({ field, form, error }: Props) {
   }
 
   return (
-    <Field label={label} error={error}>
+    <Field label={label} error={error} className={field.isWide ? 'sm:col-span-2' : undefined}>
       <Input type={INPUT_TYPES[field.type] ?? 'text'} step={field.type === 'number' ? 'any' : undefined} inputMode={field.type === 'number' ? 'decimal' : undefined} dir={field.type === 'url' ? 'ltr' : 'auto'} {...control} />
     </Field>
   );

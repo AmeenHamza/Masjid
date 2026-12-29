@@ -8,6 +8,8 @@ export type FieldConfig = {
   required?: boolean;
   options?: readonly string[];
   accept?: string;
+  /** Fills the whole width of the form. */
+  isWide?: boolean;
 };
 
 export type ResourceConfig = {

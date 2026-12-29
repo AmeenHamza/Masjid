@@ -2,7 +2,8 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 
 import { connectToDatabase } from '@/server/db/connect';
-import { loadOrNull, PUBLIC_CACHE_SECONDS } from '@/features/public-site/server/load-or-null';
+import { loadOrNull } from '@/features/public-site/server/load-or-null';
+import { publicCache } from '@/features/public-site/server/public-cache';
 import { ACTIVE_FIRST } from '@/features/prayer-times/server/prayer-times-service';
 import { getCurrentPeriod, getShopBalances, getShopRentPeriod, isInPeriod, sumBy } from '@/lib/calculations';
 import { HeroSlide } from '@/features/content/models/HeroSlide';
@@ -55,7 +56,7 @@ const getSiteSettingsCached = unstable_cache(async (): Promise<SiteSettings> => 
   await connectToDatabase();
   const settings = await MasjidSettings.findOne().sort({ updatedAt: -1 }).lean<SiteSettings | null>();
   return settings ? serialize(settings) : fallbackSettings;
-}, ['public-site-settings'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-site-settings'] });
+}, ['public-site-settings'], publicCache('public-site-settings'));
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   return (await loadOrNull('Site settings', getSiteSettingsCached)) ?? fallbackSettings;
@@ -65,7 +66,7 @@ const getHeroSlidesCached = unstable_cache(async () => {
   await connectToDatabase();
   const slides = await HeroSlide.find({ active: { $ne: false } }).sort({ order: 1, createdAt: -1 }).select('title subtitle imageUrl linkUrl order').lean();
   return serialize(slides) as unknown as Array<{ title: string; subtitle?: string; imageUrl: string; linkUrl?: string }>;
-}, ['public-hero-slides'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-hero-slides'] });
+}, ['public-hero-slides'], publicCache('public-hero-slides'));
 
 export const getHeroSlides = () => loadOrNull('Hero slides', getHeroSlidesCached);
 
@@ -73,7 +74,7 @@ const getActivePrayerTimesCached = unstable_cache(async () => {
   await connectToDatabase();
   const active = await PrayerTimes.findOne().sort(ACTIVE_FIRST).select('fajr zohar asr maghrib isha juma').lean();
   return active ? (serialize(active) as unknown as Record<string, string>) : {};
-}, ['public-prayer-times'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-prayer-times'] });
+}, ['public-prayer-times'], publicCache('public-prayer-times'));
 
 export type PublicPrayerTimes = Record<PrayerKey, string>;
 
@@ -131,7 +132,7 @@ const getSummaryMetricsCached = unstable_cache(async (month: number, year: numbe
     shopPeriod: settled,
     totalFitrah: fitrahAgg[0]?.total ?? 0
   };
-}, ['public-summary-metrics'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-summary-metrics'] });
+}, ['public-summary-metrics'], publicCache('public-summary-metrics'));
 
 export type SummaryMetricsData = Awaited<ReturnType<typeof getSummaryMetricsCached>>;
 
@@ -143,7 +144,7 @@ export const getSummaryMetrics = () => loadOrNull('Home page figures', () => {
 const getProjectsCached = unstable_cache(async () => {
   await connectToDatabase();
   return serialize(await Project.find().sort({ createdAt: -1 }).lean()) as unknown as PublicProject[];
-}, ['public-projects'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-projects'] });
+}, ['public-projects'], publicCache('public-projects'));
 
 export type PublicProject = { _id: string; title: string; description: string; status: string; imageUrl?: string; collectedAmount?: number; targetAmount?: number };
 
@@ -152,7 +153,7 @@ export const getProjects = () => loadOrNull('Projects', getProjectsCached);
 const getGalleryCached = unstable_cache(async () => {
   await connectToDatabase();
   return serialize(await GalleryItem.find().sort({ order: 1, createdAt: -1 }).lean()) as unknown as PublicGalleryItem[];
-}, ['public-gallery'], { revalidate: PUBLIC_CACHE_SECONDS, tags: ['public-gallery'] });
+}, ['public-gallery'], publicCache('public-gallery'));
 
 export type PublicGalleryItem = { _id: string; mediaType: 'image' | 'video'; url: string; thumbnailUrl?: string; title: string; caption?: string; order?: number };
 
@@ -169,7 +170,7 @@ function createRecordLoader(name: string, model: { find: () => any }, fields: st
   const load = unstable_cache(async () => {
     await connectToDatabase();
     return serialize(await model.find().sort(sort).select(fields).lean()) as Array<Record<string, any>>;
-  }, [tag, 'all'], { revalidate: PUBLIC_CACHE_SECONDS, tags: [tag] });
+  }, [tag, 'all'], publicCache(tag));
 
   return () => loadOrNull(`${name} records`, load);
 }

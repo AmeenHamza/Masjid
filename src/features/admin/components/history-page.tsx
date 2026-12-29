@@ -34,7 +34,8 @@ export default function HistoryPage() {
   const { data, status } = useData<{ items: HistoryItem[]; pages: number }>(`/api/admin/history?page=${page}&resource=${resource}`);
   const sectionKeys = [
     ...adminResources.map(({ key }) => key).filter((key) => can(session, key as Section, 'view')),
-    ...(session.isSuper ? ['admin-users', 'visibility'] : [])
+    ...(can(session, 'home-content', 'view') ? ['home-content'] : []),
+    ...(session.isSuper ? ['donate-accounts', 'admin-users', 'visibility'] : [])
   ];
 
   return (
