@@ -9,7 +9,7 @@ import { HeroSlide } from '@/features/content/models/HeroSlide';
 import { MasjidSettings } from '@/features/settings/models/MasjidSettings';
 import { parsePrayerTimeToMinutes, type PrayerKey } from '@/features/prayer-times/prayer-activity';
 import { PrayerTimes } from '@/features/prayer-times/models/PrayerTimes';
-import { getMaghribTime } from '@/features/prayer-times/server/aladhan-maghrib';
+import { getMaghribTime } from '@/features/prayer-times/server/sun-times';
 import { Project } from '@/features/content/models/Project';
 import { GalleryItem } from '@/features/content/models/GalleryItem';
 import { IncomeRecord } from '@/features/finance/models/IncomeRecord';

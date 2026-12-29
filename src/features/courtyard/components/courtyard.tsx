@@ -3,8 +3,10 @@ import { CourtyardPicture, FloorPicture, SkyPicture } from '@/features/courtyard
 import { PrayerChoice, type PrayerSlab } from '@/features/courtyard/components/prayer-choice';
 import { NextWord, PrayerCountdown } from '@/features/courtyard/components/prayer-countdown';
 import { PrayerProvider } from '@/features/courtyard/components/prayer-provider';
+import { buildSkyScript, planSky } from '@/features/courtyard/sky';
 import { formatPrayerTimeParts } from '@/features/prayer-times/prayer-activity';
 import { buildMomentScript, getPrayerSlots, PRAYERS } from '@/features/prayer-times/prayer-moment';
+import { getSunTimes } from '@/features/prayer-times/server/sun-times';
 import { UrduWord } from '@/features/public-site/components/urdu-word';
 import type { PublicPrayerTimes } from '@/features/public-site/server/public-data';
 import type { Locale } from '@/i18n/config';
@@ -12,15 +14,18 @@ import { getTodayKey } from '@/lib/calculations';
 
 type Props = { locale: Locale; name: string; address: string; /** Absent when the times are hidden from visitors. */ prayers?: PublicPrayerTimes };
 
-/** The top of the Home page: the courtyard in the light of the present prayer period, and the next prayer as the largest thing on it. */
+/** The top of the Home page: the courtyard in the light of the present time of day, and the next prayer as the largest thing on it. */
 export async function Courtyard({ locale, name, address, prayers }: Props) {
-  const [t, names, unavailable] = await Promise.all([
+  const [t, names, unavailable, sun] = await Promise.all([
     getTranslations({ locale, namespace: 'courtyard' }),
     getTranslations({ locale, namespace: 'prayers' }),
-    getTranslations({ locale, namespace: 'unavailable' })
+    getTranslations({ locale, namespace: 'unavailable' }),
+    getSunTimes()
   ]);
   const isUrdu = locale === 'ur';
   const slots = prayers ? getPrayerSlots(prayers) : {};
+  const day = getTodayKey();
+  const sky = planSky(slots, sun, day);
   const hasTimes = Object.keys(slots).length > 0;
 
   const slabs: PrayerSlab[] = PRAYERS.map((key) => {
@@ -49,8 +54,8 @@ export async function Courtyard({ locale, name, address, prayers }: Props) {
   const note = hasTimes && Object.keys(slots).length < PRAYERS.length ? <p className="gutter relative bg-warn-tint py-3 text-warn">{unavailable('prayerTimes')}</p> : null;
 
   return (
-    <PrayerProvider slots={slots} prayers={prayers} day={getTodayKey()}>
-      <script dangerouslySetInnerHTML={{ __html: buildMomentScript(slots) }} />
+    <PrayerProvider slots={slots} prayers={prayers} sky={sky} day={day}>
+      <script dangerouslySetInnerHTML={{ __html: `${buildMomentScript(slots)};${buildSkyScript(sky)}` }} />
       {isUrdu ? (
         <section className="overflow-hidden">
           <div className="relative min-h-[22rem] pb-6">

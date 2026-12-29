@@ -12,15 +12,15 @@ const at = (day: number, clock: string) => Date.parse(`2026-12-${day}T${clock}+0
 
 describe('the prayer the courtyard shows', () => {
   it('knows the period, the next prayer and the time left', () => {
-    expect(getPrayerMoment(slots, at(24, '17:00:00'))).toEqual({ current: 'asr', next: 'maghrib', secondsLeft: 6300 });
-    expect(getPrayerMoment(slots, at(24, '18:44:59'))).toEqual({ current: 'asr', next: 'maghrib', secondsLeft: 1 });
-    expect(getPrayerMoment(slots, at(24, '23:15:00'))).toEqual({ current: 'isha', next: 'fajr', secondsLeft: 6 * 3600 });
-    expect(getPrayerMoment(slots, at(24, '04:15:00'))).toEqual({ current: 'isha', next: 'fajr', secondsLeft: 3600 });
+    expect(getPrayerMoment(slots, at(24, '17:00:00'))).toEqual({ next: 'maghrib', secondsLeft: 6300 });
+    expect(getPrayerMoment(slots, at(24, '18:44:59'))).toEqual({ next: 'maghrib', secondsLeft: 1 });
+    expect(getPrayerMoment(slots, at(24, '23:15:00'))).toEqual({ next: 'fajr', secondsLeft: 6 * 3600 });
+    expect(getPrayerMoment(slots, at(24, '04:15:00'))).toEqual({ next: 'fajr', secondsLeft: 3600 });
   });
 
   it('shows Juma instead of Zohar on Fridays only', () => {
     expect(getPrayerMoment(slots, at(24, '12:00:00'))?.next).toBe('zohar');
-    expect(getPrayerMoment(slots, at(25, '13:35:00'))).toMatchObject({ current: 'fajr', next: 'juma' });
+    expect(getPrayerMoment(slots, at(25, '13:35:00'))).toMatchObject({ next: 'juma' });
     expect(getPrayerMoment({ ...slots, juma: undefined }, at(25, '12:00:00'))?.next).toBe('zohar');
   });
 
@@ -38,7 +38,7 @@ describe('the prayer the courtyard shows', () => {
         vi.spyOn(Date, 'now').mockReturnValue(now);
         new Function(buildMomentScript(known))();
         const moment = getPrayerMoment(known, now);
-        expect(dataset).toEqual(moment ? { scene: moment.current, shown: moment.next } : {});
+        expect(dataset).toEqual(moment ? { shown: moment.next } : {});
       }
     }
     vi.unstubAllGlobals();

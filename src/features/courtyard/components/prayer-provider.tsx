@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { getSky, PRAYER_SKIES, showSky, type Sky, type SkyPlan } from '@/features/courtyard/sky';
 import type { PrayerKey } from '@/features/prayer-times/prayer-activity';
 import { getPrayerMoment, type PrayerMoment } from '@/features/prayer-times/prayer-moment';
 import { rememberPrayers } from '@/features/pwa/prayer-store';
@@ -12,11 +13,12 @@ export const usePrayers = () => useContext(PrayerContext);
 
 const useBrowserLayoutEffect = typeof window === 'undefined' ? () => undefined : useLayoutEffect;
 
-type Props = { slots: Partial<Record<PrayerKey, number>>; prayers?: Record<PrayerKey, string>; day: string; children: ReactNode };
+type Props = { slots: Partial<Record<PrayerKey, number>>; sky: SkyPlan; prayers?: Record<PrayerKey, string>; day: string; children: ReactNode };
 
 /** Keeps the time, and which prayer the visitor is looking at. The pictures and texts follow two attributes of the page. */
-export function PrayerProvider({ slots, prayers, day, children }: Props) {
+export function PrayerProvider({ slots, sky, prayers, day, children }: Props) {
   const [moment, setMoment] = useState<PrayerMoment | null>(null);
+  const [present, setPresent] = useState<Sky | null>(null);
   const [chosen, setChosen] = useState<PrayerKey | null>(null);
 
   useEffect(() => {
@@ -25,7 +27,11 @@ export function PrayerProvider({ slots, prayers, day, children }: Props) {
 
   useBrowserLayoutEffect(() => {
     const update = () => {
-      if (document.visibilityState === 'visible') setMoment(getPrayerMoment(slots, Date.now()));
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      setMoment(getPrayerMoment(slots, now));
+      const light = getSky(sky, now);
+      setPresent((last) => (last?.scene === light.scene && last.height === light.height ? last : light));
     };
     update();
     const timer = window.setInterval(update, 1000);
@@ -34,15 +40,17 @@ export function PrayerProvider({ slots, prayers, day, children }: Props) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', update);
     };
-  }, [slots]);
+  }, [slots, sky]);
 
-  const scene = chosen ?? moment?.current;
   const shown = chosen ?? moment?.next;
   useBrowserLayoutEffect(() => {
-    if (!scene || !shown) return;
-    document.documentElement.dataset.scene = scene;
-    document.documentElement.dataset.shown = shown;
-  }, [scene, shown]);
+    if (shown) document.documentElement.dataset.shown = shown;
+  }, [shown]);
+
+  const light = chosen ? PRAYER_SKIES[chosen] : present;
+  useBrowserLayoutEffect(() => {
+    if (light) showSky(light);
+  }, [light]);
 
   const choose = useCallback((prayer: PrayerKey | null) => setChosen((current) => (current === prayer ? null : prayer)), []);
   const state = useMemo(() => ({ moment, chosen, choose }), [moment, chosen, choose]);

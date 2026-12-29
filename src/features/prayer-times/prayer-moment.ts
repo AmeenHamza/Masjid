@@ -2,12 +2,12 @@ import { parsePrayerTimeToMinutes, type PrayerKey } from '@/features/prayer-time
 
 const DAY_MINUTES = 1440;
 /** Pakistan is always five hours ahead, without summer time. */
-const KARACHI_OFFSET_MS = 18_000_000;
+export const KARACHI_OFFSET_MS = 18_000_000;
 const FRIDAY = 5;
 
 export const PRAYERS: readonly PrayerKey[] = ['fajr', 'zohar', 'asr', 'maghrib', 'isha', 'juma'];
 
-export type PrayerMoment = { /** The period we are in, which gives the sky its light. */ current: PrayerKey; next: PrayerKey; secondsLeft: number };
+export type PrayerMoment = { next: PrayerKey; secondsLeft: number };
 
 type Slots = Partial<Record<PrayerKey, number>>;
 
@@ -25,9 +25,8 @@ export function getPrayerMoment(slots: Slots, now: number): PrayerMoment | null 
   if (!today.length) return null;
 
   const next = today.find((key) => slots[key]! * 60 > seconds) ?? today[0];
-  const current = today[(today.indexOf(next) + today.length - 1) % today.length];
   const daySeconds = DAY_MINUTES * 60;
-  return { current, next, secondsLeft: (slots[next]! * 60 - seconds + daySeconds) % daySeconds || daySeconds };
+  return { next, secondsLeft: (slots[next]! * 60 - seconds + daySeconds) % daySeconds || daySeconds };
 }
 
 /**
@@ -35,7 +34,7 @@ export function getPrayerMoment(slots: Slots, now: number): PrayerMoment | null 
  * page is stored, so only the browser knows what time it is. A test compares both.
  */
 export const buildMomentScript = (slots: Slots) =>
-  `(function(t){var n=new Date(Date.now()+${KARACHI_OFFSET_MS}),s=n.getUTCHours()*3600+n.getUTCMinutes()*60+n.getUTCSeconds(),x=n.getUTCDay()==${FRIDAY}&&t.juma!=null?'zohar':'juma',k=Object.keys(t).filter(function(p){return p!=x}).sort(function(a,b){return t[a]-t[b]});if(!k.length)return;var i=k.findIndex(function(p){return t[p]*60>s});if(i<0)i=0;var d=document.documentElement.dataset;d.shown=k[i];d.scene=k[(i+k.length-1)%k.length]})(${JSON.stringify(slots)})`;
+  `(function(t){var n=new Date(Date.now()+${KARACHI_OFFSET_MS}),s=n.getUTCHours()*3600+n.getUTCMinutes()*60+n.getUTCSeconds(),x=n.getUTCDay()==${FRIDAY}&&t.juma!=null?'zohar':'juma',k=Object.keys(t).filter(function(p){return p!=x}).sort(function(a,b){return t[a]-t[b]});if(!k.length)return;var i=k.findIndex(function(p){return t[p]*60>s});if(i<0)i=0;document.documentElement.dataset.shown=k[i]})(${JSON.stringify(slots)})`;
 
 export function formatCountdown(seconds: number) {
   const pad = (value: number) => String(value).padStart(2, '0');

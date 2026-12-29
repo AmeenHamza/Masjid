@@ -14,7 +14,7 @@ vi.mock('next/headers', () => ({
 }));
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load, revalidateTag: () => undefined }));
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NOT_FOUND'); } }));
-vi.mock('@/features/prayer-times/server/aladhan-maghrib', () => ({ getMaghribTime: async () => null }));
+vi.mock('@/features/prayer-times/server/sun-times', () => ({ getMaghribTime: async () => null, getSunTimes: async () => null }));
 
 import * as collectionApi from '@/app/api/admin/[collection]/route';
 import * as recordApi from '@/app/api/admin/[collection]/[id]/route';
