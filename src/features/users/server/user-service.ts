@@ -1,23 +1,22 @@
 import 'server-only';
-import { isValidObjectId, type ClientSession } from 'mongoose';
+import { isObjectIdOrHexString, isValidObjectId, type ClientSession } from 'mongoose';
 import { z } from 'zod';
 import { ACTIVE_SUPER_ADMIN, AdminUser, type StoredAdminUser } from '@/features/auth/models/AdminUser';
 import { cleanPermissions } from '@/features/auth/permissions';
 import { hashPassword, markHash } from '@/features/auth/server/password';
-import type { AdminSession } from '@/features/auth/server/session';
-import { recordHistory } from '@/features/history/server/audit';
+import { recordHistory, type AdminActor } from '@/features/history/server/audit';
 import { withTransaction } from '@/server/db/connect';
 import { RequestError } from '@/server/request-error';
 
-const password = z.string().min(12).max(72);
+export const newPasswordSchema = z.string().min(12).max(72);
 const fields = {
   name: z.string().trim().min(1).max(100),
   email: z.string().trim().toLowerCase().email(),
   accessLevel: z.enum(['super', 'limited']),
   permissions: z.array(z.string()).max(200).transform(cleanPermissions)
 };
-export const newUserSchema = z.object({ ...fields, password });
-export const userChangesSchema = z.object({ ...fields, disabled: z.boolean(), password }).partial();
+export const newUserSchema = z.object({ ...fields, password: newPasswordSchema });
+export const userChangesSchema = z.object({ ...fields, disabled: z.boolean(), password: newPasswordSchema }).partial();
 
 export type PublicUser = {
   id: string;
@@ -53,12 +52,16 @@ async function assertEmailFree(email: string, exceptId: string | null, session?:
   if (taken) throw new RequestError('Another user already has this email address.', 409);
 }
 
-export async function createUser({ password: newPassword, ...input }: z.infer<typeof newUserSchema>, admin: AdminSession) {
+/** Something that must be saved together with the account, or not at all. */
+type Alongside = (session?: ClientSession) => Promise<void>;
+
+export async function createUser({ password: newPassword, ...input }: z.infer<typeof newUserSchema>, admin: AdminActor, alongside?: Alongside) {
   const passwordHash = await hashPassword(newPassword, input);
   return await withTransaction(async (session) => {
+    await alongside?.(session);
     await assertEmailFree(input.email, null, session);
     const [created] = await AdminUser.create(
-      [{ ...input, permissions: input.accessLevel === 'limited' ? input.permissions : [], passwordHash, role: 'admin', addedBy: admin.id }],
+      [{ ...input, permissions: input.accessLevel === 'limited' ? input.permissions : [], passwordHash, role: 'admin', addedBy: isObjectIdOrHexString(admin.id) ? admin.id : undefined }],
       { session }
     );
     const user = toPublicUser(created.toObject() as unknown as StoredAdminUser);
@@ -78,11 +81,12 @@ async function assertSuperAdminRemains(changedId: string, session?: ClientSessio
 }
 
 /** Returns the stored account, so the caller can renew the session of someone who changed their own password. */
-export async function updateUser(id: string, changes: z.infer<typeof userChangesSchema>, admin: AdminSession) {
+export async function updateUser(id: string, changes: z.infer<typeof userChangesSchema>, admin: AdminActor, alongside?: Alongside) {
   if (!isValidObjectId(id)) throw new RequestError('User not found', 404);
   const newHash = changes.password ? await hashPassword(changes.password) : null;
 
   return await withTransaction(async (session) => {
+    await alongside?.(session);
     const before = await AdminUser.findById(id).session(session ?? null).lean<StoredAdminUser | null>();
     if (!before) throw new RequestError('User not found', 404);
 

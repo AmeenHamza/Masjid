@@ -121,6 +121,23 @@ export function resolveJwtSecret(env: Env = process.env): string {
   return secret;
 }
 
+const SHORTEST_RECOVERY_KEY = 32;
+const LOOKS_LIKE_AN_EXAMPLE = /replace|example|change-?me|placeholder|your[-_ ]|password|dev-secret/i;
+/** "xxxx…", "abcabc…" and other keys that are long but easy to guess. */
+const REPEATS_ITSELF = /^(.+?)\1+$/;
+
+/**
+ * The key that opens the admin recovery page, or null when recovery is off.
+ * It is off unless a good key is set: there is no default. docs/users-and-permissions.md
+ */
+export function resolveRecoveryKey(env: Env = process.env): string | null {
+  const key = env.ADMIN_RECOVERY_KEY?.trim() ?? '';
+  if (key.length < SHORTEST_RECOVERY_KEY || LOOKS_LIKE_AN_EXAMPLE.test(key) || REPEATS_ITSELF.test(key)) return null;
+  // A secret that already has another use is known in more places.
+  if ([env.JWT_SECRET, env.CRON_SECRET].some((other) => other?.trim() === key)) return null;
+  return key;
+}
+
 /**
  * Fails a hosted build whose settings would leave the new version without a
  * database or a login. The host then keeps serving the previous version.
