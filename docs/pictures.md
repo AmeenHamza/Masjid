@@ -23,3 +23,11 @@ The browser would send the file straight to Cloudinary, and our server would onl
 1. A new route that checks the same permissions as `/api/upload` and signs the folder and the time with `CLOUDINARY_API_SECRET`. The secret stays on the server. A signature is valid for one hour.
 2. The form sends file, API key, time, folder and signature to Cloudinary. No new setting is needed.
 3. Cloudinary's free plan takes videos up to 100 MB. Its total space and traffic are limited too, so a limit of our own is wise.
+
+## Tests
+
+`tests/component/media-field.test.tsx` fills in the real form of every section with a picture: replacing, saving during an
+upload, a failed upload and removing. A form must be ready to save the moment an upload ends.
+
+`TEST_CLOCK=02:30 npm test` runs every test as if it were that time of today in Karachi. Use it for rules that depend on the
+time of day, such as prayers still to come.

@@ -68,7 +68,9 @@ const EXAMPLES: Record<Exclude<ResourceKey, 'settings'>, object> = {
   'expense-records': { title: 'A', category: 'C', ...money },
   'madrasa-records': { studentName: 'A', fatherName: 'B' },
   'mosque-bedding': { itemName: 'A', category: 'Bedding', quantity: 1 },
-  'staff-records': { staffName: 'A', role: 'Imam', dateKey: getTodayKey(), fajrAttendance: 'Present' },
+  // A day that is over: a mark for a prayer still to come is not saved, so today would fail before Fajr.
+  // The last day of its month, so the month view counts this one day.
+  'staff-records': { staffName: 'A', role: 'Imam', dateKey: '2026-08-31', fajrAttendance: 'Present' },
   'shop-records': { shopName: 'Shop 1', ownerName: 'T', buyDate: '2020-01-01', monthlyRent: 5000, paymentAmount: 1000, ...settled },
   donations: { donorName: 'A', type: 'Friday', ...money },
   'ramadan-donations': { donorName: 'A', ...money },
@@ -89,7 +91,7 @@ async function publicView() {
     metrics: await getSummaryMetrics(),
     fajr: (await getTodayPrayerTimes())?.fajr,
     staff: (await getStaffAttendanceOverview()).map((role) => role.staffName),
-    attendance: (await getStaffAttendanceMonth('Imam', now.month, now.year)).summary.fajr
+    attendance: (await getStaffAttendanceMonth('Imam', 8, 2026)).summary.fajr
   };
 }
 

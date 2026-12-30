@@ -24,18 +24,27 @@ export function MediaField({ field, label, form, error }: Props) {
   const id = useId();
   const [isOver, setIsOver] = useState(false);
   const [isAddressOpen, setIsAddressOpen] = useState(false);
-  const { state, problem, upload } = useUpload((url) => form.setValue(field.name, url, { shouldDirty: true, shouldValidate: true }));
+  const { state, problem, upload, isRunning, forgetProblem } = useUpload();
   const isBusy = state.step !== 'idle';
   const [address, mediaType] = form.watch([field.name, 'mediaType']);
   const record = { ...form.getValues(), [field.name]: address, mediaType };
   const media = getMedia(record, field.name);
   const isVideo = field.name === 'url' && mediaType === 'video';
   // Saving now would keep the old file.
-  const input = form.register(field.name, { required: field.required, validate: () => !isBusy });
+  const input = form.register(field.name, { required: field.required, validate: () => !isRunning.current });
   const message = isBusy && error ? t('waitForUpload') : problem || error;
 
-  function choose(file: File | undefined) {
-    if (file && !isBusy) void upload(file, isVideo ? 'video' : 'image');
+  async function choose(file: File | undefined) {
+    if (!file || isRunning.current) return;
+    const uploaded = await upload(file, isVideo ? 'video' : 'image');
+    if (uploaded) form.setValue(field.name, uploaded, { shouldDirty: true, shouldValidate: true });
+    // "Please wait" is over, also when the upload failed.
+    else if (form.getFieldState(field.name).error?.type === 'validate') form.clearErrors(field.name);
+  }
+
+  function remove() {
+    forgetProblem();
+    form.setValue(field.name, '', { shouldDirty: true });
   }
 
   return (
@@ -45,7 +54,7 @@ export function MediaField({ field, label, form, error }: Props) {
       <div
         onDragOver={(event) => { event.preventDefault(); setIsOver(!isBusy); }}
         onDragLeave={() => setIsOver(false)}
-        onDrop={(event) => { event.preventDefault(); setIsOver(false); choose(event.dataTransfer.files[0]); }}
+        onDrop={(event) => { event.preventDefault(); setIsOver(false); void choose(event.dataTransfer.files[0]); }}
         className={cn('relative flex flex-wrap items-center gap-2 rounded-control border border-dashed border-line-strong bg-sunken p-3', isOver && 'border-brand bg-brand-tint', message && 'border-danger')}
       >
         <input
@@ -54,14 +63,14 @@ export function MediaField({ field, label, form, error }: Props) {
           accept={isVideo ? 'video/*' : 'image/*'}
           disabled={isBusy}
           aria-describedby={`${id}-note`}
-          onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ''; }}
+          onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ''; }}
           className="peer sr-only"
         />
         <label htmlFor={id} className={cn(buttonStyle('outline'), 'cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2')}>
           {isBusy ? <Spinner /> : <UploadCloud aria-hidden="true" className="h-4 w-4" />}
           <span className="tabular-nums">{state.step === 'idle' ? t(media ? 'replace' : 'choose') : t(state.step, { percent: 'percent' in state ? state.percent : 0 })}</span>
         </label>
-        {media && !isBusy ? <Button variant="outline" onClick={() => form.setValue(field.name, '', { shouldDirty: true })}>{t('remove')}</Button> : null}
+        {media && !isBusy ? <Button variant="outline" onClick={remove}>{t('remove')}</Button> : null}
         <span id={`${id}-note`} className="text-sm text-soft">{t(isVideo ? 'dropVideo' : 'dropImage', { limit: toMegabytes(MAX_UPLOAD_BYTES) })}</span>
         {isBusy ? (
           <div role="progressbar" aria-label={label} aria-valuenow={state.step === 'uploading' ? state.percent : undefined} className="h-1.5 w-full overflow-hidden bg-line">
