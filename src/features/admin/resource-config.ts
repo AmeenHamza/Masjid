@@ -170,8 +170,11 @@ export const adminResources: ResourceConfig[] = [
   ]),
   resource('settings', 'Settings', ['masjidName', 'address'], [
     text('masjidName', 'Masjid Name', required),
+    text('masjidNameUr', 'Masjid Name in Urdu (optional)'),
     text('madrasaName', 'Madrasa Name'),
+    text('madrasaNameUr', 'Madrasa Name in Urdu (optional)'),
     longText('address', 'Address', required),
+    longText('addressUr', 'Address in Urdu (optional)'),
     text('phone', 'Phone', required),
     text('email', 'Email'),
     longText('notice', 'Notice'),

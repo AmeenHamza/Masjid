@@ -36,7 +36,7 @@ export async function Courtyard({ locale, name, address, prayers }: Props) {
 
   const countdown = { next: t('next'), chosen: t('chosen'), startsIn: t('startsIn'), back: t('back') };
   const words = (
-    <div className={`gutter sky-text relative text-scene ${isUrdu ? 'pb-14 pt-24 text-center' : 'pt-28'}`}>
+    <div className={`gutter sky-text relative text-scene ${isUrdu ? 'pb-14 pt-32 text-center' : 'pt-28'}`}>
       <h1 className={hasTimes ? 'sr-only' : 'max-w-4xl text-title'}>{name}</h1>
       {hasTimes ? (
         <>

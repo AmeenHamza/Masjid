@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { LanguageSwitcher } from '@/features/public-site/components/language-switcher';
+import { shortenText, writtenIn } from '@/features/content/written-words';
 import { getPublicLinks } from '@/features/public-site/components/public-links';
 import { ThemeToggle } from '@/features/public-site/components/theme-toggle';
 import { UrduWord } from '@/features/public-site/components/urdu-word';
@@ -8,15 +9,22 @@ import type { SiteIdentity } from '@/features/public-site/server/site-identity';
 import { getHiddenParts } from '@/features/visibility/server/visibility';
 import type { Locale } from '@/i18n/config';
 
+/** Longer names are written smaller, very long ones are cut: two lines on the smallest phone. */
+const LONG_NAME = 28;
+const MAX_NAME = 42;
+
 /** On the Home page it stands on the sky and takes its colour from it. */
 export async function SiteHeader({ locale, site, isOnSky }: { locale: Locale; site: SiteIdentity; isOnSky: boolean }) {
   const [t, hidden] = await Promise.all([getTranslations({ locale, namespace: 'common' }), getHiddenParts()]);
   const links = getPublicLinks(hidden ?? []);
+  const name = shortenText(site.name, MAX_NAME);
 
   return (
     <header className={`gutter z-40 flex items-center justify-between gap-x-3 py-3 sm:gap-x-6 ${isOnSky ? 'sky-text absolute inset-x-0 top-0 text-scene' : 'relative text-ink'}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3 focus:text-ink">{t('skipToContent')}</a>
-      <Link href="/" className="flex min-h-11 min-w-0 flex-1 items-center text-base sm:text-lg font-semibold xl:max-w-64">{site.name}</Link>
+      <Link href="/" aria-label={name.isShortened ? site.name : undefined} className="flex min-h-11 min-w-0 flex-1 items-center font-semibold xl:max-w-64">
+        <span {...writtenIn(site.name)} className={`line-clamp-2 ${site.name.length > LONG_NAME ? 'text-sm sm:text-base' : 'text-base sm:text-lg'}`}>{name.text}</span>
+      </Link>
       <div className="hidden items-center gap-x-6 xl:flex">
         <nav aria-label={t('menu')} className="flex items-center gap-x-6">
           {links.map((link) => <Link key={link.key} href={link.href} className="flex min-h-11 min-w-11 items-center justify-center underline-offset-8 hover:underline">{t(link.key)}</Link>)}

@@ -26,8 +26,11 @@ function serialize<T>(data: T): T {
 
 export type SiteSettings = {
   masjidName: string;
+  masjidNameUr?: string;
   madrasaName: string;
+  madrasaNameUr?: string;
   address: string;
+  addressUr?: string;
   phone: string;
   email?: string;
   prayerMarquee: string;

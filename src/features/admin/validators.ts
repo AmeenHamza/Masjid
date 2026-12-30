@@ -184,8 +184,11 @@ export const announcementSchema = z.object({
 
 export const settingsSchema = z.object({
   masjidName: z.string().min(1),
+  masjidNameUr: z.string().optional(),
   madrasaName: z.string().optional(),
+  madrasaNameUr: z.string().optional(),
   address: z.string().min(1),
+  addressUr: z.string().optional(),
   phone: z.string().min(1),
   email: z.string().email().optional().or(z.literal('')),
   notice: z.string().optional(),

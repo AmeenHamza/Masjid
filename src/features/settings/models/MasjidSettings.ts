@@ -5,8 +5,11 @@ import { softDelete } from '@/server/db/soft-delete';
 const MasjidSettingsSchema = new Schema(
   {
     masjidName: { type: String, required: true },
+    masjidNameUr: { type: String },
     madrasaName: { type: String },
+    madrasaNameUr: { type: String },
     address: { type: String, required: true },
+    addressUr: { type: String },
     phone: { type: String, required: true },
     email: { type: String },
     notice: { type: String },

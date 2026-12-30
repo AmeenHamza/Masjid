@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { prepareSampleImages } from '../../scripts/sample-images';
 import { buildMomentScript, formatCountdown, getPrayerMoment, getPrayerSlots } from '@/features/prayer-times/prayer-moment';
-import { isSamplePicture, readTitle, writtenIn } from '@/features/content/written-words';
+import { isSamplePicture, readTitle, shortenText, writtenIn } from '@/features/content/written-words';
 
 const slots = getPrayerSlots({ fajr: '05:15', zohar: '13:30', asr: '17:00', maghrib: '18:45', isha: '20:30', juma: '13:45' });
 /** 24 December 2026 is a Thursday. */
@@ -59,7 +59,14 @@ describe('sample pictures', () => {
     expect(isSamplePicture('/sample/a.jpg')).toBe(true);
     expect(isSamplePicture('https://res.cloudinary.com/x/sample/a.jpg')).toBe(false);
     expect([' . ', '-', '…', 'Hall', 'ہال'].map(readTitle)).toEqual(['', '', '', 'Hall', 'ہال']);
-    expect(writtenIn('مسجد 4000').dir).toBe('rtl');
-    expect(writtenIn('Hall').lang).toBe('en');
+    // The last one is written with the joined letter forms some programs copy.
+    expect(['مسجد 4000', 'Hall', '\uFEE3\uFEB4\uFEA0\uFEAA', undefined].map(writtenIn)).toEqual(['ur', 'en', 'ur', 'en'].map((lang) => ({ lang, dir: 'auto' })));
+  });
+
+  it('long texts are cut between two words, without their line breaks', () => {
+    expect(shortenText('One.\n\n- two\n- three')).toEqual({ text: 'One. - two - three', isShortened: false });
+    expect(shortenText('The roof, and the walls', 11)).toEqual({ text: 'The roof…', isShortened: true });
+    expect(shortenText('x'.repeat(30), 10)).toEqual({ text: `${'x'.repeat(10)}…`, isShortened: true });
+    expect(shortenText(undefined)).toEqual({ text: '', isShortened: false });
   });
 });

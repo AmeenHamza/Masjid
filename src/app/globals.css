@@ -111,6 +111,11 @@
   line-height: var(--leading);
 }
 
+/* The tallest Urdu letters rise about a quarter of their size above the line. Titles typed by an admin keep that room free, so they never touch what stands above. */
+:is(h2, h3, h4)[lang='ur'] {
+  padding-top: 0.35em;
+}
+
 /* The admin panel is calmer and denser than the site; dialogs are drawn directly on the body. */
 body:has([data-area='admin']) {
   --text-title: 1.75rem;
