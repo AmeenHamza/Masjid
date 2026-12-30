@@ -1,35 +1,11 @@
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// Our own text sizes, or it takes them for colours and drops the real colour.
+const twMerge = extendTailwindMerge({ extend: { classGroups: { 'font-size': [{ text: ['display', 'title', 'heading', 'subheading'] }] } } });
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-export function formatCurrency(value: number, currency = 'PKR', locale: 'en' | 'ur' = 'en') {
-  if (locale === 'ur') {
-    const formattedNumber = new Intl.NumberFormat('ur-PK', {
-      maximumFractionDigits: 0
-    }).format(value);
-    return `${formattedNumber} روپے`;
-  }
-
-  const formattedNumber = new Intl.NumberFormat('en-PK', {
-    maximumFractionDigits: 0
-  }).format(value);
-
-  if (currency === 'PKR') {
-    return `Rs ${formattedNumber}`;
-  }
-
-  return new Intl.NumberFormat('en-PK', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0
-  }).format(value);
-}
-
-export function formatNumber(value: number) {
-  return new Intl.NumberFormat('en-PK').format(value);
 }
 
 export function getPublicUrl(path: string) {

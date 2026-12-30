@@ -1,38 +1,49 @@
+import { getSummaryMetrics, getGallery, getProjects, getTodayPrayerTimes } from '@/features/public-site/server/public-data';
+import { AdminDashboardContent } from '@/features/admin/components/admin-dashboard-content';
+import { can } from '@/features/auth/permissions';
+import { getServerSession } from '@/features/auth/server/session';
+import { getCurrentPeriod } from '@/lib/calculations';
+
 export const dynamic = 'force-dynamic';
 
-import { getSummaryMetrics, getGallery, getProjects, getTodayPrayerTimes } from '@/lib/public-data';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+export default async function AdminDashboardPage() {
+  const session = await getServerSession().catch(() => null);
+  if (!session) return null;
 
-export default async function AdminDashboardPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+  // Only what the user may see is sent to the browser.
+  const sees = {
+    income: can(session, 'income-records', 'view') && can(session, 'donations', 'view') && can(session, 'shop-records', 'view'),
+    donations: can(session, 'donations', 'view'),
+    shops: can(session, 'shop-records', 'view'),
+    projects: can(session, 'projects', 'view'),
+    gallery: can(session, 'gallery', 'view')
+  };
   const [metrics, gallery, projects, prayers] = await Promise.all([
-    getSummaryMetrics(),
-    getGallery(),
-    getProjects(),
+    sees.donations || sees.shops ? getSummaryMetrics() : null,
+    sees.gallery ? getGallery() : null,
+    sees.projects ? getProjects() : null,
     getTodayPrayerTimes()
   ]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-4xl font-black">Dashboard</h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-400">All public data is sourced from the admin collections.</p>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Card><div className="text-sm text-slate-500">Income</div><div className="mt-2 text-3xl font-black">{metrics.totalIncome}</div></Card>
-        <Card><div className="text-sm text-slate-500">Donation</div><div className="mt-2 text-3xl font-black">{metrics.totalDonation}</div></Card>
-        <Card><div className="text-sm text-slate-500">Projects</div><div className="mt-2 text-3xl font-black">{projects.length}</div></Card>
-        <Card><div className="text-sm text-slate-500">Gallery</div><div className="mt-2 text-3xl font-black">{gallery.length}</div></Card>
-      </div>
-      <Card>
-        <h2 className="text-2xl font-black">Today's Prayer Times</h2>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {Object.entries(prayers).map(([key, value]) => (
-            <Badge key={key} className="bg-emerald-700 text-white">{key}: {String(value)}</Badge>
-          ))}
-        </div>
-      </Card>
-    </div>
+    <AdminDashboardContent
+      month={getCurrentPeriod()}
+      income={sees.income ? {
+        value: metrics && { rentPeriod: metrics.shopPeriod, total: metrics.totalIncome, donations: metrics.totalDonation, shopRent: metrics.totalShopRentReceived, other: metrics.otherIncome }
+      } : undefined}
+      donations={sees.donations ? { value: metrics?.totalDonation } : undefined}
+      projects={sees.projects ? { value: projects?.length } : undefined}
+      gallery={sees.gallery ? { value: gallery?.length } : undefined}
+      shops={sees.shops ? {
+        value: metrics && {
+          period: metrics.shopPeriod,
+          received: metrics.totalShopRentReceived,
+          balance: metrics.totalShopBalance,
+          vacated: metrics.vacatedShopBalance,
+          withoutEntry: metrics.shopsWithoutEntry
+        }
+      } : undefined}
+      prayers={prayers}
+    />
   );
 }

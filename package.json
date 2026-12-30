@@ -4,62 +4,67 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "dev:memory": "tsx scripts/dev-memory.ts",
+    "build": "tsx scripts/setup-preview.ts && next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src scripts tests",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test",
     "seed:admin": "tsx --env-file=.env.local scripts/seed-admin.ts",
-    "set:admin-password": "tsx --env-file=.env.local scripts/set-admin-password.ts"
+    "seed:sample": "tsx --env-file=.env.local scripts/seed-sample.ts",
+    "set:admin-password": "tsx --env-file=.env.local scripts/set-admin-password.ts",
+    "live:set-admin-password": "tsx --env-file=.env.live.local scripts/set-admin-password.ts",
+    "compare:totals": "tsx --env-file=.env.local scripts/compare-totals.ts",
+    "check:shop-balances": "tsx --env-file=.env.local scripts/check-shop-balances.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.10.0",
-    "@radix-ui/react-accordion": "^1.2.3",
-    "@radix-ui/react-avatar": "^1.1.3",
     "@radix-ui/react-dialog": "^1.1.6",
-    "@radix-ui/react-dropdown-menu": "^2.1.6",
-    "@radix-ui/react-popover": "^1.1.6",
-    "@radix-ui/react-select": "^2.1.6",
-    "@radix-ui/react-separator": "^1.1.2",
-    "@radix-ui/react-switch": "^1.1.3",
-    "@radix-ui/react-tabs": "^1.1.3",
-    "@radix-ui/react-toast": "^1.2.6",
-    "@radix-ui/react-tooltip": "^1.1.8",
-    "@reduxjs/toolkit": "^2.6.1",
-    "@tanstack/react-table": "^8.21.2",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
-    "framer-motion": "^12.6.2",
     "jose": "^6.1.0",
-    "jspdf": "^2.5.1",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.487.0",
     "mongoose": "^8.13.2",
     "next": "^15.3.1",
     "next-intl": "^3.25.1",
-    "next-themes": "^0.4.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.55.0",
-    "react-redux": "^9.2.0",
-    "recharts": "^2.15.1",
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.1",
-    "swr": "^2.3.3",
     "tailwind-merge": "^3.2.0",
-    "uuid": "^11.1.0",
+    "web-push": "^4.0.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.14.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@types/web-push": "^3.6.4",
+    "astronomy-engine": "^2.1.19",
     "autoprefixer": "^10.4.21",
     "eslint": "^9.26.0",
     "eslint-config-next": "^15.3.1",
+    "mongodb-memory-server-core": "^12.1.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.4",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "overrides": {
+    "mongoose": {
+      "mongodb": "^6.22.0"
+    },
+    "next": {
+      "postcss": "$postcss"
+    }
   }
 }

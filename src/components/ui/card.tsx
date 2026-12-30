@@ -1,22 +1,29 @@
-import * as React from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-soft backdrop-blur dark:border-white/10 dark:bg-slate-950/80', className)} {...props} />;
+export function Card({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('rounded-panel border border-line bg-surface p-4 sm:p-6', className)} {...props} />;
 }
 
-export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mb-4 flex flex-col gap-1', className)} {...props} />;
+export function CardTitle({ children, note }: { children: ReactNode; note?: ReactNode }) {
+  return (
+    <div className="mb-4">
+      <h2 className="text-subheading">{children}</h2>
+      {note ? <p className="mt-1 max-w-prose text-sm text-soft">{note}</p> : null}
+    </div>
+  );
 }
 
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('text-lg font-bold tracking-tight', className)} {...props} />;
-}
-
-export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-sm text-slate-600 dark:text-slate-400', className)} {...props} />;
-}
-
-export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('space-y-4', className)} {...props} />;
+/** Names with their values, as in a record or a summary. */
+export function Facts({ items, className }: { items: Array<{ name?: string; label: string; value: ReactNode }>; className?: string }) {
+  return (
+    <dl className={cn('grid gap-x-6 sm:grid-cols-2', className)}>
+      {items.map((item) => (
+        <div key={item.name ?? item.label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2 text-sm">
+          <dt className="text-soft">{item.label}</dt>
+          <dd className="min-w-0 whitespace-pre-line break-words font-medium">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }

@@ -2,131 +2,267 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Readex Pro';
+  src: url('/fonts/readex-pro-1.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2026, U+20A8;
+}
+
+/* Browsers load it only when Urdu letters are on the page. */
+@font-face {
+  font-family: 'Noto Nastaliq Urdu';
+  src: url('/fonts/nastaliq-urdu-1.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200F, U+FDFA;
+}
+
+/* Takes the same room as Readex Pro, so nothing moves when the letters arrive. */
+@font-face {
+  font-family: 'Readex Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 108%;
+  ascent-override: 92.6%;
+  descent-override: 23.1%;
+  line-gap-override: 0%;
+}
+
+/* The design tokens, named in tailwind.config.ts. */
 :root {
-  --background: 45 44% 98%;
-  --foreground: 160 18% 14%;
-  --card: 0 0% 100%;
-  --card-foreground: 160 18% 14%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 160 18% 14%;
-  --primary: 166 84% 28%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 38 95% 58%;
-  --secondary-foreground: 160 18% 14%;
-  --muted: 48 38% 93%;
-  --muted-foreground: 160 8% 38%;
-  --accent: 24 92% 62%;
-  --accent-foreground: 160 18% 14%;
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 42 20% 86%;
-  --input: 42 20% 86%;
-  --ring: 166 84% 28%;
-  --radius: 1.25rem;
+  --page: 231 237 239;
+  --surface: 251 252 251;
+  --sunken: 218 227 230;
+  --ink: 16 40 44;
+  --soft: 60 80 87;
+  --line: 185 198 203;
+  --line-strong: 77 96 103;
+  --brand: 14 90 69;
+  --brand-deep: 11 59 48;
+  --brand-tint: 217 232 226;
+  --on-brand: 255 255 255;
+  --info: 44 108 134;
+  --info-tint: 224 236 241;
+  --warn: 116 72 14;
+  --warn-tint: 246 235 214;
+  --danger: 158 54 31;
+  --danger-deep: 122 40 22;
+  --danger-tint: 247 228 222;
+  --spent: 180 71 46;
+  --deep: 11 59 48;
+  --night: 6 21 27;
+  --on-night: 255 255 255;
+  --gold: 242 193 78;
+
+  --radius-control: 0;
+  --radius-panel: 0;
+  --shadow-raised: none;
+  --gutter: max(clamp(1.25rem, 5vw, 4rem), calc((100vw - 90rem) / 2));
+
+  --text-display: clamp(3.25rem, 9vw, 7.25rem);
+  --text-title: clamp(2.25rem, 5vw, 3.5rem);
+  --text-heading: clamp(1.75rem, 3.2vw, 2.5rem);
+  --text-subheading: 1.375rem;
+  --weight-heading: 500;
 }
 
+/* The courtyard at night. */
 .dark {
-  --background: 160 24% 8%;
-  --foreground: 42 28% 94%;
-  --card: 160 18% 11%;
-  --card-foreground: 42 28% 94%;
-  --popover: 160 18% 11%;
-  --popover-foreground: 42 28% 94%;
-  --primary: 166 76% 44%;
-  --primary-foreground: 160 24% 10%;
-  --secondary: 38 88% 56%;
-  --secondary-foreground: 160 24% 10%;
-  --muted: 160 12% 18%;
-  --muted-foreground: 44 20% 72%;
-  --accent: 24 86% 58%;
-  --accent-foreground: 160 24% 10%;
-  --destructive: 0 62% 30%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 160 12% 22%;
-  --input: 160 12% 22%;
-  --ring: 166 76% 44%;
+  color-scheme: dark;
+  --page: 10 29 34;
+  --surface: 16 40 44;
+  --sunken: 27 55 60;
+  --ink: 231 237 239;
+  --soft: 176 194 200;
+  --line: 45 76 82;
+  --line-strong: 126 148 155;
+  --brand: 143 224 184;
+  --brand-deep: 184 240 211;
+  --brand-tint: 18 64 50;
+  --on-brand: 6 36 27;
+  --info: 156 203 224;
+  --info-tint: 20 54 69;
+  --warn: 236 198 130;
+  --warn-tint: 58 44 18;
+  --danger: 242 168 146;
+  --danger-deep: 248 198 182;
+  --danger-tint: 76 30 20;
+  --spent: 240 160 140;
 }
 
-html {
-  scroll-behavior: smooth;
+/* Every element that names its language gets the letters and the line height of that language. */
+[lang='en'] {
+  --font-text: 'Readex Pro', 'Readex Fallback', 'Noto Nastaliq Urdu', sans-serif;
+  --leading: 1.5;
+  --leading-heading: 1.2;
+  --leading-display: 1.05;
 }
 
-body {
-  background:
-    radial-gradient(circle at top, rgba(13, 148, 136, 0.12), transparent 35%),
-    radial-gradient(circle at 80% 10%, rgba(249, 115, 22, 0.08), transparent 25%),
-    linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)));
-  color: hsl(var(--foreground));
-  font-feature-settings: 'ss01' 1, 'cv02' 1, 'cv11' 1;
+[lang='ur'] {
+  --font-text: 'Readex Pro', 'Noto Nastaliq Urdu', 'Readex Fallback', sans-serif;
+  --leading: 2.1;
+  --leading-heading: 2;
+  --leading-display: 2;
 }
 
-[dir='rtl'] {
-  text-align: right;
+[lang] {
+  font-family: var(--font-text);
+  line-height: var(--leading);
 }
 
-.marquee {
-  animation: marquee 28s linear infinite;
+/* The tallest Urdu letters rise about a quarter of their size above the line. Titles typed by an admin keep that room free, so they never touch what stands above. */
+:is(h2, h3, h4)[lang='ur'] {
+  padding-top: 0.35em;
 }
 
-.prayer-marquee-track {
-  animation-duration: 24s;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
+/* The admin panel is calmer and denser than the site; dialogs are drawn directly on the body. */
+body:has([data-area='admin']) {
+  --text-title: 1.75rem;
+  --text-heading: 1.5rem;
+  --text-subheading: 1.125rem;
 }
 
-.prayer-marquee-track--en {
-  animation-name: prayer-marquee-en;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply min-h-screen bg-page text-base text-ink antialiased;
+  }
+
+  button,
+  summary,
+  select,
+  input,
+  textarea {
+    letter-spacing: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid rgb(var(--spent));
+    outline-offset: 3px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
 }
 
-.prayer-marquee-track--ur {
-  animation-name: prayer-marquee-ur;
+@layer components {
+  /* The top edge of the masjid's wall, in the text colour of the element. */
+  .carved-edge {
+    height: 26px;
+    margin-bottom: -1px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='26'%3E%3Cpath d='M3 26V15C3 9 12 10 15 1C18 10 27 9 27 15V26Z'/%3E%3C/svg%3E") repeat-x center / 30px 26px;
+  }
+
+  /* Stone slabs divided by inlay lines. The last row always fills the width. */
+  .slabs {
+    @apply flex flex-wrap border-[3px] border-line-strong bg-line-strong;
+    gap: 3px;
+  }
+
+  .slabs > * {
+    flex: 1 1 var(--slab, 16rem);
+    min-width: 0;
+    @apply bg-surface;
+  }
+
+  .gutter {
+    padding-inline: var(--gutter);
+  }
+
+  /* Without the room for a table, every row is a block of names and values. */
+  .records-table {
+    @apply block w-full text-sm;
+  }
+
+  .records-table thead {
+    @apply hidden;
+  }
+
+  .records-table tbody,
+  .records-table tr {
+    @apply block;
+  }
+
+  .records-table tbody tr {
+    @apply mb-3 border border-line bg-surface px-4 py-2;
+  }
+
+  .records-table td {
+    @apply flex items-baseline justify-between gap-4 py-1.5 text-end;
+  }
+
+  .records-table td[data-label]::before {
+    content: attr(data-label);
+    @apply min-w-16 max-w-[60%] text-start text-soft;
+  }
+
+  @media (min-width: 768px) and (max-width: 1279px) {
+    .records-table tbody {
+      @apply grid grid-cols-2 items-start gap-3;
+    }
+
+    .records-table tbody tr {
+      @apply mb-0;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .records-table {
+      @apply table;
+    }
+
+    .records-table thead {
+      @apply table-header-group bg-sunken;
+    }
+
+    .records-table tbody {
+      @apply table-row-group;
+    }
+
+    .records-table tr {
+      @apply table-row;
+    }
+
+    .records-table tbody tr {
+      @apply m-0 border-0 border-t p-0;
+    }
+
+    .records-table th {
+      @apply px-3 py-3 text-start font-semibold;
+    }
+
+    .records-table td {
+      @apply table-cell px-3 py-3 text-start align-middle;
+    }
+
+    .records-table td[data-label] > span {
+      @apply inline-block max-w-48;
+    }
+
+    /* The five prayers of a day stand side by side. */
+    .records-table td[data-label] > span:has(dl) {
+      @apply min-w-72 max-w-none;
+    }
+
+    .records-table td[data-label]::before {
+      content: none;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee,
-  .prayer-marquee-track,
-  .reveal {
-    animation: none !important;
-  }
-}
-
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-@keyframes prayer-marquee-en {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-@keyframes prayer-marquee-ur {
-  0% { transform: translateX(100%); }
-  100% { transform: translateX(-100%); }
-}
-
-.glass {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(20px);
-}
-
-.dark .glass {
-  background: rgba(19, 35, 32, 0.74);
-}
-
-.reveal {
-  animation: reveal 0.45s ease-out both;
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

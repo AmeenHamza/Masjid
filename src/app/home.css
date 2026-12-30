@@ -1,0 +1,96 @@
+/* Shapes and movements of the Home page. The colours are tokens from globals.css. */
+
+/* The pointed arch of the courtyard as a window for a picture. --head is the height of the curved part. */
+.foil-arch {
+  --head: 52%;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 52' preserveAspectRatio='none'%3E%3Cpath d='M0 52C0 44 7 42 8 35C9 26 18 25 21 18C24 10 31 8 35 0C39 8 46 10 49 18C52 25 61 26 62 35C63 42 70 44 70 52Z'/%3E%3C/svg%3E") top / 100% var(--head) no-repeat,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--head) + 1px) no-repeat;
+}
+
+/* A row of arch curves between two sections, in the text colour of the element. */
+.arcade-edge {
+  height: 40px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='40'%3E%3Cpath d='M0 40V37C3 25 13 27 21 20C29 13 47 13 66 1C85 13 103 13 111 20C119 27 129 25 132 37V40Z'/%3E%3C/svg%3E") repeat-x center / 132px 40px;
+}
+
+@media (max-width: 767px) {
+  .arcade-edge {
+    height: 28px;
+    mask-size: 92px 28px;
+  }
+}
+
+/* Drawings lie over texts and buttons and must never catch a tap. */
+.arcade-edge,
+.carved-edge,
+.night-stars,
+main svg[aria-hidden='true'] {
+  pointer-events: none;
+}
+
+/*
+ * The browser leaves out the work for what is still far below the screen, which
+ * brings the first screen a third of a second earlier on a phone. It also cuts
+ * off what reaches over the edges of the box; browsers that can allow a margin
+ * there do the same for sections with an overlapping picture.
+ */
+.far-below {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 700px;
+}
+
+@supports (overflow-clip-margin: 300px) {
+  .far-below-overlapping {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 700px;
+    overflow-clip-margin: 300px;
+  }
+}
+
+.night-stars {
+  background-image:
+    radial-gradient(circle, rgb(var(--on-night) / 0.75) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(var(--on-night) / 0.45) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(var(--on-night) / 0.55) 0 1.4px, transparent 2px);
+  background-position: 20px 30px, 90px 110px, 160px 60px;
+  background-size: 210px 170px, 270px 210px, 390px 290px;
+}
+
+/*
+ * Movements that play once when a part comes onto the screen (motion.tsx). Only
+ * parts still below the screen carry data-waiting, so the normal state of
+ * everything is finished.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .reveal {
+    transition: translate 0.6s ease-out;
+  }
+
+  .reveal[data-waiting] {
+    translate: 0 28px;
+  }
+
+  .open-arch {
+    clip-path: inset(0);
+    transition: clip-path 0.8s ease-out;
+  }
+
+  .open-arch[data-waiting] {
+    clip-path: inset(0 42%);
+  }
+
+  .draw-in > * {
+    transform-origin: 0 50%;
+    transition: scale 0.7s ease-out;
+  }
+
+  [dir='rtl'] .draw-in > * {
+    transform-origin: 100% 50%;
+  }
+
+  .draw-in[data-waiting] > * {
+    scale: 0 1;
+  }
+}

@@ -1,27 +1,15 @@
-import * as React from 'react';
+import type { ButtonHTMLAttributes } from 'react';
+import { buttonStyle, type ButtonSize, type ButtonVariant } from '@/components/ui/button-style';
+import { Spinner } from '@/components/ui/feedback';
 import { cn } from '@/lib/utils';
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive';
-  size?: 'sm' | 'md' | 'lg';
-}
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize; /** Shows that something is happening, and stops a second press. */ busy?: boolean };
 
-export function Button({ className, variant = 'default', size = 'md', ...props }: ButtonProps) {
+export function Button({ className, variant, size, busy = false, disabled, type = 'button', children, ...props }: ButtonProps) {
   return (
-    <button
-      className={cn(
-        'inline-flex items-center justify-center rounded-full font-medium transition disabled:pointer-events-none disabled:opacity-60',
-        variant === 'default' && 'bg-emerald-700 text-white shadow-soft hover:bg-emerald-800',
-        variant === 'secondary' && 'bg-amber-500 text-slate-950 hover:bg-amber-400',
-        variant === 'outline' && 'border border-slate-300 bg-transparent text-current hover:bg-slate-50 dark:border-white/15 dark:hover:bg-white/5',
-        variant === 'ghost' && 'bg-transparent hover:bg-slate-100 dark:hover:bg-white/10',
-        variant === 'destructive' && 'bg-rose-600 text-white hover:bg-rose-700',
-        size === 'sm' && 'h-9 px-3 text-sm',
-        size === 'md' && 'h-11 px-5 text-sm',
-        size === 'lg' && 'h-12 px-6 text-base',
-        className
-      )}
-      {...props}
-    />
+    <button type={type} disabled={disabled || busy} aria-busy={busy || undefined} className={cn(buttonStyle(variant, size), className)} {...props}>
+      {busy ? <Spinner /> : null}
+      {children}
+    </button>
   );
 }

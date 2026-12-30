@@ -1,71 +1,38 @@
 /**
- * One-off: change an existing admin's password.
+ * Changes the password of an existing admin.
  *
- * The login flow (src/app/api/auth/login/route.ts) checks the typed password
- * against `passwordHash` on the AdminUser row in MongoDB - it never reads an
- * env var - so this is the only way to actually change the admin password.
- *
- * Usage (points at whatever MONGO_URI is in .env.local - set that to the
- * production connection string temporarily to change the live password):
- *
- *   npm run set:admin-password -- --email admin@masjid.com --password "NewStrongPass"
- *
- * Or via env instead of flags:
- *
- *   ADMIN_EMAIL=admin@masjid.com NEW_ADMIN_PASSWORD="NewStrongPass" npm run set:admin-password
- *
- * It only updates an existing row. If the email isn't found it lists the
- * admin emails that do exist and exits without changing anything.
+ *   npm run set:admin-password        test database (.env.local)
+ *   npm run live:set-admin-password   LIVE database (.env.live.local, see docs/environments.md)
  */
-import bcrypt from 'bcryptjs';
-import { connectToDatabase } from '../src/lib/db';
-import { AdminUser } from '../src/models/AdminUser';
-
-function getArg(name: string): string | undefined {
-  const prefix = `--${name}=`;
-  const idx = process.argv.findIndex((a) => a === `--${name}` || a.startsWith(prefix));
-  if (idx === -1) return undefined;
-  const inline = process.argv[idx].startsWith(prefix) ? process.argv[idx].slice(prefix.length) : undefined;
-  return inline ?? process.argv[idx + 1];
-}
+import { connectToDatabase } from '../src/server/db/connect';
+import { getRuntimeEnvironment } from '../src/server/environment';
+import { AdminUser } from '../src/features/auth/models/AdminUser';
+import { hashPassword } from '../src/features/auth/server/password';
+import { ask, askNewPassword } from './admin-prompt';
 
 async function main() {
-  const email = (getArg('email') || process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  const password = getArg('password') || process.env.NEW_ADMIN_PASSWORD || '';
+  if (getRuntimeEnvironment() === 'live') {
+    const answer = await ask('This changes a password on the LIVE site. Type LIVE to continue: ');
+    if (answer !== 'LIVE') throw new Error('Stopped. Nothing was changed.');
+  }
 
-  if (!email) {
-    console.error('Missing --email (or ADMIN_EMAIL). Example:\n  npm run set:admin-password -- --email admin@masjid.com --password "NewStrongPass"');
-    process.exit(1);
-  }
-  if (password.length < 6) {
-    console.error('Password must be at least 6 characters (the login form enforces this too).');
-    process.exit(1);
-  }
+  const email = (process.env.ADMIN_EMAIL || await ask('Admin email: ')).toLowerCase();
 
   await connectToDatabase();
-
   const user = await AdminUser.findOne({ email });
   if (!user) {
     const existing = await AdminUser.find({}, { email: 1, _id: 0 }).lean();
-    console.error(`No admin found with email "${email}".`);
-    if (existing.length) {
-      console.error('Existing admin email(s):');
-      for (const u of existing) console.error(`  - ${u.email}`);
-    } else {
-      console.error('There are no admin accounts at all - run `npm run seed:admin` to create the first one.');
-    }
-    process.exit(1);
+    throw new Error(`No admin found with "${email}". Existing admins: ${existing.map((admin) => admin.email).join(', ') || 'none'}`);
   }
 
-  user.passwordHash = await bcrypt.hash(password, 12);
+  user.passwordHash = await hashPassword(await askNewPassword(), { accessLevel: user.accessLevel ?? undefined, disabled: user.disabled ?? undefined });
+  // Signs the user out everywhere.
+  user.sessionVersion = (user.sessionVersion ?? 0) + 1;
   await user.save();
-
-  console.log(`Password updated for admin: ${user.email}`);
-  console.log('Log in with the new password now - the old one no longer works.');
-  process.exit(0);
+  console.log(`Password changed for ${user.email}. The old password no longer works.`);
 }
 
-main().catch((error) => {
-  console.error(error);
+main().then(() => process.exit(0), (error) => {
+  console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });

@@ -16,35 +16,45 @@ Production-ready bilingual Next.js 15 application for the masjid and madrasa in 
 
 ## Setup
 
-1. Copy `.env.example` to `.env.local` and fill in the values.
-2. Install dependencies with `npm install`.
-3. Start the app with:
-   - `npm run dev`
+Needs Node.js 20.9 or newer.
 
-The app initializes its data and auth through Next.js API routes.
+```bash
+npm ci
+```
 
-## Admin Login
+```bash
+npm run dev:memory
+```
 
-- Email: value of `ADMIN_SEED_EMAIL` (default: `admin@masjid.com`)
-- Password: value of `ADMIN_SEED_PASSWORD` (default: `admin123`)
+This runs the site with a temporary database and made-up data, and prints a login. To use your own test database, or to set up the live site, see [docs/environments.md](docs/environments.md).
+
+Development, tests and previews refuse to use the live database.
+
+## Checks
+
+`npm run check` runs the type check, lint and all tests. The tests use a temporary database on your computer.
+
+## Guides
+
+- [Backup and restore](docs/backup-and-restore.md)
+- [Go live](docs/go-live.md)
+- [Environments, settings and passwords](docs/environments.md)
+- [Plan for the next round](docs/plan-next-round.md)
 
 ## Language Routes
 
 - English site: `/en`
 - Urdu site: `/ur`
 
-## Important Paths
+## Where things are
 
-- Root app shell: `src/app/layout.tsx`
-- Locale layout: `src/app/[locale]/layout.tsx`
-- Public home page: `src/app/[locale]/page.tsx`
-- Gallery page: `src/app/[locale]/gallery/page.tsx`
-- Projects page: `src/app/[locale]/projects/page.tsx`
-- Admin login: `src/app/[locale]/admin/login/page.tsx`
-- Protected admin dashboard: `src/app/[locale]/admin/(protected)/page.tsx`
-- Generic admin CRUD page: `src/app/[locale]/admin/(protected)/[resource]/page.tsx`
-- Models: `src/models/*`
-- Translation files: `messages/en.json`, `messages/ur.json`
+- `src/app`: pages and API routes, one folder per URL
+- `src/features/<feature>`: everything for one area (shops, prayer-times, staff, finance, ramadan, content, reports, admin, auth, public-site), with `components`, `models` and `server` inside
+- `src/lib/calculations`: **all** money and date calculations. Pages never do their own
+- `src/server`: database connection and the live database protection
+- `src/components/ui`: basic buttons, cards and inputs
+- `tests`: automated tests
+- `messages`: English and Urdu texts
 
 ## Notes
 

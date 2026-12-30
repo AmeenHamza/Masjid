@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSiteSettings } from '@/lib/public-data';
+import { getSiteSettings } from '@/features/public-site/server/public-data';
 
 export async function GET() {
   try {

@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { json } from '@/lib/api';
-import { authCookieName } from '@/lib/auth';
+import { authCookieName } from '@/features/auth/server/session';
 
 export async function POST() {
   const cookieStore = await cookies();

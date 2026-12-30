@@ -1,0 +1,236 @@
+/*
+ * The courtyard of the Home page. Its light follows the sun: a small script
+ * writes the scene on <html data-scene> and the height of the sun (0 on the
+ * horizon, 1 at Zohar) in --sun-height, and the prayer to show large on
+ * <html data-shown>, before the page is painted. See courtyard/sky.ts.
+ */
+:root {
+  --sky-top: #8cc0d8;
+  --sky-low: #ddedf0;
+  --sky-ink: 16 40 44;
+  --sky-orb: #fffdf2;
+  --sun-up: max(0, var(--sun-height, 1));
+  --sun-down: min(0, var(--sun-height, 1));
+  --sky-lit: #3e6a5b;
+  --sky-shade: #fff;
+  --sky-shade-opacity: 0;
+  --sky-wall: 251 252 251;
+}
+
+[data-scene='fajr'] {
+  --sky-top: #14263f;
+  --sky-low: #c98468;
+  --sky-ink: 255 255 255;
+  --sky-orb: #f3d9c4;
+  --sky-lit: #f2c879;
+  --sky-shade: #14263f;
+  --sky-shade-opacity: 0.38;
+  --sky-wall: 163 171 180;
+}
+
+[data-scene='morning'] {
+  --sky-top: #9fd2ea;
+  --sky-low: #f7ecd0;
+  --sky-orb: #fff6d8;
+  --sky-lit: #4b7565;
+  --sky-wall: 253 250 243;
+}
+
+[data-scene='asr'] {
+  --sky-top: #9cc3ce;
+  --sky-low: #f1ddb2;
+  --sky-orb: #fff1c9;
+  --sky-shade: #c98a3c;
+  --sky-shade-opacity: 0.1;
+  --sky-wall: 246 241 232;
+}
+
+[data-scene='maghrib'] {
+  --sky-top: #2b2a4c;
+  --sky-low: #d9774c;
+  --sky-ink: 255 255 255;
+  --sky-orb: #ffc98a;
+  --sky-lit: #f2c879;
+  --sky-shade: #2b2a4c;
+  --sky-shade-opacity: 0.34;
+  --sky-wall: 180 181 192;
+}
+
+[data-scene='dusk'] {
+  --sky-top: #0f1a33;
+  --sky-low: #6b4a5e;
+  --sky-ink: 255 255 255;
+  --sky-orb: #ffc98a;
+  --sky-lit: #f2c879;
+  --sky-shade: #0f1a33;
+  --sky-shade-opacity: 0.48;
+  --sky-wall: 140 143 160;
+}
+
+[data-scene='isha'] {
+  --sky-top: #06151b;
+  --sky-low: #123b3d;
+  --sky-ink: 255 255 255;
+  --sky-orb: #e8eef0;
+  /* The moon stands high, whatever the sun does. */
+  --sun-up: 0.94;
+  --sun-down: 0;
+  --sky-lit: #8fe0b8;
+  --sky-shade: #06151b;
+  --sky-shade-opacity: 0.56;
+  --sky-wall: 114 123 126;
+}
+
+[data-scene='juma'] {
+  --sky-lit: #0e5a45;
+}
+
+.sky-top {
+  stop-color: var(--sky-top);
+}
+
+.sky-low {
+  stop-color: var(--sky-low);
+}
+
+/*
+ * The way of the sun and the moon. It ends below the menu, and it runs beside
+ * the headline (on phones below it, beside the button), so neither ever
+ * lies over words. The wall is part of a picture that grows with the screen, so
+ * its upper edge is worked out from the size of the sky.
+ */
+.sky-space {
+  container-type: size;
+  --orb: 76px;
+  --orb-ceiling: 116px;
+  --orb-horizon: calc(100cqh - max(27.66cqw, 46.58cqh) - var(--orb) * 0.25);
+}
+
+.sky-space-low {
+  --orb-horizon: calc(100cqh - 60px);
+}
+
+.sky-orb {
+  position: absolute;
+  inset-inline-end: var(--orb-end, 9%);
+  top: calc(var(--orb-horizon) - var(--sun-up) * (var(--orb-horizon) - var(--orb-ceiling)) - var(--sun-down) * 480px);
+  width: var(--orb);
+  height: var(--orb);
+  border-radius: 999px;
+  background: var(--sky-orb);
+}
+
+.sky-wall {
+  fill: rgb(var(--sky-wall));
+}
+
+.sky-jali {
+  stroke: rgb(var(--sky-wall));
+}
+
+.sky-lit {
+  fill: var(--sky-lit);
+}
+
+.sky-shade {
+  fill: var(--sky-shade);
+  opacity: var(--sky-shade-opacity);
+}
+
+.sky-floor {
+  position: relative;
+  background: #b9c6cb;
+}
+
+.sky-floor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sky-shade);
+  opacity: var(--sky-shade-opacity);
+}
+
+@media (max-width: 767px) {
+  .sky-space {
+    --orb: 44px;
+    --orb-ceiling: 300px;
+    --orb-end: 14%;
+  }
+
+  .sky-space-low {
+    --orb-ceiling: 256px;
+    --orb-end: 6%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky-top,
+  .sky-low,
+  .sky-orb,
+  .sky-wall,
+  .sky-lit,
+  .sky-shade,
+  .sky-text {
+    transition: top 0.9s ease, stop-color 0.9s ease, fill 0.9s ease, transform 0.9s ease, opacity 0.9s ease, background-color 0.9s ease, color 0.4s ease;
+  }
+
+  .sky-palm {
+    animation: sway 7s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  @keyframes sway {
+    from {
+      transform: rotate(-1.2deg);
+    }
+    to {
+      transform: rotate(1.4deg);
+    }
+  }
+}
+
+/* All prayers are on the page; the one to show is known only in the browser. */
+[data-large] {
+  display: none;
+}
+
+[data-shown='fajr'] [data-large='fajr'],
+[data-shown='zohar'] [data-large='zohar'],
+[data-shown='asr'] [data-large='asr'],
+[data-shown='maghrib'] [data-large='maghrib'],
+[data-shown='isha'] [data-large='isha'],
+[data-shown='juma'] [data-large='juma'] {
+  display: block;
+}
+
+[data-shown] [data-large] {
+  animation: fade 0.4s ease-out;
+}
+
+.prayer-slab {
+  background: var(--slab-color, rgb(var(--surface)));
+  color: var(--slab-ink, rgb(var(--ink)));
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.prayer-arch {
+  background: var(--arch-color, rgb(11 59 48));
+  color: var(--arch-ink, rgb(var(--on-night)));
+  border-radius: 999px 999px 0 0;
+  height: calc(var(--arch-height) + var(--arch-extra, 0px));
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+[data-shown='fajr'] [data-prayer='fajr'],
+[data-shown='zohar'] [data-prayer='zohar'],
+[data-shown='asr'] [data-prayer='asr'],
+[data-shown='maghrib'] [data-prayer='maghrib'],
+[data-shown='isha'] [data-prayer='isha'],
+[data-shown='juma'] [data-prayer='juma'] {
+  --slab-color: rgb(var(--brand));
+  --slab-ink: rgb(var(--on-brand));
+  --arch-color: rgb(var(--gold));
+  --arch-ink: #0c2a2b;
+  --arch-extra: 28px;
+}

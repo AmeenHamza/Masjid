@@ -1,14 +1,18 @@
 import { json, apiError } from '@/lib/api';
-import { getStaffAttendanceMonth, STAFF_ROLES, type StaffRole } from '@/lib/staff-attendance';
+import { getHiddenParts } from '@/features/visibility/server/visibility';
+import { getPublicStaffMonth } from '@/features/staff/server/public-attendance';
+import { hideComing } from '@/features/staff/server/coming-prayers';
+import { STAFF_ROLES, type StaffRole } from '@/features/staff/attendance';
+import { getCurrentPeriod } from '@/lib/calculations';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const role = url.searchParams.get('role') as StaffRole | null;
-  const now = new Date();
-  const month = Number(url.searchParams.get('month') ?? now.getMonth() + 1);
-  const year = Number(url.searchParams.get('year') ?? now.getFullYear());
+  const current = getCurrentPeriod();
+  const month = Number(url.searchParams.get('month') ?? current.month);
+  const year = Number(url.searchParams.get('year') ?? current.year);
 
   if (!role || !STAFF_ROLES.includes(role)) {
     return apiError('Invalid or missing role. Use Imam, Muazzin or Khadim.', 400);
@@ -18,6 +22,8 @@ export async function GET(request: Request) {
     return apiError('Invalid month/year.', 400);
   }
 
-  const data = await getStaffAttendanceMonth(role, month, year);
-  return json({ ok: true, ...data });
+  const hidden = await getHiddenParts();
+  if (hidden?.includes('home-staff')) return apiError('Not found', 404);
+  const days = hidden && (await getPublicStaffMonth(role, month, year));
+  return days ? json({ ok: true, ...(await hideComing(days)) }) : apiError('Attendance is unavailable', 503);
 }

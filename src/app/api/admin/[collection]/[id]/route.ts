@@ -1,80 +1,97 @@
-import { connectToDatabase } from '@/lib/db';
-import { apiError, json } from '@/lib/api';
-import { getServerSession } from '@/lib/auth';
-import { resourceMap } from '@/lib/admin-resources';
-import { minutesToCanonical24, parsePrayerTimeToMinutes } from '@/lib/prayer-activity';
-import { revalidatePublicData } from '@/lib/revalidate-public';
+import { isValidObjectId } from 'mongoose';
+import { connectToDatabase } from '@/server/db/connect';
+import { apiError, handleErrors, json } from '@/lib/api';
+import { requirePermission } from '@/features/auth/server/authorize';
+import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-map';
+import { deleteRecords, updateRecord } from '@/features/admin/server/record-service';
+import { RequestError } from '@/server/request-error';
+import { normalizePrayerTimes, updatePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
+import { hasValidDays, type StoredAnnouncement } from '@/features/announcements/announcement';
+import { changePrayerTimes, notifyAnnouncement } from '@/features/notifications/server/automatic';
+import { readSiteOptions } from '@/features/site-options/server/site-options';
+import { updateRentMonth } from '@/features/shops/server/rent-service';
+import { revalidatePublicData } from '@/features/public-site/server/revalidate-public';
+import { StaffRecord } from '@/features/staff/models/StaffRecord';
+import { clearComingMarks } from '@/features/staff/server/coming-prayers';
 
 type Params = { params: Promise<{ collection: string; id: string }> };
 
-function normalizePrayerTimesPatchBody(body: Record<string, unknown>) {
-  // Maghrib is fetched automatically from the Aladhan API and can never be
-  // patched from the admin panel.
-  delete body.maghrib;
-  const keys = ['fajr', 'zohar', 'asr', 'isha', 'juma'] as const;
-
-  for (const key of keys) {
-    if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
-    const raw = String(body[key] ?? '').trim();
-
-    if (!raw) {
-      if (key === 'juma') {
-        body[key] = '';
-        continue;
-      }
-      return { ok: false as const, message: `${key} time cannot be empty.` };
-    }
-
-    const minutes = parsePrayerTimeToMinutes(raw);
-    if (minutes === null) {
-      return { ok: false as const, message: `Invalid ${key} time. Use 4:15 PM or 16:15.` };
-    }
-    body[key] = minutesToCanonical24(minutes);
-  }
-
-  return { ok: true as const };
+/** Validation fills in default values; an edit must only change what was sent. */
+function sentFields(data: Record<string, unknown>, body: object) {
+  return Object.fromEntries(Object.entries(data).filter(([key]) => Object.hasOwn(body, key)));
 }
 
-export async function PATCH(request: Request, { params }: Params) {
+export const PATCH = handleErrors(async (request: Request, { params }: Params) => {
   const { collection, id } = await params;
   const resource = resourceMap[collection as keyof typeof resourceMap];
   if (!resource) return apiError('Unknown collection', 404);
 
-  const session = await getServerSession();
-  if (!session) return apiError('Unauthorized', 401);
+  const session = await requirePermission(collection as ResourceKey, 'edit');
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return apiError('Invalid request body', 400);
 
   if (collection === 'prayer-times') {
-    const normalized = normalizePrayerTimesPatchBody(body as Record<string, unknown>);
+    const normalized = normalizePrayerTimes(body as Record<string, unknown>, (await readSiteOptions()).maghrib, { partial: true });
     if (!normalized.ok) return apiError(normalized.message, 400);
   }
 
   const parsed = resource.schema.partial().safeParse(body);
   if (!parsed.success) return apiError('Validation failed', 400, parsed.error.flatten());
 
+  if (collection === 'announcements' && !hasValidDays(parsed.data)) return apiError('The last day cannot be before the first day.', 400);
+  if (!isValidObjectId(id)) return apiError('Record not found', 404);
+
   await connectToDatabase();
-  const updated = await resource.model.findByIdAndUpdate(id, { ...parsed.data, addedBy: session.id }, { new: true });
 
-  if (collection === 'prayer-times' && updated?._id) {
-    await resource.model.deleteMany({ _id: { $ne: updated._id } });
+  const prepare = async (changes: Record<string, unknown>) => {
+    if (collection !== 'staff-records') return changes;
+    const day = changes.dateKey ?? (await StaffRecord.findById(id).select('dateKey').lean<{ dateKey: Date } | null>())?.dateKey;
+    return await clearComingMarks(changes, day);
+  };
+
+  try {
+    if (collection === 'shop-records') {
+      const { item, recalculated, notices } = await updateRentMonth(id, parsed.data, session);
+      revalidatePublicData(collection);
+      return json({ ok: true, item, recalculated, notices });
+    }
+
+    const updated = collection === 'prayer-times'
+      ? await changePrayerTimes(session, () => updatePrayerTimes(id, parsed.data, session))
+      : await updateRecord(collection as ResourceKey, id, await prepare(sentFields(parsed.data, body)), session);
+    if (!updated) return apiError('Record not found', 404);
+
+    revalidatePublicData(collection);
+    if (collection === 'announcements') notifyAnnouncement(updated as unknown as StoredAnnouncement, session);
+    return json({ ok: true, item: updated });
+  } catch (error) {
+    if (error instanceof RequestError) return apiError(error.message, error.status);
+    if ((error as { code?: number }).code === 11000) return apiError('Another record already uses this date or name.', 409);
+    return apiError(error instanceof Error ? error.message : 'Unable to update record', 400);
   }
+});
 
-  revalidatePublicData(collection);
-  return json({ ok: true, item: updated });
-}
-
-export async function DELETE(_request: Request, { params }: Params) {
+export const DELETE = handleErrors(async (request: Request, { params }: Params) => {
   const { collection, id } = await params;
   const resource = resourceMap[collection as keyof typeof resourceMap];
   if (!resource) return apiError('Unknown collection', 404);
 
-  const session = await getServerSession();
-  if (!session) return apiError('Unauthorized', 401);
+  const session = await requirePermission(collection as ResourceKey, 'delete');
 
-  await connectToDatabase();
-  await resource.model.findByIdAndDelete(id);
-  revalidatePublicData(collection);
-  return json({ ok: true });
-}
+  if (!isValidObjectId(id)) return apiError('Record not found', 404);
+
+  try {
+    await connectToDatabase();
+    const wholeAccount = new URL(request.url).searchParams.get('scope') === 'account';
+    const result = await (collection === 'prayer-times'
+      ? changePrayerTimes(session, () => deleteRecords(collection, id, wholeAccount, session))
+      : deleteRecords(collection as ResourceKey, id, wholeAccount, session));
+    revalidatePublicData(collection);
+    return json({ ok: true, ...result });
+  } catch (error) {
+    if (error instanceof RequestError) return apiError(error.message, error.status);
+    console.error('[admin] delete failed:', error);
+    return apiError('Unable to delete record', 500);
+  }
+});
