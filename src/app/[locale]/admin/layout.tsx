@@ -10,5 +10,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AdminLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const locale = readLocale((await params).locale);
-  return <AdminProviders locale={locale} messages={await getMessages({ locale })}>{children}</AdminProviders>;
+  // Sent only to the recovery page itself, so no other page mentions it.
+  const { recovery: _recovery, ...messages } = await getMessages({ locale });
+  return <AdminProviders locale={locale} messages={messages}>{children}</AdminProviders>;
 }

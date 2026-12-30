@@ -61,6 +61,7 @@ It never changes or deletes anything, and never runs in Production. The build lo
 | `NEXT_PUBLIC_APP_URL` | yes | `https://www.jamiamasjidnoorani.com` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for notifications | See [notifications.md](notifications.md) |
 | `CRON_SECRET` | for prayer reminders | At least 16 random characters. See [notifications.md](notifications.md) |
+| `ADMIN_RECOVERY_KEY` | only while nobody can sign in | At least 32 random characters. Opens `/admin/recover`. Remove it afterwards. Use another key for Preview than for Production. See [users-and-permissions.md](users-and-permissions.md#nobody-can-sign-in) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for uploads | |
 | `TEST_MONGO_URI` | no | In Vercel, tick **Preview** and **Development** only |
 | `APP_ENV` | only outside Vercel | `production`, on the live host only |
@@ -76,6 +77,8 @@ A live build stops if `MONGO_URI` or `JWT_SECRET` is missing or unsafe, and the 
 "Today" and "this month" are always Asia/Karachi. The old `APP_TIME_ZONE` setting is no longer used.
 
 ## Change a live admin password
+
+Without a computer that has this project: use the [recovery page](users-and-permissions.md#nobody-can-sign-in). Otherwise:
 
 1. Create `.env.live.local` in the project folder. Git ignores it.
 
