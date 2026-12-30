@@ -12,9 +12,11 @@ import { PageHeading } from '@/features/admin/components/page-heading';
 import { useData } from '@/features/admin/hooks/use-data';
 import { send } from '@/features/admin/send';
 import { showRecalculatedMonths, type RentChangeResponse } from '@/features/shops/components/recalculated-toast';
+import { MediaThumbnail } from '@/features/media/media-thumbnail';
+import type { Media } from '@/features/media/record-media';
 import type { Locale } from '@/i18n/config';
 
-type DeletedItem = { resource: string; group: string; label: string; count: number; deletedAt: string; deletedBy: string };
+type DeletedItem = { resource: string; group: string; label: string; media: Media | null; count: number; deletedAt: string; deletedBy: string };
 
 export default function DeletedRecordsPage() {
   const t = useTranslations('deletedRecords');
@@ -45,10 +47,13 @@ export default function DeletedRecordsPage() {
       <ul className="divide-y divide-line">
         {data?.items.map((item) => (
           <li key={item.resource + item.group} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 text-sm text-soft">
+            <div className="flex min-w-0 gap-4 text-sm text-soft">
+              {item.media ? <MediaThumbnail media={item.media} title={item.label} /> : null}
+              <div className="min-w-0">
               <p className="break-words text-base font-semibold text-ink">{item.label || '-'}</p>
               <p>{sections(item.resource)}, {t('entries', { count: item.count })}</p>
               <p className="break-words">{t('deletedOn')}: <bdi>{formatDateTime(item.deletedAt, locale)}</bdi>, {t('deletedBy')}: <bdi>{item.deletedBy}</bdi></p>
+              </div>
             </div>
             <Button variant="outline" onClick={() => restore(item)} busy={restoring === item.group} disabled={restoring !== null} className="shrink-0">
               {restoring === item.group ? null : <RotateCcw aria-hidden="true" className="h-4 w-4" />}

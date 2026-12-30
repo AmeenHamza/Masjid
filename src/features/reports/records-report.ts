@@ -4,9 +4,9 @@ import type { ReportColumn, ReportTotal } from '@/features/reports/monthly-repor
 import type { ReportSettings } from '@/features/reports/use-report-settings';
 import { sumAmounts } from '@/lib/calculations';
 
-/** A report shows the fields of the form. */
+/** A report shows the fields of the form, without the addresses of pictures. */
 export function toReportColumns(fields: FieldConfig[]): ReportColumn[] {
-  return fields.map(({ name, label, type }) => ({
+  return fields.filter(({ type }) => type !== 'media-upload').map(({ name, label, type }) => ({
     key: name,
     label,
     type: name.toLowerCase() === 'amount' ? 'amount' : type === 'date' ? 'date' : type === 'number' ? 'number' : 'text'
