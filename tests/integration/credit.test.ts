@@ -49,6 +49,16 @@ describe('rent paid in advance', () => {
     expect(await account()).toEqual([[0, 0, 1000], [1000, 0, 1000]]);
   });
 
+  it('is found again when a month saved by the old version, which knows no credit, is collected again', async () => {
+    const first = await pay(10, 12_000);
+    // As the old version stores the next month: full rent owed, no credit fields.
+    const { _id, serialNumber, creditAmount, previousCredit, ...old } = first.body.item;
+    await ShopRecord.collection.insertOne({ ...old, month: 11, paymentAmount: 0, debtAmount: 5000, previousBalance: 0, paymentStatus: 'Due' });
+    expect(await account({ month: 11 })).toEqual([[0, 5000, 0]]);
+    expect((await pay(11, 0)).status).toBe(200);
+    expect(await account()).toEqual([[0, 0, 7000], [7000, 0, 2000]]);
+  });
+
   it('follows a correction of an earlier month, in both directions', async () => {
     await pay(1, 5000);
     await pay(2, 5000);
