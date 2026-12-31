@@ -1,9 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Card, Facts } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { LoadState } from '@/features/admin/components/load-state';
 import { PageHeading } from '@/features/admin/components/page-heading';
+import { RecordFacts } from '@/features/admin/components/record-facts';
 import { RecordForm } from '@/features/admin/components/record-form';
 import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { useRecords } from '@/features/admin/hooks/use-records';
@@ -27,7 +28,7 @@ export default function SettingsPage({ resource }: { resource: ResourceConfig })
         <Card>
           {allowed('edit')
             ? <RecordForm fields={resource.fields} record={settings} onSave={(values) => save(values, settings._id)} />
-            : <Facts items={text.details(settings, resource.fields)} />}
+            : <RecordFacts record={settings} fields={resource.fields} />}
         </Card>
       )}
     </div>

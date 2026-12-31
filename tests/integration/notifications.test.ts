@@ -41,6 +41,7 @@ beforeAll(async () => {
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 });
 beforeEach(async () => {
+  await Promise.allSettled(later);
   await Promise.all(Object.values(mongoose.models).map((model) => model.collection.deleteMany({})));
   Object.assign(process.env, { VAPID_PUBLIC_KEY: 'public', VAPID_PRIVATE_KEY: 'private', VAPID_SUBJECT: 'mailto:nobody@example.test' });
   cookieJar.set(authCookieName(), await signInOldAdmin(AdminUser));
@@ -48,6 +49,8 @@ beforeEach(async () => {
   later.length = 0;
 });
 afterAll(async () => {
+  // Work that goes on after the answer still uses the database.
+  await Promise.allSettled(later);
   await mongoose.disconnect();
   await database?.stop();
 });

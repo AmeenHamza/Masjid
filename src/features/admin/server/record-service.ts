@@ -4,6 +4,7 @@ import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-
 import { describeRecord, recordHistory, RETIRED_FIELDS, type AdminActor } from '@/features/history/server/audit';
 import { AuditLog } from '@/features/history/models/AuditLog';
 import { carryAfterDeletion, carryAfterRestore, planRentDeletion } from '@/features/shops/server/rent-service';
+import { getRecordMedia, type Media } from '@/features/media/record-media';
 import { withTransaction } from '@/server/db/connect';
 import { RequestError } from '@/server/request-error';
 
@@ -104,7 +105,7 @@ async function assertStaffDaysFree(records: StoredRecord[], session?: ClientSess
   if (taken) throw new RequestError(`${describeRecord(taken)} already has a new entry. Delete that one first to restore the old one.`, 409);
 }
 
-export type DeletedGroup = { resource: ResourceKey; group: string; label: string; count: number; deletedAt: string; deletedBy: string };
+export type DeletedGroup = { resource: ResourceKey; group: string; label: string; media: Media | null; count: number; deletedAt: string; deletedBy: string };
 
 export async function listDeleted(sections: ResourceKey[]): Promise<DeletedGroup[]> {
   const lists = await Promise.all(sections.map(async (resource) => {
@@ -124,6 +125,7 @@ export async function listDeleted(sections: ResourceKey[]): Promise<DeletedGroup
       group,
       // Several months of one shop share a name but not a month.
       label: describeRecord(members.length > 1 ? { ...members[0], month: undefined, year: undefined, dateKey: undefined } : members[0]),
+      media: getRecordMedia(members[0]),
       count: members.length,
       deletedAt: (members[0].deletedAt as Date).toISOString(),
       deletedBy: String(members[0].deletedBy ?? '')

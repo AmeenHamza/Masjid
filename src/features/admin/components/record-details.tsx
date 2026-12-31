@@ -1,15 +1,15 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Download, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Facts } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
-import { useRecordText } from '@/features/admin/hooks/use-record-text';
+import { RecordFacts } from '@/features/admin/components/record-facts';
 import type { AdminRecord } from '@/features/admin/record';
 import type { FieldConfig } from '@/features/admin/resource-config';
+import { getMedia } from '@/features/media/record-media';
 import { useReportSettings, type ReportSettings } from '@/features/reports/use-report-settings';
 import { formatDate, getMonthName } from '@/lib/calculations';
 
@@ -26,9 +26,9 @@ type Props = {
   children?: ReactNode;
 };
 
-/** Reports are in English, like the signatures below them. */
+/** Reports are in English, like the signatures below them. A picture is drawn above them; its long address helps nobody on paper. */
 function getReportFacts(record: AdminRecord, fields: FieldConfig[]) {
-  return fields.map(({ name, label, type }) => {
+  return fields.filter(({ type }) => type !== 'media-upload').map(({ name, label, type }) => {
     const value = record[name];
     const isEmpty = value === undefined || value === null || value === '';
     return { label, value: type === 'checkbox' ? (value ? 'Yes' : 'No') : isEmpty ? '-' : type === 'date' ? formatDate(value) : String(value) };
@@ -38,8 +38,6 @@ function getReportFacts(record: AdminRecord, fields: FieldConfig[]) {
 export function RecordDetails({ title, reportTitle, record, fields, canReport, days = [], onClose, children }: Props) {
   const t = useTranslations('admin');
   const common = useTranslations('common');
-  const text = useRecordText();
-  const facts = useMemo(() => text.details(record, fields), [text, record, fields]);
   const period = [record.month ? getMonthName(record.month) : '', record.year].filter(Boolean).join(' ');
 
   return (
@@ -52,13 +50,13 @@ export function RecordDetails({ title, reportTitle, record, fields, canReport, d
         <ReportButtons
           make={async (kind, settings) => {
             const report = await import('@/features/reports/record-report');
-            const content = { title: reportTitle, period, facts: getReportFacts(record, fields), days };
+            const content = { title: reportTitle, period, facts: getReportFacts(record, fields), days, pictures: fields.filter(({ type }) => type === 'media-upload').flatMap(({ name }) => getMedia(record, name) ?? []) };
             await (kind === 'print' ? report.printRecord(settings, content) : report.downloadRecordPdf(settings, content));
           }}
         />
       ) : <Button variant="outline" onClick={onClose}>{t('done')}</Button>}
     >
-      <Facts items={facts} />
+      <RecordFacts record={record} fields={fields} />
       {children}
     </Dialog>
   );

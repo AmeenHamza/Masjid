@@ -1,19 +1,14 @@
 import { NextResponse } from 'next/server';
 import { can, type Section } from '@/features/auth/permissions';
 import { requireSession } from '@/features/auth/server/authorize';
+import { MAX_UPLOAD_BYTES, toMegabytes } from '@/features/uploads/limits';
+import { compressPicture } from '@/features/uploads/server/compress-picture';
 import { RequestError } from '@/server/request-error';
 
 export const runtime = 'nodejs';
 
 /** The sections with a picture or video field. */
 const UPLOAD_SECTIONS: Section[] = ['projects', 'gallery', 'hero-slides', 'settings', 'home-content'];
-
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // allow up to 50MB for video uploads
-
-// Target range for compressed images before they reach Cloudinary.
-const TARGET_MAX_BYTES = 300 * 1024;
-const TARGET_MIN_BYTES = 100 * 1024;
-const MAX_DIMENSION = 1920;
 
 type CloudinaryUploadResult = {
   secure_url: string;
@@ -33,44 +28,6 @@ function getCloudinaryEnv() {
   return { cloudName, apiKey, apiSecret, folder };
 }
 
-// Resizes to a sane max dimension, then steps quality down until the result
-// is under TARGET_MAX_BYTES (or quality bottoms out). Animated images
-// (GIF/WebP with multiple frames) are passed through untouched since
-// re-encoding would drop the animation.
-async function compressImage(buffer: Buffer, mimeType: string): Promise<{ buffer: Buffer; contentType: string }> {
-  const sharp = (await import('sharp')).default;
-
-  const image = sharp(buffer, { animated: true });
-  const metadata = await image.metadata();
-
-  if ((metadata.pages ?? 1) > 1) {
-    return { buffer, contentType: mimeType };
-  }
-
-  const resized = image.rotate().resize({
-    width: MAX_DIMENSION,
-    height: MAX_DIMENSION,
-    fit: 'inside',
-    withoutEnlargement: true
-  });
-
-  let quality = 80;
-  let output = await resized.clone().jpeg({ quality, mozjpeg: true }).toBuffer();
-
-  while (output.length > TARGET_MAX_BYTES && quality > 35) {
-    quality -= 10;
-    output = await resized.clone().jpeg({ quality, mozjpeg: true }).toBuffer();
-  }
-
-  // If the source was already tiny and our re-encode made it bigger, keep
-  // whichever is smaller rather than penalizing already-small images.
-  if (buffer.length < TARGET_MIN_BYTES && buffer.length < output.length) {
-    return { buffer, contentType: mimeType };
-  }
-
-  return { buffer: output, contentType: 'image/jpeg' };
-}
-
 export async function POST(request: Request) {
   try {
     const session = await requireSession();
@@ -86,19 +43,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, message: 'File is required' }, { status: 400 });
     }
 
+    // Vercel refuses such a request before it gets here; other hosts may not.
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ ok: false, message: `The file must be ${toMegabytes(MAX_UPLOAD_BYTES)} MB or less` }, { status: 413 });
+    }
+
     if (mediaType === 'image') {
       if (!file.type.startsWith('image/')) {
         return NextResponse.json({ ok: false, message: 'Only image uploads are supported as image type' }, { status: 400 });
       }
-      if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json({ ok: false, message: 'Image size must be 50MB or less' }, { status: 400 });
-      }
     } else if (mediaType === 'video') {
       if (!file.type.startsWith('video/')) {
         return NextResponse.json({ ok: false, message: 'Only video uploads are supported as video type' }, { status: 400 });
-      }
-      if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json({ ok: false, message: 'Video size must be 50MB or less' }, { status: 400 });
       }
     } else {
       return NextResponse.json({ ok: false, message: 'Unsupported mediaType' }, { status: 400 });
@@ -122,7 +78,7 @@ export async function POST(request: Request) {
 
     if (mediaType === 'image') {
       try {
-        const compressed = await compressImage(fileBuffer, file.type);
+        const compressed = await compressPicture(fileBuffer, file.type);
         fileBuffer = compressed.buffer;
       } catch {
         // If compression fails for any reason (corrupt file, unsupported
@@ -173,7 +129,8 @@ export async function POST(request: Request) {
       mediaType: mediaType
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Upload failed';
-    return NextResponse.json({ ok: false, message }, { status: error instanceof RequestError ? error.status : 500 });
+    if (error instanceof RequestError) return NextResponse.json({ ok: false, message: error.message }, { status: error.status });
+    console.error('[upload]', (error as { message?: string } | null)?.message);
+    return NextResponse.json({ ok: false, message: 'Upload failed' }, { status: 500 });
   }
 }

@@ -137,12 +137,12 @@ export const adminResources: ResourceConfig[] = [
     select('status', 'Status', { required: true, options: ['Complete', 'Incomplete', 'Upcoming'] }),
     number('targetAmount', 'Target Amount'),
     number('collectedAmount', 'Collected Amount'),
-    media('imageUrl', 'Upload Image', { accept: 'image/*' })
+    media('imageUrl', 'Picture', { accept: 'image/*' })
   ]),
   resource('gallery', 'Gallery', ['title', 'caption'], [
     text('title', 'Title', required),
     select('mediaType', 'Media Type', { required: true, options: ['image', 'video'] }),
-    media('url', 'Upload Media', { required: true, accept: 'image/*,video/*' }),
+    media('url', 'Picture or video', { required: true, accept: 'image/*,video/*' }),
     longText('caption', 'Caption'),
     number('order', 'Order')
   ]),

@@ -18,6 +18,7 @@ const STYLES = `
   .small { font-size: 12px; color: #444; margin-top: 4px; }
   h1 { font-size: 16px; margin: 12px 0 4px; }
   h2 { font-size: 14px; color: ${PRINT_GREEN_HEX}; margin: 20px 0 6px; }
+  .picture { display: block; max-width: 100%; max-height: 90mm; margin: 12px auto; }
   .row { display: flex; justify-content: space-between; gap: 24px; padding: 6px 0; border-bottom: 1px dashed #ddd; }
   .label { font-weight: 600; color: #333; }
   .value { white-space: pre-wrap; overflow-wrap: anywhere; }
