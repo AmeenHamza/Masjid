@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/control';
 import { Notice } from '@/components/ui/feedback';
+import { UrduWords } from '@/features/content/components/words';
 import { formatCurrency, formatPeriod } from '@/lib/calculations';
 
 type Row = Record<string, unknown>;
@@ -74,7 +75,7 @@ export function ReceiptSearch({ withoutNumber, onSelect }: ReceiptSearchProps) {
                 <li key={String(record._id)}>
                   <button type="button" onClick={() => onSelect(record)} className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-start text-sm hover:bg-sunken">
                     <bdi className="font-semibold text-brand">{String(record.serialNumber)}</bdi>
-                    <span className="font-semibold">{[record.shopName, record.ownerName].filter(Boolean).join(' — ')}</span>
+                    <span className="font-semibold"><UrduWords>{[record.shopName, record.ownerName].filter(Boolean).join(' — ')}</UrduWords></span>
                     <span>{formatPeriod({ month: Number(record.month), year: Number(record.year) }, locale)}</span>
                     <span>{formatCurrency(Number(record.paymentAmount ?? 0), 'PKR', locale)}</span>
                   </button>
