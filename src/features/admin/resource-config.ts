@@ -1,3 +1,6 @@
+import { ANNOUNCEMENT_STYLES } from '@/features/announcements/announcement';
+import { IMPORTANT, NOTICE_ONLY_FIELDS } from '@/features/announcements/notice';
+
 export type FieldType = 'text' | 'number' | 'textarea' | 'select' | 'url' | 'date' | 'checkbox' | 'media-upload' | 'time';
 
 export type FieldConfig = {
@@ -12,7 +15,12 @@ export type FieldConfig = {
   isWide?: boolean;
   /** Too much for the list. It is in View Details, in the search and in the exported file. */
   isDetail?: boolean;
+  /** Only records of these styles have it. */
+  onlyFor?: readonly string[];
 };
+
+/** The fields this record has. */
+export const getFieldsOf = (fields: FieldConfig[], record: Record<string, unknown>) => fields.filter(({ onlyFor }) => !onlyFor || onlyFor.includes(String(record.style)));
 
 export type ResourceConfig = {
   key: string;
@@ -35,6 +43,7 @@ const url = field('url');
 
 const required = { required: true };
 const detail = { isDetail: true };
+const simple = { ...detail, onlyFor: ['Banner', 'Popup'] };
 const ATTENDANCE = { options: ['Present', 'Absent'] };
 const PERIOD = [number('month', 'Month', required), number('year', 'Year', required)];
 
@@ -155,7 +164,7 @@ export const adminResources: ResourceConfig[] = [
     checkbox('active', 'Active')
   ]),
   resource('announcements', 'Announcements', ['titleEn', 'titleUr'], [
-    select('style', 'Shown as', { required: true, options: ['Banner', 'Popup'] }),
+    select('style', 'Shown as', { required: true, options: ANNOUNCEMENT_STYLES }),
     checkbox('active', 'Switched on'),
     date('startDate', 'First day', required),
     date('endDate', 'Last day', required),
@@ -163,10 +172,11 @@ export const adminResources: ResourceConfig[] = [
     text('titleUr', 'Title in Urdu', required),
     longText('textEn', 'Text in English', detail),
     longText('textUr', 'Text in Urdu', detail),
-    number('amount', 'Amount in rupees (optional)', detail),
-    text('buttonLink', 'Button opens (optional)', detail),
-    text('buttonEn', 'Button in English', detail),
-    text('buttonUr', 'Button in Urdu', detail)
+    number('amount', 'Amount in rupees (optional)', simple),
+    text('buttonLink', 'Button opens (optional)', simple),
+    text('buttonEn', 'Button in English', simple),
+    text('buttonUr', 'Button in Urdu', simple),
+    ...NOTICE_ONLY_FIELDS.map(({ name, label, isLong }) => (isLong ? longText : text)(name, label, { ...detail, onlyFor: [IMPORTANT] }))
   ]),
   resource('settings', 'Settings', ['masjidName', 'address'], [
     text('masjidName', 'Masjid Name', required),

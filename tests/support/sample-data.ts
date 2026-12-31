@@ -20,6 +20,22 @@ export const SAMPLE_ADMIN = { email: 'admin@example.test', password: 'local-samp
 
 const dateIn = ({ year, month }: Period, day = 5) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
+/** The poster the masjid's committee drew, typed as in the admin panel. */
+export const SAMPLE_NOTICE = {
+  titleUr: '🚨 اہم اعلان و تنبیہ 🚨',
+  subtitleUr: '🕌 مسجد کا حق ادا کیجیے!',
+  leadUr: 'مسجد کی دکانوں کے کرایہ اور بقایاجات کی رقم',
+  bigUr: '⚠️ 13 لاکھ روپے ⚠️',
+  afterUr: 'سے تجاوز کر چکی ہے',
+  greetingUr: 'محترم کرایہ دار حضرات!',
+  textUr: 'یہ رقم کسی فرد کی نہیں بلکہ *اللہ کے گھر کی امانت* ہے۔ اس کی ادائیگی میں تاخیر سے مسجد کے اخراجات اور انتظامات متاثر ہوتے ہیں۔',
+  quoteUr: '*📖 ارشادِ باری تعالیٰ ہے:*\n"بے شک اللہ تمہیں حکم دیتا ہے کہ امانتیں ان کے حق داروں کو پہنچا دو۔"',
+  sourceUr: '(سورۃ النساء: 58)',
+  requestUr: '❗ تمام نادہندگان سے گزارش ہے کہ اپنے بقایاجات فوری طور پر جمع کروائیں اور رسید ضرور حاصل کریں۔',
+  warningUr: '⛔ بصورتِ دیگر انتظامیہ ضابطے کے مطابق کارروائی کرنے پر مجبور ہوگی۔',
+  signatureUr: 'منجانب: انتظامیہ جامع مسجد نورانی'
+};
+
 const daysFromNow = (days: number) => new Date(Date.parse(getTodayKey()) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** Collections insertSampleData writes to. */
@@ -93,7 +109,8 @@ export const SAMPLE_COLLECTIONS: Array<{ model: Model<any>; records: () => objec
       const shown = { startDate: getTodayKey(), endDate: daysFromNow(60), active: true };
       return [
         { style: 'Banner', titleEn: 'Sample banner', titleUr: 'نمونہ بینر', textEn: 'This is made-up text.', textUr: 'یہ فرضی متن ہے۔', buttonEn: 'See projects', buttonUr: 'منصوبے دیکھیں', buttonLink: '/projects', ...shown },
-        { style: 'Popup', titleEn: 'Sample announcement', titleUr: 'نمونہ اعلان', textEn: 'This is made-up text to show how an announcement looks.', textUr: 'یہ فرضی متن ہے تاکہ دیکھا جا سکے کہ اعلان کیسا نظر آتا ہے۔', amount: 25000, buttonEn: 'See donations', buttonUr: 'عطیات دیکھیں', buttonLink: '/donations', ...shown }
+        { style: 'Popup', titleEn: 'Sample announcement', titleUr: 'نمونہ اعلان', textEn: 'This is made-up text to show how an announcement looks.', textUr: 'یہ فرضی متن ہے تاکہ دیکھا جا سکے کہ اعلان کیسا نظر آتا ہے۔', amount: 25000, buttonEn: 'See donations', buttonUr: 'عطیات دیکھیں', buttonLink: '/donations', ...shown },
+        { style: 'Important', ...SAMPLE_NOTICE, ...shown }
       ];
     }
   }

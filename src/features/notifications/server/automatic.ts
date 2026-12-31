@@ -1,6 +1,7 @@
 import 'server-only';
 import { createTranslator } from 'next-intl';
 import { isRunning, type StoredAnnouncement } from '@/features/announcements/announcement';
+import { getNotice, IMPORTANT, shortenNotice } from '@/features/announcements/notice';
 import type { AdminActor } from '@/features/history/server/audit';
 import { sendMessage, type NewMessage } from '@/features/notifications/server/push-service';
 import { getPushSettings } from '@/features/notifications/server/push-settings';
@@ -46,11 +47,17 @@ export async function changePrayerTimes<T>(admin: AdminActor, change: () => Prom
 
 const shorten = (text = '', length = 160) => (text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text);
 
+function getWords(item: StoredAnnouncement, locale: 'en' | 'ur') {
+  if (item.style === IMPORTANT) return shortenNotice(getNotice(item, locale));
+  return locale === 'ur' ? { title: item.titleUr, text: item.textUr } : { title: item.titleEn, text: item.textEn };
+}
+
 /** Once per announcement: when it is saved while visitors can see it. */
 export function notifyAnnouncement(item: StoredAnnouncement, admin: AdminActor) {
   if (!isRunning(item, getTodayKey())) return;
+  const [en, ur] = [getWords(item, 'en'), getWords(item, 'ur')];
   runLater('Notification of an announcement', () => sendMessage(
-    { topic: 'announcements', titleEn: item.titleEn, bodyEn: shorten(item.textEn), titleUr: item.titleUr, bodyUr: shorten(item.textUr), url: '/' },
+    { topic: 'announcements', titleEn: en.title, bodyEn: shorten(en.text), titleUr: ur.title, bodyUr: shorten(ur.text), url: '/' },
     admin.email,
     `announcement:${item._id}`
   ));

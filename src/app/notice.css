@@ -1,0 +1,214 @@
+/*
+ * An important notice: the poster of the masjid's committee. Its frame, its red
+ * and its gold are the same in both themes; the paper follows the theme.
+ * All sizes come from the width of the notice itself (cqi), so the preview in
+ * the admin panel is exactly what a phone shows.
+ */
+:root {
+  --notice-frame: 10 79 50;
+  --notice-band: 12 93 60;
+  --notice-gold: 202 162 40;
+  --notice-glow: 255 214 74;
+  --notice-red: 176 1 1;
+  --notice-paper: 255 253 246;
+  --notice-verse: 231 242 234;
+  --notice-green-ink: 12 93 60;
+  --notice-red-ink: 176 1 1;
+}
+
+.dark {
+  --notice-paper: 16 40 44;
+  --notice-verse: 18 64 50;
+  --notice-green-ink: 143 224 184;
+  --notice-red-ink: 255 170 155;
+}
+
+.notice {
+  container-type: inline-size;
+  padding: 0.625rem;
+  background: rgb(var(--notice-frame));
+  color: rgb(var(--on-night));
+  text-align: center;
+}
+
+.notice-poster {
+  overflow: hidden;
+  border: 3px solid rgb(var(--notice-gold));
+  border-radius: 1rem;
+}
+
+/* English lines are lower than Urdu ones and need less room. */
+.notice [lang] {
+  line-height: 1.35;
+}
+
+/* The spaces come from the Latin letters and are too wide between Urdu words. */
+.notice [lang='ur'] {
+  line-height: 2.05;
+  word-spacing: -0.1em;
+}
+
+/* The longest strokes of large letters rise above their line. */
+.notice :is(.notice-subtitle, .notice-big)[lang='ur'] {
+  padding-top: 0.55em;
+}
+
+.notice strong {
+  font-weight: 700;
+}
+
+.notice-top {
+  padding: 0.75rem 3.25rem;
+  background: rgb(var(--notice-red));
+}
+
+.notice .notice-title {
+  padding-top: 0;
+  font-size: clamp(1.375rem, 6.4cqi, 2.125rem);
+  font-weight: 700;
+}
+
+.notice-paper {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  background: rgb(var(--notice-paper));
+  color: rgb(var(--ink));
+  font-size: clamp(1.0625rem, 4.7cqi, 1.5rem);
+}
+
+/* Only a heading and a signature were written. */
+.notice-paper:empty {
+  display: none;
+}
+
+.notice-subtitle {
+  color: rgb(var(--notice-green-ink));
+  font-size: clamp(1.375rem, 6.4cqi, 2.125rem);
+  font-weight: 700;
+}
+
+.notice-lead {
+  font-size: clamp(1.125rem, 5.2cqi, 1.75rem);
+  font-weight: 500;
+}
+
+.notice-alarm {
+  margin-block: 0.25rem;
+  padding: 0.5rem 0.25rem 0.75rem;
+  border: 3px solid rgb(var(--notice-glow));
+  border-radius: 0.75rem;
+  background: rgb(var(--notice-red));
+  color: rgb(var(--on-night));
+}
+
+.notice-big {
+  font-size: clamp(1.5rem, 9.6cqi, 3.5rem);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.notice .notice-big[lang='ur'] {
+  line-height: 1.95;
+}
+
+.notice-after {
+  font-size: clamp(1.25rem, 6.2cqi, 2.125rem);
+  font-weight: 600;
+}
+
+.notice-greeting,
+.notice-request {
+  font-weight: 600;
+}
+
+.notice-request,
+.notice-warning {
+  font-size: clamp(1.125rem, 5cqi, 1.625rem);
+}
+
+.notice-warning {
+  color: rgb(var(--notice-red-ink));
+  font-weight: 700;
+}
+
+.notice-verse {
+  margin-block: 0.25rem;
+  padding: 0.75rem;
+  border: 2px solid rgb(var(--notice-green-ink));
+  border-radius: 0.75rem;
+  background: rgb(var(--notice-verse));
+}
+
+.notice-bottom {
+  padding: 0.625rem 0.875rem;
+  background: rgb(var(--notice-band));
+  font-size: clamp(1.125rem, 5.4cqi, 1.75rem);
+  font-weight: 600;
+}
+
+.notice-read {
+  display: grid;
+  width: 100%;
+  min-height: 3.5rem;
+  margin-top: 0.625rem;
+  padding: 0.375rem 1rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: rgb(var(--notice-glow));
+  color: rgb(var(--night));
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+/* `dvh` leaves out the bars of the browser. */
+.notice-dialog {
+  position: fixed;
+  width: calc(100% - 1rem);
+  max-width: 35rem;
+  max-height: none;
+  overflow: visible;
+}
+
+.notice-scroller {
+  max-height: calc(100vh - 6rem);
+  max-height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.25rem;
+  outline: none;
+}
+
+.notice-close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 1.125rem;
+  inset-inline-end: 1.125rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 2px solid rgb(var(--notice-gold));
+  border-radius: 9999px;
+  background: rgb(255 255 255);
+  color: rgb(var(--night));
+}
+
+.notice-close:focus-visible,
+.notice-read:focus-visible {
+  outline-color: rgb(255 255 255);
+  outline-offset: -6px;
+  box-shadow: 0 0 0 3px rgb(var(--night));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notice-alarm {
+    animation: notice-pulse 2.4s ease-in-out 3;
+  }
+}
+
+@keyframes notice-pulse {
+  50% {
+    box-shadow: 0 0 0 5px rgb(var(--notice-glow) / 0.35);
+  }
+}

@@ -10,7 +10,8 @@ import { RequestError } from '@/server/request-error';
 import { rateLimit } from '@/lib/rate-limit';
 import { ACTIVE_FIRST, normalizePrayerTimes, savePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
 import { changePrayerTimes, notifyAnnouncement, notifyNewProject } from '@/features/notifications/server/automatic';
-import { hasValidDays, type StoredAnnouncement } from '@/features/announcements/announcement';
+import type { StoredAnnouncement } from '@/features/announcements/announcement';
+import { checkAnnouncement } from '@/features/announcements/server/check-announcement';
 import { readSiteOptions } from '@/features/site-options/server/site-options';
 import { saveRentMonth } from '@/features/shops/server/rent-service';
 import { getPeriodOf, getTodayKey } from '@/lib/calculations';
@@ -162,7 +163,8 @@ export const POST = handleErrors(async (request: Request, { params }: Params) =>
     return apiError('Validation failed', 400, parsed.error.flatten());
   }
 
-  if (collection === 'announcements' && !hasValidDays(parsed.data)) return apiError('The last day cannot be before the first day.', 400);
+  const problem = collection === 'announcements' ? await checkAnnouncement(parsed.data) : null;
+  if (problem) return problem;
 
   await connectToDatabase();
 

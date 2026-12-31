@@ -75,6 +75,13 @@ const readPage = (address) => {
   }
 };
 
+/** Titles and texts are typed by people: their letters say in which direction they run, not the language of the site. */
+function readLanguage(text, otherwise) {
+  const urdu = (text.match(/[\u0600-\u06FF]/g) || []).length;
+  const latin = (text.match(/[a-z]/gi) || []).length;
+  return urdu || latin ? (urdu >= latin ? 'ur' : 'en') : otherwise;
+}
+
 self.addEventListener('push', (event) => {
   let message = {};
   try {
@@ -82,12 +89,13 @@ self.addEventListener('push', (event) => {
   } catch {
     // Shown without details below: a browser takes the permission away if nothing appears.
   }
+  const language = readLanguage(`${message.title || ''} ${message.body || ''}`, message.language || LANGUAGE);
   event.waitUntil(self.registration.showNotification(message.title || 'Jamia Masjid Noorani', {
     body: message.body || '',
     tag: message.tag,
     renotify: Boolean(message.tag),
-    lang: message.language || LANGUAGE,
-    dir: (message.language || LANGUAGE) === 'ur' ? 'rtl' : 'ltr',
+    lang: language,
+    dir: language === 'ur' ? 'rtl' : 'ltr',
     icon: '/icons/icon-192.png',
     badge: '/icons/badge-96.png',
     data: { url: readPage(message.url) }

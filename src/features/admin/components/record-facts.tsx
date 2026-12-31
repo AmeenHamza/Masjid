@@ -6,6 +6,8 @@ import { Facts } from '@/components/ui/card';
 import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import type { AdminRecord } from '@/features/admin/record';
 import type { FieldConfig } from '@/features/admin/resource-config';
+import { TypedText } from '@/features/content/components/typed-text';
+import { isUrdu } from '@/features/content/written-words';
 import { MediaLarge } from '@/features/media/media-large';
 import { getMedia, getMediaTitle, isMediaName } from '@/features/media/record-media';
 
@@ -19,7 +21,7 @@ export function RecordFacts({ record, fields }: { record: AdminRecord; fields: F
     const shown = all.filter(({ name }) => !(name === 'thumbnailUrl' && record.mediaType === 'video'));
     return {
       pictures: shown.flatMap(({ media, name, label }) => (media ? [{ media, name, label }] : [])),
-      facts: shown.filter(({ media }) => !media).map(({ name, label, value, isMedia }) => ({ name, label, value: isMedia ? t('none') : value }))
+      facts: shown.filter(({ media }) => !media).map(({ name, label, value, isMedia }) => ({ name, label, value: isMedia ? t('none') : isUrdu(value) ? <TypedText as="span" className="block">{value}</TypedText> : value }))
     };
   }, [text, record, fields, t]);
 

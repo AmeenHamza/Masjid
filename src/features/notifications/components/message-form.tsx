@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Field, Input, Select, Textarea } from '@/components/ui/control';
+import { readScript } from '@/features/content/written-words';
 import { TOPICS, type Topic } from '@/features/notifications/topics';
 import { PUBLIC_PAGES } from '@/features/visibility/public-parts';
 
@@ -70,7 +71,7 @@ export function MessageForm({ subscribers, onSend }: Props) {
 
 function Preview({ language, title, body }: { language: 'en' | 'ur'; title: string; body: string }) {
   return (
-    <div lang={language} dir={language === 'ur' ? 'rtl' : 'ltr'} className="flex gap-3 rounded-control border border-line bg-sunken p-4">
+    <div lang={language} dir={language === 'ur' ? 'rtl' : 'ltr'} {...readScript(`${title} ${body}`)} className="flex gap-3 rounded-control border border-line bg-sunken p-4">
       {/* eslint-disable-next-line @next/next/no-img-element -- a tiny file of this site */}
       <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
       <div className="min-w-0">

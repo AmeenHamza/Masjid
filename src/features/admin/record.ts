@@ -1,4 +1,4 @@
-import type { FieldConfig } from '@/features/admin/resource-config';
+import { getFieldsOf, type FieldConfig } from '@/features/admin/resource-config';
 import { minutesToCanonical24, parsePrayerTimeToMinutes } from '@/features/prayer-times/prayer-activity';
 import { getCurrentPeriod, getTodayKey, toDateKey } from '@/lib/calculations';
 
@@ -50,7 +50,7 @@ export function toFormValues(fields: FieldConfig[], record: AdminRecord): AdminR
 
 /** What is sent to the server for the values of the form. */
 export function toPayload(fields: FieldConfig[], values: AdminRecord): AdminRecord {
-  return Object.fromEntries(fields
+  return Object.fromEntries(getFieldsOf(fields, values)
     .filter(({ name }) => !(OMITTED_WHEN_EMPTY.has(name) && !values[name]))
     .map(({ name, type }) => {
       const value = values[name];

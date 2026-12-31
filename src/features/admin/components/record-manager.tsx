@@ -11,6 +11,7 @@ import { RecordActions } from '@/features/admin/components/record-actions';
 import { RecordDetails } from '@/features/admin/components/record-details';
 import { RecordFilters, getFilterPeriod, isInFilters, type Filters } from '@/features/admin/components/record-filters';
 import { RecordFormDialog } from '@/features/admin/components/record-form-dialog';
+import type { FormBody } from '@/features/admin/components/record-form';
 import { getRecordLabel } from '@/features/admin/components/record-label';
 import { ReportDownload } from '@/features/admin/components/report-download';
 import { useColumns } from '@/features/admin/hooks/use-columns';
@@ -20,7 +21,8 @@ import { useRecordText } from '@/features/admin/hooks/use-record-text';
 import { useRecords } from '@/features/admin/hooks/use-records';
 import { useSave } from '@/features/admin/hooks/use-save';
 import { getNewRecordDefaults, listValues, type AdminRecord } from '@/features/admin/record';
-import type { ResourceConfig } from '@/features/admin/resource-config';
+import { getFieldsOf, type ResourceConfig } from '@/features/admin/resource-config';
+import { AnnouncementFields } from '@/features/announcements/components/announcement-fields';
 import { useCan } from '@/features/auth/components/session-context';
 import { buildPeriodLabel } from '@/lib/calculations';
 
@@ -35,6 +37,8 @@ export type RecordManagerProps = {
   /** Between the heading and the list. */
   children?: ReactNode;
 };
+
+const FORM_BODIES: Record<string, FormBody> = { announcements: AnnouncementFields };
 
 /** Lists the records of a section, and adds, changes, deletes and reports them as far as the user may. */
 export function RecordManager({ resource, title, description, reportTitle = resource.title, fixedValues, children }: RecordManagerProps) {
@@ -100,9 +104,10 @@ export function RecordManager({ resource, title, description, reportTitle = reso
           record={editing}
           onSave={(values) => save(values, editing._id, editing._id ? undefined : fixedValues)}
           onClose={() => setEditing(null)}
+          Body={FORM_BODIES[resource.key]}
         />
       ) : null}
-      {viewing ? <RecordDetails title={title} reportTitle={`${reportTitle} Details`} record={viewing} fields={resource.fields} canReport={allowed('reports')} onClose={() => setViewing(null)} /> : null}
+      {viewing ? <RecordDetails title={title} reportTitle={`${reportTitle} Details`} record={viewing} fields={getFieldsOf(resource.fields, viewing)} canReport={allowed('reports')} onClose={() => setViewing(null)} /> : null}
       {dialog}
     </div>
   );

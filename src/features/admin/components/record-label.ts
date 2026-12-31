@@ -1,6 +1,6 @@
 import { buildPeriodLabel, formatDate } from '@/lib/calculations';
 
-const NAME_FIELDS = ['shopName', 'title', 'donorName', 'familyName', 'studentName', 'staffName', 'itemName'];
+const NAME_FIELDS = ['shopName', 'title', 'donorName', 'familyName', 'studentName', 'staffName', 'itemName', 'titleEn', 'titleUr'];
 
 /** What a record is called in the delete confirmation, e.g. "Shop 1 — Tenant A (July 2026)". */
 export function getRecordLabel(record: Record<string, unknown>, { withPeriod = true } = {}): string {

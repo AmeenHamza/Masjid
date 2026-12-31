@@ -560,7 +560,27 @@
     "maghribMode": "Maghrib",
     "latitude": "Latitude",
     "longitude": "Longitude",
-    "maghribMinutes": "Minutes added to sunset"
+    "maghribMinutes": "Minutes added to sunset",
+    "subtitleUr": "Subheading in Urdu",
+    "subtitleEn": "Subheading in English",
+    "leadUr": "Line above the big box in Urdu",
+    "leadEn": "Line above the big box in English",
+    "bigUr": "Big line in Urdu",
+    "bigEn": "Big line in English",
+    "afterUr": "Line below the big line in Urdu",
+    "afterEn": "Line below the big line in English",
+    "greetingUr": "Greeting in Urdu",
+    "greetingEn": "Greeting in English",
+    "quoteUr": "Quotation in Urdu",
+    "quoteEn": "Quotation in English",
+    "sourceUr": "Source of the quotation in Urdu",
+    "sourceEn": "Source of the quotation in English",
+    "requestUr": "Request in Urdu",
+    "requestEn": "Request in English",
+    "warningUr": "Warning in Urdu",
+    "warningEn": "Warning in English",
+    "signatureUr": "Signature in Urdu",
+    "signatureEn": "Signature in English"
   },
   "sections": {
     "prayer-times": "Prayer times",
@@ -799,7 +819,8 @@
   },
   "announcements": {
     "close": "Close",
-    "region": "Announcement"
+    "region": "Announcement",
+    "read": "I have read it"
   },
   "options": {
     "yes": "Yes",
@@ -829,7 +850,8 @@
     "NotMarked": "Not marked",
     "automatic": "Automatic",
     "manual": "By hand",
-    "Later": "Later"
+    "Later": "Later",
+    "Important": "Important notice"
   },
   "rent": {
     "pay": "Record a payment",
@@ -1064,5 +1086,50 @@
     "year": "year {year}",
     "range": "{from} to {to}",
     "entries": "Records in the list below"
+  },
+  "notice": {
+    "urdu": "The notice in Urdu",
+    "english": "The notice in English (optional)",
+    "help": "Only the heading is needed. What you leave empty takes no space. Put a word between two stars to make it bold: *word*. Emoji are fine.",
+    "englishHelp": "Leave it empty and the English pages show the Urdu notice.",
+    "headingNeeded": "Please write an English heading too, or empty the other English boxes.",
+    "preview": "This is how it looks on a phone",
+    "noHeading": "Heading",
+    "pages": {
+      "en": "On the English page",
+      "ur": "On the Urdu page"
+    },
+    "read": {
+      "en": "I have read it",
+      "ur": "میں نے پڑھ لیا"
+    },
+    "parts": {
+      "title": "Heading",
+      "subtitle": "Subheading",
+      "lead": "Line above the big box",
+      "big": "Big line",
+      "after": "Line below the big line",
+      "greeting": "Greeting",
+      "text": "Text",
+      "quote": "Quotation",
+      "source": "Source of the quotation",
+      "request": "Request",
+      "warning": "Warning",
+      "signature": "Signature"
+    },
+    "hints": {
+      "title": "White on the red band at the top. This one is always needed in Urdu.",
+      "subtitle": "Green, below the heading.",
+      "lead": "Leads to the big box. Example: The unpaid rent of the shops",
+      "big": "Very large, in the red box. Keep it short, for example an amount.",
+      "after": "Smaller, in the same red box. Finishes the sentence.",
+      "greeting": "Who you are speaking to. Example: Dear tenants!",
+      "text": "The explanation, in your own words.",
+      "quote": "In a green box. A verse, a hadith or a saying.",
+      "source": "Example: (Surah An-Nisa: 58)",
+      "request": "Bold. What people should do.",
+      "warning": "Red. What happens otherwise.",
+      "signature": "On the green band at the end. Example: From the committee of the masjid"
+    }
   }
 }

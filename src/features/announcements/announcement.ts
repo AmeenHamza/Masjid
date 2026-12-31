@@ -1,8 +1,13 @@
-export type AnnouncementStyle = 'Banner' | 'Popup';
+import type { Notice, NoticeField } from '@/features/announcements/notice';
 
-export type StoredAnnouncement = {
+export const ANNOUNCEMENT_STYLES = ['Banner', 'Popup', 'Important'] as const;
+export type AnnouncementStyle = (typeof ANNOUNCEMENT_STYLES)[number];
+
+/** The parts of an important notice are missing in all others. */
+export type StoredAnnouncement = Partial<Record<NoticeField, string>> & {
   _id: unknown;
   style: AnnouncementStyle;
+  /** Empty only in an important notice. */
   titleEn: string;
   titleUr: string;
   textEn?: string;
@@ -24,7 +29,7 @@ export function isRunning(item: Pick<StoredAnnouncement, 'active' | 'startDate' 
 }
 
 /** What the visitor's browser gets, in one language. */
-export type ShownAnnouncement = { id: string; style: AnnouncementStyle; title: string; text: string; amount: string; button?: { label: string; href: string }; from: string; until: string };
+export type ShownAnnouncement = { id: string; style: AnnouncementStyle; title: string; text: string; amount: string; /** Only of an important notice: all its parts. `title` and `text` are then a short version. */ notice?: Notice; button?: { label: string; href: string }; from: string; until: string };
 
 export const getDays = (item: Pick<StoredAnnouncement, 'startDate' | 'endDate'>) => ({ from: dayOf(item.startDate), until: dayOf(item.endDate) });
 

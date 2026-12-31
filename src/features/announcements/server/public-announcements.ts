@@ -1,6 +1,7 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { getDays, isRunning, type ShownAnnouncement, type StoredAnnouncement } from '@/features/announcements/announcement';
+import { getNotice, IMPORTANT, shortenNotice } from '@/features/announcements/notice';
 import { Announcement } from '@/features/announcements/models/Announcement';
 import { loadOrNull } from '@/features/public-site/server/load-or-null';
 import { publicCache } from '@/features/public-site/server/public-cache';
@@ -28,6 +29,10 @@ export async function getAnnouncements(locale: Locale): Promise<ShownAnnouncemen
   const choose = (english?: string, urdu?: string) => (locale === 'ur' ? urdu || english : english || urdu) ?? '';
 
   return items.filter((item) => isRunning(item, today)).map((item) => {
+    if (item.style === IMPORTANT) {
+      const notice = getNotice(item, locale);
+      return { id: String(item._id), style: item.style, ...shortenNotice(notice), amount: '', notice, ...getDays(item) };
+    }
     const label = choose(item.buttonEn, item.buttonUr);
     return {
       id: String(item._id),

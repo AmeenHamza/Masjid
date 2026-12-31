@@ -6,7 +6,8 @@ import { resourceMap, type ResourceKey } from '@/features/admin/server/resource-
 import { deleteRecords, updateRecord } from '@/features/admin/server/record-service';
 import { RequestError } from '@/server/request-error';
 import { normalizePrayerTimes, updatePrayerTimes } from '@/features/prayer-times/server/prayer-times-service';
-import { hasValidDays, type StoredAnnouncement } from '@/features/announcements/announcement';
+import type { StoredAnnouncement } from '@/features/announcements/announcement';
+import { checkAnnouncement } from '@/features/announcements/server/check-announcement';
 import { changePrayerTimes, notifyAnnouncement } from '@/features/notifications/server/automatic';
 import { readSiteOptions } from '@/features/site-options/server/site-options';
 import { updateRentMonth } from '@/features/shops/server/rent-service';
@@ -39,8 +40,9 @@ export const PATCH = handleErrors(async (request: Request, { params }: Params) =
   const parsed = resource.schema.partial().safeParse(body);
   if (!parsed.success) return apiError('Validation failed', 400, parsed.error.flatten());
 
-  if (collection === 'announcements' && !hasValidDays(parsed.data)) return apiError('The last day cannot be before the first day.', 400);
   if (!isValidObjectId(id)) return apiError('Record not found', 404);
+  const problem = collection === 'announcements' ? await checkAnnouncement(sentFields(parsed.data, body), id) : null;
+  if (problem) return problem;
 
   await connectToDatabase();
 
