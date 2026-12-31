@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { ANNOUNCEMENT_STYLES } from '@/features/announcements/announcement';
+import { NOTICE_ONLY_FIELDS } from '@/features/announcements/notice';
 import { getTodayKey } from '@/lib/calculations';
 
 export const prayerTimesSchema = z.object({
@@ -167,9 +169,13 @@ export const heroSlideSchema = z.object({
   active: z.boolean().default(true)
 });
 
+const noticeFields = Object.fromEntries(NOTICE_ONLY_FIELDS.map(({ name, max }) => [name, z.string().trim().max(max).optional()]));
+
+/** Which titles are needed depends on the style, see `getMissingTitles`. */
 export const announcementSchema = z.object({
-  style: z.enum(['Banner', 'Popup']),
-  titleEn: z.string().trim().min(1).max(120),
+  ...noticeFields,
+  style: z.enum(ANNOUNCEMENT_STYLES),
+  titleEn: z.string().trim().max(120).default(''),
   titleUr: z.string().trim().min(1).max(120),
   textEn: z.string().trim().max(1000).optional(),
   textUr: z.string().trim().max(1000).optional(),

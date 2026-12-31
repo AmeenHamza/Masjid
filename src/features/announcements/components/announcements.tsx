@@ -8,7 +8,7 @@ import type { Locale } from '@/i18n/config';
 export async function Announcements({ locale }: { locale: Locale }) {
   const [items, t] = await Promise.all([getAnnouncements(locale), getTranslations({ locale, namespace: 'announcements' })]);
   const banners = items.filter((item) => item.style === 'Banner');
-  const popups = items.filter((item) => item.style === 'Popup');
+  const popups = items.filter((item) => item.style !== 'Banner');
 
   return (
     <>
@@ -18,7 +18,7 @@ export async function Announcements({ locale }: { locale: Locale }) {
           <script dangerouslySetInnerHTML={{ __html: BANNER_SCRIPT }} />
         </>
       ) : null}
-      {popups.length ? <AnnouncementPopup popups={popups} closeLabel={t('close')} /> : null}
+      {popups.length ? <AnnouncementPopup popups={popups} closeLabel={t('close')} readLabel={t('read')} /> : null}
     </>
   );
 }

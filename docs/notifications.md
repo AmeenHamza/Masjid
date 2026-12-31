@@ -57,4 +57,14 @@ Admin, Notifications shows when the job last ran and warns after 10 minutes with
 
 ## Announcements
 
-Admin, Announcements. A banner stands above every page until the visitor closes it. A popup opens once per visitor. Both have a first and a last day, a switch, an optional amount and an optional button. The button opens an address that starts with `https://`, or a page of this site such as `/donations`.
+Admin, Announcements. There are three styles. A banner stands above every page until the visitor closes it. A popup opens once per visitor. Both have a first and a last day, a switch, an optional amount and an optional button. The button opens an address that starts with `https://`, or a page of this site such as `/donations`.
+
+An important notice (`style: 'Important'`) is a poster: heading, subheading, a line, a big red box with two lines, greeting, text, quotation with its source, request, warning and signature. Only the Urdu heading is needed; empty parts take no space. `src/features/announcements/notice.ts` lists the parts, and the form, the checks, the model and the design all read that list.
+
+- Without English the English pages show the Urdu notice. The two languages are never mixed. An English heading alone does not count while the Urdu says more.
+- Words between two stars are bold: `*word*`.
+- The Home page and messages to phones get a short version: the subheading and the sentence of the big box.
+- The look is in `src/app/notice.css`. All sizes follow the width of the notice, so the preview in the form is what a phone shows.
+- It is "seen" like a popup: once per browser, from the moment it opens.
+
+Typed texts of every style take their letters and their direction from what is written, not from the page (`readScript` and `TypedText`).

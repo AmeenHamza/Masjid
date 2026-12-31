@@ -14,7 +14,7 @@ const IGNORED = new Set(['_id', 'addedBy', 'createdAt', 'updatedAt', 'rentHistor
  */
 export const RETIRED_FIELDS = ['monthsDue'];
 const CREDIT_FIELDS = new Set(['previousCredit', 'creditAmount']);
-const LABEL_FIELDS = ['shopName', 'title', 'donorName', 'familyName', 'studentName', 'staffName', 'itemName', 'name', 'masjidName', 'titleEn'];
+const LABEL_FIELDS = ['shopName', 'title', 'donorName', 'familyName', 'studentName', 'staffName', 'itemName', 'name', 'masjidName', 'titleEn', 'titleUr'];
 
 /** A short name for a record that an admin will recognise. */
 export function describeRecord(record: RecordValues): string {

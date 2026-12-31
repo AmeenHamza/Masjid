@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { Words } from '@/features/content/components/words';
+import { TypedText } from '@/features/content/components/typed-text';
+import { readScript } from '@/features/content/written-words';
 import type { ReactNode } from 'react';
 import type { ShownAnnouncement } from '@/features/announcements/announcement';
 import { JumaDrawing, SunriseDrawing } from '@/features/home/components/drawings';
@@ -64,10 +65,10 @@ function Newest({ announcement: { title, text, amount, button }, heading, hangs 
       <div className="bg-current">
         <div className="px-6 pb-8 pt-7 text-on-brand md:px-9 dark:text-ink">
           <h3 className="text-sm">{heading}</h3>
-          <p className="mt-2 text-heading font-medium"><Words>{title}</Words></p>
+          <TypedText className="mt-2 text-heading font-medium">{title}</TypedText>
           {amount ? <p className="mt-2 text-subheading font-semibold tabular-nums">{amount}</p> : null}
-          {text ? <p className="mt-3 line-clamp-6 whitespace-pre-line"><Words>{text}</Words></p> : null}
-          {button ? <a href={button.href} className="mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{button.label}</a> : null}
+          {text ? <TypedText className="mt-3 line-clamp-6">{text}</TypedText> : null}
+          {button ? <a href={button.href} className="mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" {...readScript(button.label)}>{button.label}</a> : null}
         </div>
       </div>
     </div>

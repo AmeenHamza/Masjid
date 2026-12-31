@@ -1,5 +1,6 @@
 import '../globals.css';
 import '../scenes.css';
+import '../notice.css';
 import '../home.css';
 import type { Metadata, Viewport } from 'next';
 import { setRequestLocale } from 'next-intl/server';

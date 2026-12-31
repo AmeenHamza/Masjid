@@ -20,7 +20,7 @@ export function Sheet({ dialog, labelledBy, children }: SheetProps) {
 export function SheetTitle({ id, closeLabel, onClose, children }: { id: string; closeLabel: string; onClose: () => void; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <h2 id={id} className="min-w-0 self-center break-words text-subheading font-semibold">{children}</h2>
+      <h2 id={id} className="min-w-0 flex-1 self-center break-words text-subheading font-semibold">{children}</h2>
       <button type="button" aria-label={closeLabel} onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center bg-sunken"><CrossMark /></button>
     </div>
   );
