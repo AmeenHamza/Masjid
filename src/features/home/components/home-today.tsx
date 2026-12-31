@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { ClampedText } from '@/features/content/components/clamped-text';
 import { TypedText } from '@/features/content/components/typed-text';
 import { readScript } from '@/features/content/written-words';
 import type { ReactNode } from 'react';
@@ -67,7 +68,7 @@ function Newest({ announcement: { title, text, amount, button }, heading, hangs 
           <h3 className="text-sm">{heading}</h3>
           <TypedText className="mt-2 text-heading font-medium">{title}</TypedText>
           {amount ? <p className="mt-2 text-subheading font-semibold tabular-nums">{amount}</p> : null}
-          {text ? <TypedText className="mt-3 line-clamp-6">{text}</TypedText> : null}
+          {text ? <div className="mt-3"><ClampedText className="line-clamp-6">{text}</ClampedText></div> : null}
           {button ? <a href={button.href} className="mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" {...readScript(button.label)}>{button.label}</a> : null}
         </div>
       </div>

@@ -39,6 +39,7 @@ Development, tests and previews refuse to use the live database.
 - [Backup and restore](docs/backup-and-restore.md)
 - [Go live](docs/go-live.md)
 - [Environments, settings and passwords](docs/environments.md)
+- [Urdu letters that are not cut off](docs/urdu-letters.md)
 - [Plan for the next round](docs/plan-next-round.md)
 
 ## Language Routes

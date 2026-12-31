@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Film, ImageOff, Play } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
+import { UrduWords } from '@/features/content/components/words';
 import { MediaLarge } from '@/features/media/media-large';
 import { MediaPicture } from '@/features/media/media-picture';
 import type { Media } from '@/features/media/record-media';
@@ -25,7 +26,7 @@ export function MediaThumbnail({ media, title }: { media: Media | null; title: s
         <Small key={media.address} media={media} />
       </button>
       {isOpen ? (
-        <Dialog wide title={name} closeLabel={common('close')} onClose={() => setIsOpen(false)}>
+        <Dialog wide title={<UrduWords>{name}</UrduWords>} closeLabel={common('close')} onClose={() => setIsOpen(false)}>
           <MediaLarge media={media} title={title} />
         </Dialog>
       ) : null}

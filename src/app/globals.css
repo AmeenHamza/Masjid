@@ -116,6 +116,36 @@
   padding-top: 0.35em;
 }
 
+/* The same below a picture and below the carved edge of a dialog, which would cover the letters. */
+:is(figcaption, dialog h2) > [lang='ur']:first-child {
+  display: block;
+  padding-top: 0.5em;
+}
+
+dialog h2 > [lang='ur']:first-child {
+  padding-top: 0.7em;
+}
+
+/* A box for typed text scrolls and cuts off everything above its edge. */
+textarea[lang='ur'] {
+  padding-top: 1.05em;
+}
+
+/*
+ * A text cut after some lines (clamped-text.tsx). Its box cuts letters too, so it
+ * reaches as far as the longest strokes of Nastaliq, without taking more space.
+ * Before the hidden lines are known, their first strokes would show below.
+ */
+.clamped {
+  --below: 0.25em;
+  padding: 1.3em 0.4em var(--below);
+  margin: -1.3em -0.4em calc(-1 * var(--below));
+}
+
+.clamped[data-measured] {
+  --below: 0.7em;
+}
+
 /* The admin panel is calmer and denser than the site; dialogs are drawn directly on the body. */
 body:has([data-area='admin']) {
   --text-title: 1.75rem;

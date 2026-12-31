@@ -2,12 +2,14 @@
  * Runs the site on this computer with a temporary database and made-up data:
  * npm run dev:memory. Needs no settings and is wiped when it stops.
  * Pass "start" to run the production build instead of the dev server.
+ * URDU_TEXTS=short or URDU_TEXTS=long writes Urdu into every typed field, for scripts/check-urdu-letters.mjs.
  */
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { prepareSampleImages } from './sample-images';
 import { startMemoryDatabase } from '../tests/support/memory-database';
 import { insertSampleAdmin, insertSampleData, SAMPLE_ADMIN, SAMPLE_COLLECTIONS } from '../tests/support/sample-data';
+import { writeUrduTexts } from '../tests/support/urdu-texts';
 
 async function main() {
   const command = process.argv[2] === 'start' ? 'start' : 'dev';
@@ -24,6 +26,7 @@ async function main() {
   const connection = await connectToDatabase();
   await insertSampleData();
   for (const { model, records } of SAMPLE_COLLECTIONS) await model.create(records());
+  if (process.env.URDU_TEXTS === 'short' || process.env.URDU_TEXTS === 'long') await writeUrduTexts(process.env.URDU_TEXTS);
   await insertSampleAdmin();
   await connection.disconnect();
 

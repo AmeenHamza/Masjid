@@ -6,6 +6,7 @@ import { Download, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { UrduWords } from '@/features/content/components/words';
 import { RecordFacts } from '@/features/admin/components/record-facts';
 import type { AdminRecord } from '@/features/admin/record';
 import type { FieldConfig } from '@/features/admin/resource-config';
@@ -43,7 +44,7 @@ export function RecordDetails({ title, reportTitle, record, fields, canReport, d
   return (
     <Dialog
       wide
-      title={title}
+      title={typeof title === 'string' ? <UrduWords>{title}</UrduWords> : title}
       closeLabel={common('close')}
       onClose={onClose}
       footer={canReport ? (

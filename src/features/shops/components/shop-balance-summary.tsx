@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
+import { UrduWords } from '@/features/content/components/words';
 import type { ShopBalanceSummaryData } from '@/features/shops/shop-report';
 import type { Locale } from '@/i18n/config';
 import { formatCurrency, formatPeriod } from '@/lib/calculations';
@@ -37,7 +38,7 @@ export function ShopBalanceSummary({ summary, allShops }: { summary: ShopBalance
         <ul className="mt-4 divide-y divide-line">
           {withoutEntry.map((record) => (
             <li key={record.key} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm text-soft">
-              <span className="font-semibold">{record.name}</span>
+              <span className="font-semibold"><UrduWords>{record.name}</UrduWords></span>
               <span>{t('lastEntry', { period: formatPeriod(record, locale) })}</span>
               <span className="font-semibold">{record.balance < 0 ? t('creditAmount', { amount: money(-record.balance) }) : money(record.balance)}</span>
             </li>

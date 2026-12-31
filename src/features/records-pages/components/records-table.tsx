@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/ui/feedback';
+import { UrduWords } from '@/features/content/components/words';
 import type { Cell, RecordsPage, Tone } from '@/features/records-pages/types';
 
 const TONES: Record<Tone, string> = {
@@ -8,7 +9,7 @@ const TONES: Record<Tone, string> = {
 };
 
 function CellText({ cell }: { cell: Cell | undefined }) {
-  if (cell === undefined || typeof cell === 'string') return <>{cell || '-'}</>;
+  if (cell === undefined || typeof cell === 'string') return cell ? <UrduWords>{cell}</UrduWords> : <>-</>;
   return <span className={`font-semibold ${TONES[cell.tone]}`}>{cell.text}</span>;
 }
 

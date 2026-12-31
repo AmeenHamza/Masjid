@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { LanguageSwitcher } from '@/features/public-site/components/language-switcher';
-import { shortenText, writtenIn } from '@/features/content/written-words';
+import { ClampedText } from '@/features/content/components/clamped-text';
+import { shortenText } from '@/features/content/written-words';
 import { getPublicLinks } from '@/features/public-site/components/public-links';
 import { ThemeToggle } from '@/features/public-site/components/theme-toggle';
 import { UrduWord } from '@/features/public-site/components/urdu-word';
@@ -23,7 +24,7 @@ export async function SiteHeader({ locale, site, isOnSky }: { locale: Locale; si
     <header className={`gutter z-40 flex items-center justify-between gap-x-3 py-3 sm:gap-x-6 ${isOnSky ? 'sky-text absolute inset-x-0 top-0 text-scene' : 'relative text-ink'}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3 focus:text-ink">{t('skipToContent')}</a>
       <Link href="/" aria-label={name.isShortened ? site.name : undefined} className="flex min-h-11 min-w-0 flex-1 items-center font-semibold xl:max-w-64">
-        <span {...writtenIn(site.name)} className={`line-clamp-2 ${site.name.length > LONG_NAME ? 'text-sm sm:text-base' : 'text-base sm:text-lg'}`}>{name.text}</span>
+        <ClampedText as="span" className={`pointer-events-none line-clamp-2 ${site.name.length > LONG_NAME ? 'text-sm sm:text-base' : 'text-base sm:text-lg'}`}>{name.text}</ClampedText>
       </Link>
       <div className="hidden items-center gap-x-6 xl:flex">
         <nav aria-label={t('menu')} className="flex items-center gap-x-6">
@@ -31,7 +32,7 @@ export async function SiteHeader({ locale, site, isOnSky }: { locale: Locale; si
         </nav>
         <ThemeToggle label={t('darkMode')} />
       </div>
-      <LanguageSwitcher target={locale === 'ur' ? 'en' : 'ur'} label={t('switchLanguage')}>{locale === 'ur' ? 'English' : <UrduWord word="urdu" className="h-8" />}</LanguageSwitcher>
+      <LanguageSwitcher target={locale === 'ur' ? 'en' : 'ur'} label={t('switchLanguage')}>{locale === 'ur' ? 'English' : <UrduWord word="urdu" size={2} />}</LanguageSwitcher>
       <details className="shrink-0 xl:hidden">
         <summary className="flex min-h-12 min-w-11 cursor-pointer list-none items-center justify-end gap-3 font-medium [&::-webkit-details-marker]:hidden">
           <span className="max-sm:sr-only">{t('menu')}</span>

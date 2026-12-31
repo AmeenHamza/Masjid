@@ -1,4 +1,5 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { useEffect, useImperativeHandle, useRef, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { isUrdu } from '@/features/content/written-words';
 import { cn } from '@/lib/utils';
 
 const CONTROL = 'w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink outline-none transition-colors duration-quick placeholder:text-soft focus:border-brand focus:ring-2 focus:ring-brand/25 disabled:cursor-not-allowed disabled:bg-sunken disabled:text-soft aria-[invalid=true]:border-danger sm:text-sm';
@@ -11,8 +12,15 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
   return <select className={cn(CONTROL, 'h-11', className)} {...props} />;
 }
 
-export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(CONTROL, 'min-h-24 py-2', className)} {...props} />;
+/** Urdu needs its own line height and more room at the top, whatever the language of the page. */
+const readLanguage = (box: HTMLTextAreaElement) => { box.lang = isUrdu(box.value) ? 'ur' : document.documentElement.lang; };
+
+export function Textarea({ className, ref, onChange, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(ref, () => box.current!);
+  // After every drawing: the form fills the box without telling it.
+  useEffect(() => { if (box.current && !props.lang) readLanguage(box.current); });
+  return <textarea ref={box} className={cn(CONTROL, 'min-h-24 py-2', className)} onChange={(event) => { if (!props.lang) readLanguage(event.target); onChange?.(event); }} {...props} />;
 }
 
 type FieldProps = { label: string; hint?: string; error?: string; className?: string; children: ReactNode };

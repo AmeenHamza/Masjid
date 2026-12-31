@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/feedback';
 import { Pager } from '@/components/ui/pager';
 import { downloadCsv } from '@/features/admin/csv';
 import type { AdminRecord } from '@/features/admin/record';
+import { isUrdu } from '@/features/content/written-words';
 import { cn } from '@/lib/utils';
 
 export type Column = {
@@ -73,7 +74,7 @@ export function DataTable({ caption, columns, records, actions, canExport }: Dat
                 <tr key={String(record._id)} role="row">
                   {listed.map((column) => (
                     <td key={column.key} role="cell" data-label={column.label} className={cn(column.isNumber && 'tabular-nums xl:whitespace-nowrap xl:text-end')}>
-                      <span className="min-w-0 break-words">{column.show?.(record) ?? <bdi>{column.text(record)}</bdi>}</span>
+                      <span className="min-w-0 break-words">{column.show?.(record) ?? <bdi lang={isUrdu(column.text(record)) ? 'ur' : undefined}>{column.text(record)}</bdi>}</span>
                     </td>
                   ))}
                   <td role="cell"><div className="flex flex-wrap gap-2 xl:flex-nowrap xl:[&>*]:whitespace-nowrap">{actions(record)}</div></td>
